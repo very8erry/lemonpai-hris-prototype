@@ -1,6 +1,7 @@
 // Run against an isolated Chrome profile with HRIS_PLAYWRIGHT_PATH and optionally HRIS_CHROME_PATH.
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
+import ExcelJS from 'exceljs'
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 const { chromium } = await import(
@@ -68,7 +69,10 @@ try {
     .locator('.timeAlerts>div')
     .evaluate((e) => [e.clientHeight, e.scrollWidth, e.clientWidth])
   assert(bar[0] < 60 && bar[1] > bar[2])
-  const a = page.locator('.timeAlerts span').first(),
+  const title = '중소기업확인서 발급·갱신'
+  const certificateAlert = page.locator('.timeAlerts span').filter({ hasText: title })
+  const due = (await certificateAlert.count()) > 0
+  const a = due ? certificateAlert : page.locator('.timeAlerts span').first(),
     label = await a.innerText()
   await shot('alerts')
   await a.getByRole('button').click()
@@ -82,13 +86,109 @@ try {
   console.log('PASS dashboard acknowledgement + reload', bar)
   await button('연간업무관리').click()
   await page.locator('.timeTrack').first().waitFor()
+  const month = page.getByLabel('조회 월', { exact: true })
+  const year = await page.getByLabel('연도', { exact: true }).inputValue()
+  const row = page.locator('article.timeBox').filter({ hasText: title })
+  await row.waitFor()
+  assert.equal(await row.count(), 1)
+  assert.equal(await page.locator('summary').filter({ hasText: title }).count(), 0)
+  if (due) assert.match(await row.innerText(), /기업 증명 · 진행중/)
+  assert.equal(await row.locator('.timeStep').count(), 4)
+  for (const [m, n] of [
+    ['03', 1],
+    ['04', 1],
+    ['05', 0],
+    ['03', 1],
+  ]) {
+    await month.selectOption(m)
+    assert.equal(await row.count(), n)
+  }
+  await row.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await shot('board')
-  await page.getByText('중소기업확인서 발급·갱신', { exact: true }).click()
-  await page.locator('input[name=start]').fill('2026-12-14')
-  await page.locator('input[name=end]').fill('2026-12-30')
-  await page.locator('input[name=basis]').fill('시험 대상 기간 확인')
-  await button('업무 등록').click()
-  await page.locator('article.timeBox').filter({ hasText: '중소기업확인서 갱신' }).waitFor()
+  await page.getByLabel('업무구분', { exact: true }).selectOption({ label: '기업 증명' })
+  await shot('sme-filtered')
+  await row.locator('.timeStep').last().click()
+  const detail = page.getByRole('dialog', { name: '업무 상세' })
+  await detail.waitFor()
+  assert.equal(await detail.getByLabel('기존 확인서 만료일', { exact: true }).inputValue(), year + '-03-31')
+  assert.equal(await detail.getByLabel('신규 유효기간 시작일', { exact: true }).inputValue(), '')
+  await detail.getByLabel('유관부서 담당자', { exact: true }).first().fill('재무팀')
+  await detail.getByLabel('수정 메모', { exact: true }).fill('가상 갱신 업무 부서 확인')
+  await button('저장', detail).click()
+  await detail.waitFor({ state: 'hidden' })
+  await button('업무일정').click()
+  const schedule = page.locator('.workSchedulePage')
+  await schedule.getByPlaceholder('업무·단계·담당자 검색').fill('중소기업확인서')
+  for (const [m, day, stage] of [
+    ['03', '31', '결산자료 준비·신청'],
+    ['04', '01', '기관 심사·보완 확인'],
+  ]) {
+    await schedule.getByLabel('기간 월', { exact: true }).selectOption(m)
+    const date = year + '-' + m + '-' + day
+    await schedule.locator('.topicChip').filter({ hasText: '인사운영' }).first().waitFor()
+    await button(date, schedule).click()
+    const tableRow = schedule.locator('tbody tr').filter({ hasText: title })
+    await tableRow.waitFor()
+    assert.equal(await tableRow.count(), 1)
+    assert((await tableRow.innerText()).includes(stage))
+    assert((await tableRow.innerText()).includes('재무팀'))
+    await shot('schedule-' + m)
+    for (const layout of ['리스트형', '달력형']) {
+      const file = page.waitForEvent('download')
+      await button('월별업무표 · ' + layout, schedule).click()
+      const book = new ExcelJS.Workbook()
+      await book.xlsx.readFile(await (await file).path())
+      const sheet = book.worksheets[0]
+      const cells = []
+      sheet.eachRow((r) => r.eachCell((cell) => cells.push([cell.text, cell.note])))
+      if (layout === '리스트형') {
+        assert.equal(cells.filter(([v]) => v === title).length, 4)
+        assert(cells.some(([v]) => v === stage))
+      } else {
+        assert(
+          cells.some(
+            ([v, note]) => v.startsWith(Number(day) + '\n') && JSON.stringify(note ?? '').includes(title),
+          ),
+        )
+      }
+    }
+  }
+  await button('설정·템플릿').click()
+  const templates = page.getByRole('dialog', { name: '업무일정 설정' })
+  await templates.locator('summary').filter({ hasText: title }).click()
+  assert.equal(await templates.getByLabel('결산월').inputValue(), '12')
+  await templates.getByLabel('결산월').selectOption('6')
+  await button('설정 저장', templates).click()
+  await templates.waitFor({ state: 'hidden' })
+  await page.reload()
+  await button('연간업무관리').click()
+  await row.waitFor()
+  assert.equal(await row.count(), 1)
+  await row.locator('.timeStep').first().click()
+  assert.equal(await detail.getByLabel('유관부서 담당자', { exact: true }).first().inputValue(), '재무팀')
+  await button('닫기', detail).first().click()
+  const annualYear = page.getByLabel('연도', { exact: true })
+  await annualYear.selectOption(String(Number(year) + 1))
+  await row.filter({ hasText: Number(year) + 1 + '-09-05' }).waitFor()
+  await row.locator('.timeStep').first().click()
+  const expiry = detail.getByLabel('기존 확인서 만료일', { exact: true })
+  assert.equal(await expiry.inputValue(), Number(year) + 1 + '-09-30')
+  await expiry.fill(Number(year) + 1 + '-06-30')
+  await button('만료일 기준으로 단계별 일정 조정', detail).click()
+  assert.equal(await detail.getByLabel('전체 종료일').inputValue(), Number(year) + 1 + '-07-20')
+  await detail.getByLabel('수정 메모', { exact: true }).fill('시험용 유효기간 적용')
+  await button('저장', detail).click()
+  await detail.waitFor({ state: 'hidden' })
+  await month.selectOption('07')
+  await row.filter({ hasText: Number(year) + 1 + '-07-20' }).waitFor()
+  await month.selectOption('')
+  await annualYear.selectOption(year)
+  await row.filter({ hasText: year + '-04-20' }).waitFor()
+  console.log('PASS company closing month saved, existing preserved, next year and manual adjustment')
+  console.log(
+    'PASS SME shared record, filters, edit→calendar, XLSX list/calendar March + April, reload. SME alert acknowledged:',
+    due,
+  )
   await page.locator('summary').filter({ hasText: '연말정산 자료수집' }).click()
   await page.locator('section details.timeBox tbody input').first().check()
   await page.locator('[name=note]').fill('연말정산 요청 시나리오')
@@ -97,7 +197,7 @@ try {
     .getByText(/저장했습니다/)
     .first()
     .waitFor()
-  console.log('PASS conditional certificate + year end request')
+  console.log('PASS year end request')
   await button('급여').click()
   await button('급여 설정').click()
   await button('연차').click()

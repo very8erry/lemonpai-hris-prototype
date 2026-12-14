@@ -6,8 +6,6 @@ import type { CalendarEvent } from '../operations/operations'
 import {
   workTemplates,
   addDays,
-  makeTask,
-  stage,
   type WorkStage,
   validDate,
 } from '../operations/workSchedule'
@@ -57,7 +55,6 @@ export const annualEvent = (e: CalendarEvent) =>
     !!e.work.annual ||
     !!e.work.grantId ||
     !!e.work.workflowDocumentId ||
-    e.work.templateId === 'SME-RENEW' ||
     e.work.recurrence?.frequency === 'YEAR')
 export function alertsFor(events: CalendarEvent[], today: string, cases: YearEndTaxCase[]) {
   return events
@@ -452,7 +449,7 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
             <option key={i}>{i + 2020}</option>
           ))}
         </select>
-        <select onChange={(e) => filter(e.target.value)}>
+        <select aria-label="조회 월" onChange={(e) => filter(e.target.value)}>
           <option value="">모든 월</option>
           {Array.from({ length: 12 }, (_, i) => (
             <option key={i} value={String(i + 1).padStart(2, '0')}>
@@ -460,7 +457,7 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
             </option>
           ))}
         </select>
-        <select onChange={(e) => set(e.target.value)}>
+        <select aria-label="업무구분" onChange={(e) => set(e.target.value)}>
           <option value="">업무구분</option>
           {[...new Set(list.map((e) => e.work!.category))].map((x) => (
             <option key={x}>{x}</option>
@@ -478,53 +475,6 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
         </label>{' '}
         {grouped.size}건
       </div>
-      <details className="timeBox panel">
-        <summary>중소기업확인서 발급·갱신</summary>
-        <form
-          className="timeLine"
-          onSubmit={(v) => {
-            v.preventDefault()
-            const f = new FormData(v.currentTarget),
-              d = String(f.get('end')),
-              s = String(f.get('start')),
-              basis = String(f.get('basis'))
-            if (!validDate(d) || !validDate(s) || s > d || !basis.trim()) {
-              data.setError('유효기간·대상·근거 확인')
-              return
-            }
-            const ev = makeTask(
-              'SME-RENEW',
-              d,
-              '중소기업확인서 갱신',
-              '기업 증명',
-              [
-                stage('기업 규모·적용 대상 확인', s, s),
-                stage('증빙·신청', s, d, '신고 접수'),
-                stage('기관 심사', s, d, '외부 작업'),
-                stage('발급 및 유효기간 등록', s, d, '수령'),
-              ],
-              '전체',
-              '전 사업장',
-              basis,
-            )
-            if (events.some((e) => e.id === ev.id)) {
-              data.setError('동일 만료일 업무가 존재합니다.')
-              return
-            }
-            ev.work!.stages.at(-1)!.evidenceRequired = true
-            void save(ev)
-          }}
-        >
-          <label>
-            준비일 <input type="date" name="start" />
-          </label>
-          <label>
-            유효기한 <input type="date" name="end" />
-          </label>
-          <input placeholder="대상·증빙 근거" name="basis" />
-          <Button type="submit">업무 등록</Button>
-        </form>
-      </details>
       <div className="timeLine">
         자료수집 귀속연도
         <select value={tax} onChange={(e) => taxYear(+e.target.value)}>
@@ -547,7 +497,7 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
                     {group.length > 1 ? e.title : w.category} · {w.status}
                   </button>
                   <small>
-                    {w.period} · {w.rule.kind} · {w.owner} · {w.applicability} {w.exclusionReason}
+                    {w.certificate ? e.startDate + ' ~ ' + e.endDate : w.period} · {w.rule.kind} · {w.owner} · {w.applicability} {w.exclusionReason}
                   </small>
                   <details>
                     <summary>알림 설정 · 확인 {w.acknowledgements?.length ?? 0}건</summary>
