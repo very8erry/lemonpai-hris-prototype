@@ -6,7 +6,7 @@ for name in ['render','links','erdDiagram','comparison','filterCompare','compare
 s=base.replace('render();\n</script>','\n'+(p/'extension.js').read_text()+'\n</script>')
 s=s.replace('</style>',(p/'extension.css').read_text()+'</style>')
 for token,file in [('__DATA__','data.json'),('__SCHEMA__','schema.json'),('__PHYSICAL__','physical.json')]:s=s.replace(token,(p/file).read_text().replace('</','<\\/'))
-s=s.replace('__VERIFICATION__','2026-12-08 급여 A·G·H·I·J 검증은 docs/verification/payroll-controls-20261208.md에 기록합니다. 이전 근로시간·취업규칙 검증 기록도 보존하며 실행 범위를 구분합니다. <a href="./manuals/급여지급_사용설명서.pdf">최신 사용설명서</a> · <a href="./manuals/이슈직원_처리안내.pdf">이슈 처리 안내</a>')
+s=s.replace('__VERIFICATION__','2026-12-14 중소기업확인서 갱신은 scripts/test-sme-schedule.ts와 scripts/browser/time-office.mjs에서 확인했습니다. 회사별 자격 판정과 기관 접수는 검증 범위에서 제외했습니다. 2026-12-08 급여 A·G·H·I·J 검증은 docs/verification/payroll-controls-20261208.md에 기록합니다. 이전 근로시간·취업규칙 검증 기록도 보존하며 실행 범위를 구분합니다. <a href="./manuals/급여지급_사용설명서.pdf">최신 사용설명서</a> · <a href="./manuals/이슈직원_처리안내.pdf">이슈 처리 안내</a>')
 s=s.replace('v2.0','v3.0').replace('수정 검증 1a8f0fa · GitHub 업로드 보류','수정 검증 브랜치 · workflow-integrity-review')
 s=s.replace('HRIS / 설계 리뷰','HRIS / 기획·설계').replace('실제 서비스에서 출발한 기획과 설계','전체 구조 · 요구 · 화면 · 데이터')
 # Inline handlers must not collide with HTMLElement.title, all generated data escaped.

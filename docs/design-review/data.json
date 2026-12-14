@@ -931,9 +931,9 @@
     },
     {
       "id": "OPS",
-      "name": "업무일정·수시업무",
-      "goal": "회사일정과 장기 인사이슈를 날짜·단계·증빙 기준으로 추적한다.",
-      "screen": "업무일정 / 수시업무관리",
+      "name": "업무일정·연간업무·수시업무",
+      "goal": "월별 달력과 연간업무에서 같은 일정의 기간·담당자·증빙·진행 상태를 관리하고 장기 인사 이슈를 추적한다.",
+      "screen": "업무일정 / 연간업무관리 / 수시업무관리",
       "stores": [
         "calendarEvents",
         "issues",
@@ -949,14 +949,16 @@
         "유관부서 담당자",
         "상태",
         "기한",
-        "증빙"
+        "증빙",
+        "기존 확인서 만료일",
+        "신규 유효기간"
       ],
       "steps": [
         "월 달력의 분야/날짜 선택",
-        "적용업무표 확인",
-        "수기 반복일정 또는 이슈 단계 수정",
+        "날짜별 적용업무표 또는 연간업무관리에서 같은 업무 확인",
+        "진행단계·처리일·유효기간 수정",
         "기한·증빙·변경사유 저장",
-        "대시보드 캘린더/이슈 확인"
+        "대시보드 알림·캘린더와 진행 상태 대조"
       ],
       "exception": "업무일정 변경이 출퇴근 사실이나 급여 지급을 자동 생성하지 않는다. 계획·실행 기록을 구분한다.",
       "features": [
@@ -1013,6 +1015,24 @@
           "previousStatus": "코드 확인",
           "review": "코드·시험 일치",
           "remaining": "검증 범위는 표기한 사례에 한정합니다."
+        },
+        {
+          "id": "F-OPS-04",
+          "name": "중소기업확인서 발급·갱신",
+          "input": "회사 적용 여부, 기존 확인서 만료일, 결산월, 업무별 진행 단계와 증빙",
+          "rule": "REQ-OPS-16 · 같은 연도에 등록한 업무는 보존한다. 회사 입력 만료일, 직전 발급 완료 건의 새 만료일, 결산월 기준 예상일 순으로 조회한다. 가상회사는 3월에 준비·신청하고 4월에 심사·발급을 확인한다. 알림 확인은 진행만 시작한다.",
+          "output": "업무일정·연간업무관리·대시보드가 calendarEvents의 동일 ID를 사용한다. work.certificate에 기존 만료일과 새 유효기간을 저장한다.",
+          "status": "근거 확인",
+          "test": "scripts/test-sme-schedule.ts · scripts/browser/time-office.mjs",
+          "source": "src/modules/operations/workSchedule.ts",
+          "evidence": {
+            "path": "scripts/test-sme-schedule.ts",
+            "scope": "월 경계, 알림, 실제 만료일, 적용 제외, 재생성 방지, 백업 복원",
+            "function": "generateWorkYear / certificateAnchor / annualEvent / alertsFor"
+          },
+          "previousStatus": "별도 수기 등록",
+          "review": "코드·시험 일치",
+          "remaining": "회사별 자격·증빙은 담당자가 확인한다. 발급기관에 자동 접수하지 않는다."
         }
       ]
     },
@@ -2860,6 +2880,22 @@
       "wire": "WF-OPS"
     },
     {
+      "id": "REQ-OPS-16",
+      "group": "OPS",
+      "title": "확인서 연간 갱신 공통 일정",
+      "detail": "업무일정의 연간 템플릿에서 갱신 업무를 만들어 날짜 순으로 표시한다. 기존 확인서 만료와 갱신본 발급 확인을 분리한다.",
+      "accept": "F-OPS-04 · 가상회사 기준 3월과 4월에 동일한 한 건, 5월에 0건이다. 동일 연도 수기 등록·완료·삭제 이력을 보존하고 월별 엑셀과 알림·업무표의 진행 상태가 일치한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "코드·시험 일치",
+      "source": "대화 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.1",
+      "spec": "FS-OPS-16",
+      "flow": "UF-OPS",
+      "wire": "WF-OPS"
+    },
+    {
       "id": "REQ-ISS-01",
       "group": "ISS",
       "title": "수시업무 메뉴",
@@ -4457,7 +4493,7 @@
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
   "date": "2026-12-14",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
-  "reviewSha": "962bfe20cfd162cd8fb52aa471fc6419b3a325bf",
+  "reviewSha": "249b22c95d017ce0ec59d777c0cb2e854009393f",
   "referenceImages": [
     [
       "draw.io",
@@ -4669,7 +4705,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "b373ab295cae8985f5e0d11a7a492b4a848230ab7e62468707d4b9972a6c6731"
+      "sha256": "f5342299e6400c97871090d8a894d26fef830863e11875aa1c6bac3df7822f11"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -4833,7 +4869,7 @@
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "a07b104c5d4a17bc5e50335e6c59ae7def0e849009ac66acd482c93c1b1abc99"
+      "sha256": "8fbce4e664cb6cd80e20e3348a001e6c97acc0486d6c4f9fbd6b77f02e814784"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -4881,7 +4917,7 @@
     },
     {
       "file": "src/modules/operations/planningReview.ts",
-      "sha256": "2a034eb13986fa3b460afefaa4348216150edf48372c1042b84b6a0d4cc82883"
+      "sha256": "b819403d36cd586c348e88afa8b13e2e287d2bf464e5a667bf00fbcdec423a94"
     },
     {
       "file": "src/modules/operations/PlanningReviewPanel.tsx",
@@ -4913,7 +4949,7 @@
     },
     {
       "file": "src/modules/operations/WorkDetail.tsx",
-      "sha256": "ae6e98eaf41c9de5c77b847b3813d1b8aec9fe13a3ecc907316c451024fd1da5"
+      "sha256": "fabba034d7cbdff137293839d6a2233e955d25dbfd3c0bee040f3dca46649888"
     },
     {
       "file": "src/modules/operations/WorkRulesPanel.tsx",
@@ -4921,7 +4957,7 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "02503b1ce7bcf34485398cf3ca68cc062a7ea9bb09a0588628557ca327c99d1c"
+      "sha256": "162000273bc0fcd8c6fcc17510a221fcbdc9fe52b4236916847516c8e788cecf"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
@@ -4929,7 +4965,7 @@
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
-      "sha256": "9916c472b72d2d56cf77340f44cdcc28ea3fc9266362d13476dbbaed707d334f"
+      "sha256": "f9cdbaeafeb0faed39b67569d6984defe687e3e7240397e4fa872ea99a739c44"
     },
     {
       "file": "src/modules/payroll/companyInfo.ts",
@@ -5256,5 +5292,5 @@
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
   ],
-  "reviewBranch": "codex/payroll-controls-20261208"
+  "reviewBranch": "codex/sme-renewal-schedule"
 }
