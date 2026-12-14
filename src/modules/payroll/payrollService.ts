@@ -5,6 +5,8 @@ import type { FilingFormValues,RetirementSettlement,YearEndTaxCase,AnnualLeaveLe
 import type { PayrollRepository,ConfirmSection } from './payrollRepository'
 
 export class PayrollService {
+ office(){return this.repository.office()}
+ async changeOffice(command:import('../../infrastructure/db/timeOffice').Command){await this.repository.changeOffice(command);this.workChanged()}
  filingTaxProfiles(){return this.repository.filingTaxProfiles()}
 
  policyContext(){return this.repository.policyContext()}

@@ -14,6 +14,7 @@ export type PayrollCalculationMethod = 'MASTER' | 'FORMULA' | 'OVERTIME' | 'MANU
 
 
 export interface Company {
+  timeOffice?: import('../modules/entitlements/model').Office
   demoPolicyRebuildVersion?:number
   demoRebuiltPeriods?:string[]
 
@@ -496,6 +497,7 @@ export interface RetirementSettlement {
 }
 
 export interface YearEndTaxCase {
+  collection?: {requested:string;received:string;supplement:string;excluded:string;owner:string}
   documentReview?:import('../modules/payroll/yearEndDocuments').YearEndDocumentCheck[]
   manualEdited?: boolean
   editReason?: string
@@ -711,6 +713,7 @@ export interface PayrollRun {
 
 /** Payroll Run 시점의 입력 Snapshot. 마감 후 원본 HR Master 변경에 영향을 받지 않는다. */
 export interface PayrollEntry {
+  timeLinks?: import('../modules/entitlements/model').Payment[]
   premiumSourceSignature?:string
 
   insuranceQualificationSnapshot?:import('../modules/payroll/insuranceQualification').QualificationSnapshot
@@ -767,6 +770,7 @@ export interface PayrollEntry {
 }
 
 export interface PayrollResult {
+  timeLinks?: import('../modules/entitlements/model').Payment[]
   calculationEvidence?: {code:string;name:string;formula:string;variables:Record<string,number>;amount:number;source:string}[]
   appliedSettlements?:Record<string,number>
 
@@ -850,6 +854,7 @@ export interface PayrollRunSummary {
 
 export type AttendanceActivity='WORK'|'ANNUAL_LEAVE'|'OFF'|'SICK'|'ABSENT'|'MATERNITY'|'TRAINING'|'PRENATAL'|'FAMILY_CARE'|'PARENTAL'|'SPOUSE_BIRTH'|'FERTILITY'
 export interface AttendanceDailyRecord {
+  timeOffId?: string
   dayKind?:import('../modules/attendance/premiumTime').WorkDayKind
   regularAdditionalHours?:number
   premiumReview?:string[]

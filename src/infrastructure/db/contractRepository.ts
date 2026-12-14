@@ -13,6 +13,8 @@ export async function saveWorkContract(db:IDBDatabase,employee:EmployeeView,cont
   if(!setting||(setting.contractRevision??0)!==expectedRevision)throw new Error('근태설정이 변경되었거나 없습니다. 새로 조회하세요.')
   const runs=(await all<PayrollRun>(STORES.payrollRuns)).filter(r=>r.period>=contract.from.slice(0,7)&&r.period<=contract.to.slice(0,7)),company=(await all<Company>(STORES.company))[0]
   if(runs.some(r=>['CONFIRMED','CLOSED','PAID'].includes(r.status))||Object.keys(company.attendanceClosed??{}).some(p=>p>=contract.from.slice(0,7)&&p<=contract.to.slice(0,7)))throw new Error('확정·마감·지급된 기간의 계약은 정정 절차를 먼저 진행하세요.')
+  const overlaps=(date:string)=>date>=contract.from&&date<=contract.to
+  if(company.timeOffice?.grants.some(g=>g.employee===employee.employmentId&&(g.uses.some(u=>overlaps(u.date))||g.conversion&&overlaps(g.date)||g.close&&overlaps(g.expiry))))throw Error('연결된 사용·전환·정산 내역이 있습니다. 원장 정정 후 계약을 반영하세요.')
   const histories=setting.contracts??[]
   if(histories.some(c=>c.from>=contract.from&&c.from<=contract.to||c.id===contract.id))throw new Error('동일·후속 계약과 적용기간이 겹칩니다. 기존 이력을 보존하세요.')
   const until=new Date(contract.from+'T00:00:00Z');until.setUTCDate(until.getUTCDate()-1)

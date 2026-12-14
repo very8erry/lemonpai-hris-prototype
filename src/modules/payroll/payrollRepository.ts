@@ -20,6 +20,8 @@ import type {
 
 export type ConfirmSection='attendance'|'annual'|'daily'|'retirement'|'yearend'
 export interface PayrollRepository {
+ office():Promise<import('../entitlements/model').Office>
+ changeOffice(command:import('../../infrastructure/db/timeOffice').Command):Promise<void>
  filingTaxProfiles():Promise<import("../../domain/types").TaxProfile[]>
 
  policyContext():Promise<{settings:import('../../domain/types').AttendanceSetting[];schedules:import('../../domain/types').WorkSchedule[];documents:import('../operations/operations').PolicyDocument[];items:import('../../domain/types').PayrollItemMaster[];info:import('./companyInfo').CompanyInfo}>

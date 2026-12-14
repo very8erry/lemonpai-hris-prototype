@@ -17,10 +17,11 @@ import { attendanceFields, AttendanceBatchEditor, AttendanceEditor, AttendanceCa
 
 import {columns,attendanceIssue,attendanceRows,parseAttendance,readTable,exportTable} from './attendanceFiles'
 import {PersonalDetail} from '../payroll/PayrollTools'
+import {OfficePanel} from '../entitlements/OfficePanel'
 import {AnnualLeavePanel} from './AnnualLeavePanel'
 import {ScrollTable} from '../../components/ScrollTable'
 
-type AttendanceView = 'summary' | 'leave'
+type AttendanceView = 'summary' | 'leave' | 'rest'
 
 type Filters = {
   query: string
@@ -77,7 +78,7 @@ export function AttendancePage({service,employees,allowLeaveRegistration=true}:{
   const leaveYear=Number(applied.to.slice(0,4))
   const filteredLeave=useMemo(()=>leave.filter(r=>{
     const e=employeeMap.get(r.employmentId)
-    if(!e || r.year!==leaveYear) return false
+    if(!e || r.year!==leaveYear || applied.query&&!(e.name+' '+e.employeeNumber).toLowerCase().includes(applied.query.trim().toLowerCase())) return false
     if(applied.org!=='ALL' && e.organizationName!==applied.org) return false
     if(applied.grade!=='ALL' && e.grade!==applied.grade) return false
     if(applied.employeeId!=='ALL' && r.employmentId!==applied.employeeId) return false
@@ -96,7 +97,7 @@ export function AttendancePage({service,employees,allowLeaveRegistration=true}:{
 
   return <MemoProvider attendance={rows} service={service}><section>
     <div className="pageTitle"><div><h2>근태</h2></div><div className="pageActions"><Button onClick={()=>setBatch(true)}>근태 일괄 수기 수정</Button><Button onClick={()=>setCalendar(true)}>근태 캘린더</Button></div></div>
-    <div className="moduleTabs"><Button className={view==='summary'?'active':''} onClick={()=>setView('summary')}>근태 조회</Button><Button className={view==='leave'?'active':''} onClick={()=>setView('leave')}>연차</Button></div>
+    <div className="moduleTabs"><Button className={view==='summary'?'active':''} onClick={()=>setView('summary')}>근태 조회</Button><Button className={view==='leave'?'active':''} onClick={()=>setView('leave')}>연차</Button><Button className={view==='rest'?'active':''} onClick={()=>setView('rest')}>휴무</Button></div>
     <div className="filters attendanceFilters"><Input aria-label="근태 이름 검색" placeholder="이름 / 사번 검색" value={filters.query} onChange={e=>{setFilters(v=>({...v,query:e.target.value}));setApplied(v=>({...v,query:e.target.value}))}}/>
       <NativeSelect value={filters.org} onChange={e=>setFilters(v=>({...v,org:e.target.value}))}><option value="ALL">전체 팀</option>{orgs.map(v=><option key={v}>{v}</option>)}</NativeSelect>
       <NativeSelect value={filters.grade} onChange={e=>setFilters(v=>({...v,grade:e.target.value}))}><option value="ALL">전체 직급</option>{grades.map(v=><option key={v}>{v}</option>)}</NativeSelect>
@@ -106,6 +107,7 @@ export function AttendancePage({service,employees,allowLeaveRegistration=true}:{
       <MonthPicker value={filters.to} onChange={e=>setFilters(v=>({...v,to:e.target.value}))}/><Button onClick={()=>{if(!filters.from||!filters.to||filters.from>filters.to){setFileError('조회 기간을 확인하세요.');return}setApplied({...filters});setFileError('')}}>조회</Button>
     </div>
     {view==='summary'&&<><div className="payrollActions"><DownloadActions name={'근태_조회목록'} headers={displayColumns} rows={displayRows(filtered)} label="근태 다운로드"/><Button onClick={()=>importFile.current?.click()}>업로드</Button><input ref={importFile} hidden type="file" accept=".xlsx,.json,.csv" onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value='';if(f)void (async()=>{setFileError('');const next=parseAttendance(await readTable(f),employees,await service.attendance());await service.saveAttendanceBatch(next,[],next.map(r=>r.editReason).filter(Boolean).join(' / ')||'파일 수기 정정');await refresh()})().catch(e=>setFileError(e.message))}}/><Button disabled={closed} title={`${closeMonth} 근태 마감`} onClick={()=>void service.closeAttendance(closeMonth).then(async()=>{setClosed(true);await refresh()}).catch(e=>setFileError(e.message))}>{closed?'근태 마감 완료':'근태 마감'}</Button><span>전체 {filtered.length}건</span></div>{fileError&&<p role="alert">{fileError}</p>}<div className="attendanceTable"><ScrollTable><table><thead><tr>{displayColumns.map(h=><th key={h}>{h}</th>)}<th>관리</th>{allowLeaveRegistration&&<th>휴직 등록·수정</th>}<th>상태(이슈포함)</th></tr></thead><tbody>{filtered.map(r=><tr className={r.confirmedAt?'confirmedRow':''} key={r.id} tabIndex={0} onClick={()=>setDetail(r)} onKeyDown={e=>{if(e.key==='Enter')setDetail(r)}}>{displayRows([r])[0].map((v,i)=><td key={displayColumns[i]}>{v}</td>)}<td>{r.confirmedAt?<span className="confirmedMark">확정</span>:<><Button onClick={e=>{e.stopPropagation();setEditing(r)}}>수정</Button><Button onClick={e=>{e.stopPropagation();if(window.confirm('확정 후 해당 월의 근태와 일별 기록을 수정할 수 없습니다. 확정하시겠습니까?'))void service.confirmRecords('attendance',[r.id]).then(refresh).catch(e=>setFileError(e.message))}}>확정</Button></>}</td>{allowLeaveRegistration&&<td><Button disabled={!!r.confirmedAt} onClick={e=>{e.stopPropagation();editLeave(r.employmentId,r.period)}}>휴직 등록·수정</Button></td>}<td className={attendanceIssue(r)==='정상'?'issueNormal':'issueWarning'}>{<MemoReference employmentId={r.employmentId} period={r.period} state/>}</td></tr>)}</tbody><tfoot><tr><td colSpan={9}>총 {new Set(filtered.map(r=>r.employmentId)).size}명</td>{Object.keys(attendanceFields).map(k=><td key={k}>{moneyHours(filtered.reduce((sum,r)=>sum+r[k as keyof typeof attendanceFields],0))}</td>)}<td colSpan={displayColumns.length-18+(allowLeaveRegistration?3:2)}/></tr></tfoot></table></ScrollTable></div></>}
+    {view!=='summary'&&<OfficePanel key={view} service={service} year={leaveYear} rows={view==='leave'?filteredLeave:undefined} employees={employees.filter(e=>(applied.org==='ALL'||e.organizationName===applied.org)&&(applied.grade==='ALL'||e.grade===applied.grade)&&(applied.employeeId==='ALL'||applied.employeeId===e.employmentId)&&(!applied.query||(e.name+' '+e.employeeNumber).toLowerCase().includes(applied.query.trim().toLowerCase())))} onChanged={refresh}/>}
     {view==='leave'&&<AnnualLeavePanel rows={filteredLeave} employees={employees} service={service} onChanged={refresh}/>}
     {allowLeaveRegistration&&leaveEditing&&<LeaveCaseEditor employees={employees} service={service} initial={leaveEditing} onClose={()=>setLeaveEditing(null)} onChanged={refresh}/>}
     {detail&&<PersonalDetail summary={<TimeBreakdown basis={displayMap.get(detail.id)?.basis}/>} title={`${employeeMap.get(detail.employmentId)?.name} · ${detail.period} 근태 상세`} values={Object.fromEntries(columns.map((h,i)=>[h,displayRows([detail])[0][i]]))} onClose={()=>setDetail(null)} onEdit={detail.confirmedAt?undefined:()=>{setEditing(detail);setDetail(null)}}>{(displayMap.get(detail.id)?.basis?.warnings??[]).map((w,i)=><p key={i} className="attendanceWarning">{w}</p>)}<h4>일별 근태 상세</h4><p className="sectionNote">{daily.some(r=>r.employmentId===detail.employmentId&&r.workDate.startsWith(detail.period))?'일별 원천 기록이 있는 월입니다. 일별 수정 시 월 집계와 급여 검증 상태를 함께 갱신합니다.':'과거 월 요약 원천 · 일별 기록이 없는 기존 월 집계 자료입니다. 일별 이력을 임의 생성하지 않습니다.'}</p><ScrollTable><table><thead><tr><th>날짜</th><th>근태 / 유급·무급</th><th>기타메모</th><th>파일첨부</th></tr></thead><tbody>{daily.filter(r=>r.employmentId===detail.employmentId&&r.workDate.startsWith(detail.period)).map(r=><tr key={r.id}><td>{r.workDate}</td><td>{attendanceDayLabel({...r,note:undefined})}</td><td>{r.note??''}</td><td>{r.attachments?.map(f=><a key={f.id} href={f.dataUrl} download={f.name}>{f.name}</a>)}</td></tr>)}</tbody></table></ScrollTable></PersonalDetail>}

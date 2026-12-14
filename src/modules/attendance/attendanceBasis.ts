@@ -23,7 +23,7 @@ export function attendanceBasis(period:string,employee:Pick<EmployeeView,'employ
   if(planned){out.plannedBreakHours!+=c.breakMinutes/60;if(c.kind==='STANDARD')standardHours+=h;else reducedHours+=h}
   if(r){recordCount++;const rest=recordedBreakHours(r);if(rest===null)breakMismatch=true;else out.recordedBreakHours!+=rest}
   const isPaid=r&&r.payTreatment!=='UNPAID'&&r.payTreatment!=='BENEFIT',paidOther=isPaid?r.paidCreditHours??0:0
-  const paidActivity=r&&['ANNUAL_LEAVE','SICK','MATERNITY','PRENATAL','FAMILY_CARE','PARENTAL','SPOUSE_BIRTH','FERTILITY','TRAINING'].includes(r.activity??'')
+  const paidActivity=!!r?.timeOffId||r&&['ANNUAL_LEAVE','SICK','MATERNITY','PRENATAL','FAMILY_CARE','PARENTAL','SPOUSE_BIRTH','FERTILITY','TRAINING'].includes(r.activity??'')
   // A pregnancy reduction's paid 2 hours are not leave. Limit paid activity credit to contracted absence.
   const paidLeave=isPaid?Math.max(r.leaveHours??0,paidActivity?Math.min(paidOther,Math.max(0,h-Math.max(0,r.workedHours-r.overtimeHours-r.holidayHours))):0):0
   out.actualHours+=r?.workedHours??0;out.paidLeaveHours+=paidLeave;out.paidOtherHours+=Math.max(0,paidOther-paidLeave)

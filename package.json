@@ -13,6 +13,7 @@
     "start:mac": "node scripts/start-mac.mjs",
     "dev:server": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "test": "node --import tsx scripts/test-domain.ts && node --import tsx scripts/test-files.ts && node --import tsx scripts/test-ui.tsx",
+    "test:office": "node --import tsx scripts/test-office.ts",
     "test:requested": "node --import tsx scripts/test-requested.ts",
     "test:revision": "node --import tsx scripts/test-revision.tsx",
     "test:summary": "node --import tsx scripts/test-summary.tsx",
