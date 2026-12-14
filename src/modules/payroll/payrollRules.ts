@@ -5,7 +5,7 @@ import {defaultSettlements,type SettlementSetting} from './companyInfo'
 import {splitNonTax,nonTaxDescriptions} from './nonTaxRules'
 import {effectiveInsuranceRules,effectiveItems} from './payrollParameters'
 import {simplifiedTax} from './ntsTax'
-import {configuredAmount,workMultipliers,calculationEvidence} from './itemCalculation'
+import {standardFormula,configuredAmount,workMultipliers,calculationEvidence} from './itemCalculation'
 import type { PayrollEntry, PayrollResult, PayrollItemMaster, LeaveCase } from '../../domain/types'
 
 export const PAYROLL_RULE_VERSION = 'KR-2026-PAYROLL-20261208'
@@ -42,13 +42,20 @@ export function calculatePayrollEntry(entry: PayrollEntry, period: string, items
       if(['P120','P121','P122','P123'].includes(code)&&entry.calculationInputs&&item?.calculationMode!=='MANUAL'&&basis?.premiumTimes?.length){
         const totals=basis.premiumTimes.reduce((a,d)=>({overtimeHours:a.overtimeHours+d.overtimeHours,nightHours:a.nightHours+d.nightHours,holidayHours:a.holidayHours+d.holidayHours}),{overtimeHours:0,nightHours:0,holidayHours:0})
         if(Object.entries(totals).some(([k,v])=>Math.abs(v-entry.calculationInputs![k as keyof typeof totals])>.001))throw new Error('일별 수당시간과 급여 입력시간이 다릅니다. 근태를 다시 합산하세요.')
-        const groups=new Map<string,{monthlyHours:number;payRate:number;ot:number;night:number;holiday:number;extra:number;regular:number}>()
-        for(const d of basis.premiumTimes){const payRate=d.contractKind==='CHILDCARE_REDUCTION'?(applicable.find(l=>l.startDate<=d.date&&(!l.endDate||l.endDate>=d.date))?.companyPayRate??1):1,key=d.ordinaryMonthlyHours+'|'+payRate,g=groups.get(key)??{monthlyHours:d.ordinaryMonthlyHours,payRate,ot:0,night:0,holiday:0,extra:0,regular:0};g.ot+=d.overtimeHours;g.night+=d.nightHours;g.holiday+=d.holidayHours;g.extra+=d.holidayOvertimeHours;g.regular+=d.regularAdditionalHours??0;groups.set(key,g)}
+        const groups=new Map<string,{monthlyHours:number;payRate:number;ot:number;night:number;holiday:number;extra:number;regular:number;dates:string[]}>()
+        for(const d of basis.premiumTimes){const payRate=d.contractKind==='CHILDCARE_REDUCTION'?(applicable.find(l=>l.startDate<=d.date&&(!l.endDate||l.endDate>=d.date))?.companyPayRate??1):1,key=d.ordinaryMonthlyHours+'|'+payRate,g=groups.get(key)??{monthlyHours:d.ordinaryMonthlyHours,payRate,ot:0,night:0,holiday:0,extra:0,regular:0,dates:[] as string[]};g.dates.push(d.date);g.ot+=d.overtimeHours;g.night+=d.nightHours;g.holiday+=d.holidayHours;g.extra+=d.holidayOvertimeHours;g.regular+=d.regularAdditionalHours??0;groups.set(key,g)}
         if(item?.calculationMode==='FORMULA'&&groups.size>1)throw new Error('계약 변경월 사용자 산출식은 적용 단위 검토가 필요합니다. 기본 산출식 또는 검토한 직원별 수기 금액을 적용하세요.')
         let total=0;const traces:NonNullable<PayrollResult['calculationEvidence']>=[]
         for(const g of groups.values()){
           const hourly=(entry.monthlyBasePay*g.payRate+ordinaryExtra)/g.monthlyHours,values={...context,통상시급:hourly,통상임금월액:entry.monthlyBasePay*g.payRate+ordinaryExtra,월소정시간:g.monthlyHours,휴무추가시간:g.regular,연장시간:g.ot,야간시간:g.night,휴일시간:g.holiday,휴일초과시간:g.extra,항목금액:entry.itemAmounts?.[code]??0}
-          const employee={id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]},amount=configuredAmount(item,n,values,employee);total+=amount;traces.push(calculationEvidence(item,code,n,values,employee,amount));premiumCalculationDetails.push({code,monthlyHours:g.monthlyHours,companyPayRate:g.payRate,hours:code==='P123'?g.regular:code==='P120'?g.ot:code==='P121'?g.night:g.holiday,hourlyRate:hourly,amount})
+          const employee={id:entry.employmentId,explicitAmount:entry.itemAmounts?.[code]}
+          const links=entry.timeLinks?.filter(p=>p.code===code&&p.conversion&&g.dates.includes(p.conversion.date))??[]
+          const paid=configuredAmount(item,n,values,employee)
+          const credit=links.reduce((s,p)=>s-p.amount,0)
+          if(links.length&&(credit>paid||links.some(p=>Math.abs(p.hourly-hourly)>0.000001)||item?.calculationMode==='FORMULA'&&item.formula!==standardFormula(code)))throw Error('보상휴가 시급·가산 산출식·전환 금액 재검토')
+          const amount=paid-credit,trace=calculationEvidence(item,code,n,values,employee,amount)
+          if(links.length){trace.formula='('+trace.formula+') - '+credit;trace.source+=' · 보상휴가 '+links.reduce((n,p)=>n+p.hours,0)+'시간 전환'}
+          total+=amount;traces.push(trace);premiumCalculationDetails.push({code,monthlyHours:g.monthlyHours,companyPayRate:g.payRate,hours:code==='P123'?g.regular:code==='P120'?g.ot:code==='P121'?g.night:g.holiday,hourlyRate:hourly,amount})
         }
         evidence.set(code,traces)
         return appliedItemAmounts[code]=total
@@ -104,7 +111,11 @@ export function calculatePayrollEntry(entry: PayrollEntry, period: string, items
   const classification=entry.classificationAdjustment??0
   if(!Number.isSafeInteger(classification)||classification>nonTaxableEarnings||-classification>taxableEarnings)errors.push('과세·비과세 정정액이 기존 금액 범위를 초과합니다.')
   else {taxableEarnings+=classification;nonTaxableEarnings-=classification;insuredAmounts.CLASSIFICATION=classification}
-  taxableEarnings=Math.max(0,taxableEarnings-value('P140',entry.unpaidDeduction))
+  const offHours=entry.timeLinks?.filter(p=>p.code==='P140').reduce((n,p)=>n+p.hours,0)??0
+  if(offHours){context.무급공제=roundWon(offHours*context.통상시급);if(applicable.length||!enabled('P140'))errors.push('무급 휴무와 휴직 차감 중복 또는 차감 설정 확인 필요')}
+  const absent=value('P140',context.무급공제)
+  if(offHours&&absent!==context.무급공제)errors.push('무급 휴무 차감액 대조 필요')
+  taxableEarnings=Math.max(0,taxableEarnings-absent)
   nonTaxableEarnings=Math.max(0,nonTaxableEarnings)
   if(applicable.length)warnings.push('휴직 회사 지급비율을 기본급에 반영했습니다. 고용보험 지원금은 회사 급여·과세총액에 합산하지 않습니다.')
   if(applicable.some(l=>l.kind==='UNCLASSIFIED'))errors.push('휴직 사유가 미분류입니다. 휴직 유형을 확인하세요.')

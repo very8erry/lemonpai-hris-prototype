@@ -10,6 +10,7 @@ export async function resetScope(db:IDBDatabase,scope:ResetScope,period:string,b
  try{const all=<T>(s:string)=>requestToPromise<T[]>(tx.objectStore(s).getAll()),company=(await all<Company>(STORES.company))[0],before:Record<string,unknown[]>={},now=new Date().toISOString()
  if(scope==='DAILY_STATUS'){const rows=(await all<DailyWorkRecord>(STORES.dailyWorkRecords)).filter(r=>r.workDate.startsWith(period));before.dailyWorkRecords=rows;rows.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put({...r,confirmedAt:undefined,confirmedBy:undefined}));const closed={...company.dailyClosed};delete closed[period];tx.objectStore(STORES.company).put({...company,dailyClosed:closed})}
  else{
+  if(company.timeOffice?.grants.some(g=>g.close?.period===period||g.conversion?.date.startsWith(period)||g.uses.some(u=>u.date.startsWith(period))))throw Error('연차·휴무가 연결된 월입니다. 원장 정정 및 지급 이력을 먼저 확인하세요.')
   const runs=(await all<PayrollRun>(STORES.payrollRuns)).filter(r=>r.period===period),ids=new Set(runs.map(r=>r.id));before.payrollRuns=runs;runs.forEach(r=>tx.objectStore(STORES.payrollRuns).delete(r.id))
   for(const name of [STORES.payrollEntries,STORES.payrollResults] as const){const rows=(await all<PayrollEntry|PayrollResult>(name)).filter(r=>ids.has(r.runId));before[name]=rows;rows.forEach(r=>tx.objectStore(name).delete(r.id))}
   const drafts=(await all<FilingDraft>(STORES.filingDrafts)).filter(d=>d.sourcePayroll.some(id=>ids.has(id)));before.filingDrafts=drafts;drafts.forEach(d=>tx.objectStore(STORES.filingDrafts).delete(d.id))

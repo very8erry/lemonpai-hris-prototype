@@ -1,0 +1,200 @@
+.timeBox {
+  display: grid;
+  gap: 12px;
+  margin-block: 12px;
+  padding: 18px;
+  background: white;
+  border: 1px solid #e4e5e9;
+  border-radius: 10px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+}
+.timeBox h3 {
+  font-weight: 650;
+  font-size: 15px;
+  margin: 0;
+}
+.timeBox summary {
+  cursor: pointer;
+  font-weight: 550;
+  padding: 4px 0;
+}
+.timeLine,
+.timeForm {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin-block: 6px;
+  min-width: 0;
+}
+.timeLine h3 {
+  margin-right: auto;
+}
+.timeForm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.timeForm label {
+  display: grid;
+  gap: 4px;
+}
+.timeBox input:not([type='checkbox'], [type='file']),
+.timeBox select,
+.timeLine select,
+.timeLine input:not([type='checkbox'], [type='file']),
+.timeUpload {
+  height: 34px;
+  padding: 0 10px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  background: white;
+  border: 1px solid #d6d9e0;
+  font-size: 13px;
+}
+.timeLine input:not([type='checkbox']),
+.timeLine select {
+  width: auto;
+  max-width: 205px;
+}
+.timeLine input[type='number'],
+.timeTrack input[type='number'] {
+  width: 85px;
+}
+.timeForm input[type='checkbox'],
+.timeBox input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+}
+.timeUpload {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.timeBox .timeList {
+  max-height: 190px;
+  overflow: auto;
+  line-height: 2;
+}
+.timeBox td button {
+  height: 27px;
+  padding: 0 7px;
+  margin: 0 2px;
+  font-size: 12px;
+}
+.timeBox [role='status'] {
+  color: #934618;
+}
+.timeBox table {
+  white-space: nowrap;
+}
+.timeBox td,
+.timeBox th {
+  padding: 7px 10px;
+}
+.timeAlerts {
+  height: 56px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  min-width: 0;
+  margin: 6px 0;
+}
+.timeAlerts strong {
+  white-space: nowrap;
+}
+.timeAlerts > div {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding-bottom: 4px;
+}
+.timeAlerts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 10px;
+  background: white;
+  border-radius: 7px;
+  border: 1px solid #dbdde4;
+}
+.timeAlerts button {
+  height: 24px;
+  font-size: 12px;
+  padding: 0 8px;
+}
+.timeTrack {
+  display: grid;
+  grid-template-columns: minmax(195px, 23%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+}
+.timeTrack small {
+  display: block;
+  font-size: 12px;
+  color: #666d7e;
+}
+.timeTrack summary {
+  color: #536276;
+  font-size: 12px;
+}
+.timeSteps {
+  display: flex;
+  overflow: auto;
+  align-items: start;
+}
+.timeStep {
+  position: relative;
+  flex: 1 0 138px;
+  white-space: normal;
+  word-break: keep-all;
+  text-align: center;
+  font-size: 12px;
+}
+.timeStep i {
+  display: block;
+  border: 2px solid #cbd0dc;
+  background: #fff;
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  margin: 4px auto 7px;
+  position: relative;
+  z-index: 1;
+}
+.timeStep:not(:last-child):after {
+  content: '';
+  position: absolute;
+  background: #dce0e7;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  top: 10px;
+}
+.timeStep[data-state='완료'] i {
+  background: #27865a;
+  border-color: #27865a;
+}
+.timeStep[data-state='진행중'] i {
+  border-color: #3358ac;
+  box-shadow: 0 0 0 3px #e5edfd;
+}
+@media (max-width: 750px) {
+  .timeTrack {
+    grid-template-columns: 1fr;
+  }
+  .timeBox {
+    padding: 12px;
+  }
+}

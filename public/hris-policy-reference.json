@@ -28,7 +28,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
-      "sha256": "e32e1fed063737f1ee63b24cff9a09c5f407d484d763f1fe5736b0f82112b178"
+      "sha256": "4e16d22997711bd79a6ba77f63b6ac3948ddb3816b4073081497d71ba58bd153"
     },
     {
       "file": "src/modules/payroll/policyRegistry.ts",
@@ -44,7 +44,7 @@
     },
     {
       "file": "src/modules/attendance/attendanceBasis.ts",
-      "sha256": "9f15032c82687c43130364298ff252e5c201a8d81bd4cbf6887fd17b30f42e86"
+      "sha256": "d6b065e33bf14937e697f0b7b50c4dceeb428460733de157fd796e74dbfb5883"
     },
     {
       "file": "src/modules/payroll/workTimeRules.ts",

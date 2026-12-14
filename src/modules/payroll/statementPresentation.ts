@@ -2,7 +2,7 @@ import type {PayrollRow} from './payrollColumns'
 import {standardFormula} from './itemCalculation'
 import {verifiedTraces,wageStatementAudit} from './wageStatementAudit'
 import type {PayrollResult} from '../../domain/types'
-export const paymentNames:Record<string,string>={P101:'기본급',P104:'식대',P105:'자가운전보조비',P108:'직책수당',P109:'자격수당',P110:'직무수당',P111:'해외근무수당',P120:'연장수당',P121:'야간수당',P122:'휴일수당',P123:'가산 없는 추가근로수당',P130:'정기상여',P131:'성과상여',P132:'소급지급',P133:'기타지급',P134:'연차수당',P135:'보육수당',P136:'출산지원금',P137:'실비정산',P138:'과세수당',P139:'비과세수당',P140:'무급차감',P141:'연구활동비'}
+export const paymentNames:Record<string,string>={P101:'기본급',P104:'식대',P105:'자가운전보조비',P108:'직책수당',P109:'자격수당',P110:'직무수당',P111:'해외근무수당',P120:'연장수당',P121:'야간수당',P122:'휴일수당',P123:'가산 없는 추가근로수당',P130:'정기상여',P131:'성과상여',P132:'소급지급',P133:'기타지급',P134:'연차수당',P142:'미사용 보상휴가 정산',P143:'기타 휴무 정산',P135:'보육수당',P136:'출산지원금',P137:'실비정산',P138:'과세수당',P139:'비과세수당',P140:'무급차감',P141:'연구활동비'}
 const num=(n:number)=>n.toLocaleString('ko-KR',{maximumFractionDigits:4})
 const same=(a:number,b:number)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<.01
 type Trace=NonNullable<PayrollResult['calculationEvidence']>[number]
@@ -120,6 +120,10 @@ export function statementPresentation(row:PayrollRow){
   const name=run.itemSnapshot?.find(i=>i.code===code)?.name??traces[0]?.name??paymentNames[code]??code
   const hours=times[code]
   let method=traces.filter(t=>t.amount).map(methodFor).filter(Boolean).join(' / ')
+  const links=result.timeLinks?.filter(p=>p.code===code)??[]
+  if(links.length&&['P134','P142','P143'].includes(code)&&links.reduce((sum,p)=>sum+p.amount,0)===value)
+   method=links.map(p=>num(p.hours)+'시간 × '+num(p.hourly)+'원 = '+num(p.amount)+'원').join(' + ')
+  if(links.some(p=>p.conversion))method+=' · 보상휴가 전환 '+num(links.reduce((sum,p)=>sum+p.hours,0))+'시간 제외'
   if(value&&hourKeys[code]&&(!hours||!method))issues.push((paymentNames[code]??name)+' 계산방법·시간 미보관')
   if(value&&!traces.length&&!hourKeys[code]){
    if(!historical||code==='P140')issues.push(name+' 산출근거 미보관 또는 불일치')
