@@ -46,15 +46,57 @@ const task = makeTask('TEST', '2026-11', '시험', '인사', [
 ])
 task.work!.alert = { enabled: true, lead: 2 }
 const notifications = (e, d) => alertsFor([e], d, [])
-assert.equal(notifications(task, '2026-10-29').length, 0)
-const notice = notifications(task, '2026-10-30')[0]
-const ack = acknowledge(task, notice.key, '2026-10-30')
+assert.equal(notifications(task, '2026-11-01').length, 0, '일반 업무는 당일에도 연간 알림에서 제외')
+const yearly = structuredClone(task)
+yearly.work!.recurrence = { group: 'test', frequency: 'YEAR', interval: 1, until: '2028-12-31' }
+assert.equal(notifications(yearly, '2026-10-30').length, 0, '사전 일수가 있어도 시작 전에는 숨김')
+assert.equal(notifications(yearly, '2026-11-05').length, 0, '기간이 지난 미처리 업무는 일정에만 유지')
+assert.equal(notifications(yearly, '2026-11-01')[0].kind, '임박')
+assert.equal(notifications({ ...yearly, supersededBy: 'replaced' }, '2026-11-01').length, 0)
+const confirmed = structuredClone(yearly)
+confirmed.work!.acknowledgements = [{
+  key: yearly.id + '|0|2026-11-01|2026-11-03|임박||0',
+  at: '2026-11-01', by: 'HR_ADMIN',
+}]
+assert.equal(notifications(confirmed, '2026-11-01').length, 0, '기존 알림 확인 이력 유지')
+assert.equal(notifications(confirmed, '2026-11-03')[0].kind, '마감')
+const overlap = notifications(yearly, '2026-11-03')
+assert.equal(overlap.length, 1, '두 단계가 겹치는 날에도 업무당 한 건')
+assert.equal(overlap[0].kind, '마감')
+assert.equal(overlap[0].s.title, '등록')
+const notice = notifications(yearly, '2026-11-04')[0]
+assert.equal(notice.s.title, '확인', '이전 단계 미완료 시에도 당일 단계 표시')
+const ack = acknowledge(yearly, notice.key, '2026-11-04')
 assert.equal(ack.work!.status, '진행중')
-assert.equal(notifications(ack, '2026-10-30').length, 0)
-assert.equal(acknowledge(ack, notice.key, '2026-10-30').work!.acknowledgements!.length, 1)
-assert.equal(notifications(ack, '2026-11-04')[0].kind, '지연')
-ack.work!.status = '완료'
-assert.equal(notifications(ack, '2026-11-09').length, 0)
+assert.deepEqual(ack.work!.stages.map((s) => s.status), ['예정', '진행중'])
+assert.equal(notifications(ack, '2026-11-04').length, 0)
+assert.equal(acknowledge(ack, notice.key, '2026-11-04').work!.acknowledgements!.length, 1)
+assert.equal(yearly.work!.status, '예정')
+assert.equal(yearly.work!.acknowledgements, undefined)
+for (const patch of [
+  { status: '완료' }, { status: '취소' }, { applicability: '적용 제외' },
+  { deletedAt: '2026-11-01' }, { alert: { enabled: false, lead: 5 } },
+]) {
+  const off = structuredClone(yearly)
+  Object.assign(off.work!, patch)
+  assert.equal(notifications(off, '2026-11-02').length, 0)
+}
+const gap = structuredClone(yearly)
+gap.work!.stages[0].endDate = '2026-11-01'
+assert.equal(notifications(gap, '2026-11-02').length, 0, '단계 사이의 공백일')
+gap.work!.stages[1].status = '취소'
+assert.equal(notifications(gap, '2026-11-04').length, 0)
+gap.work!.stages[0].status = '완료'
+assert.equal(notifications(gap, '2026-11-01').length, 0)
+const history = Array.from({ length: 302 }, (_, i) => ({ ...yearly, id: 'past-' + i }))
+const todayOnly = makeTask('ANNUAL-12-0', '2026-12', '오늘 업무', '인사', [
+  stage('당일 처리', '2026-12-15', '2026-12-15'),
+])
+const inbox = alertsFor([...history, todayOnly], '2026-12-15', [])
+assert.deepEqual(inbox.map((a) => a.s.title), ['당일 처리'])
+assert.equal(history.length, 302)
+assert.equal(alertsFor(history, '2026-12-15', []).length, 0)
+console.log('PASS 오늘 연간 알림 · 이월 302건 제외 · 겹침·공백·상태·당일 단계만 확인')
 const first = annualPromotion(structuredClone(task), '2028-02-29', '일반', 'L')
 assert.equal(first.startDate, '2027-09-01')
 assert.equal(first.work!.stages[2].endDate, '2027-12-31')

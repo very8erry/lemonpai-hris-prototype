@@ -35,8 +35,9 @@ await context.route('**/*', (route) => {
   external.push(new URL(url).host)
   return route.abort()
 })
-await context.addInitScript(() => localStorage.setItem('dismissedBuild', '0.7.9'))
 const page = await context.newPage()
+// Just before the end of the 15th in Seoul. A blank profile must work without a dismissal flag.
+await page.clock.install({ time: new Date('2026-12-15T14:45:00Z') })
 page.on('pageerror', (e) => errors.push(e.message))
 page.setDefaultTimeout(12000)
 const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
@@ -64,26 +65,40 @@ try {
   }
   await page.goto(base)
   await button('연간업무관리').waitFor({ timeout: 210000 })
-  await page.locator('.timeAlerts span').first().waitFor()
-  const bar = await page
-    .locator('.timeAlerts>div')
-    .evaluate((e) => [e.clientHeight, e.scrollWidth, e.clientWidth])
-  assert(bar[0] < 60 && bar[1] > bar[2])
+  const ready = () => page.locator('.timeAlerts[aria-busy=false]').waitFor()
+  const items = page.locator('.timeAlerts span')
   const title = '중소기업확인서 발급·갱신'
-  const certificateAlert = page.locator('.timeAlerts span').filter({ hasText: title })
-  const due = (await certificateAlert.count()) > 0
-  const a = due ? certificateAlert : page.locator('.timeAlerts span').first(),
-    label = await a.innerText()
+  await ready()
+  assert.equal(await page.getByRole('dialog', { name: '개선사항 안내' }).count(), 0)
+  assert.equal(await page.evaluate(() => localStorage.getItem('dismissedBuild')), null)
+  const bar = await page.locator('.timeAlerts>div').evaluate((el) =>
+    [el.clientHeight, el.scrollWidth, el.clientWidth],
+  )
+  assert(bar[0] < 60 && bar[1] > bar[2])
+  const count = await items.count()
+  const inRange = await items.evaluateAll((rows) => rows.every((row) => {
+    const [start, end] = row.title.split(' ~ ')
+    return start <= '2026-12-15' && end >= '2026-12-15'
+  }))
+  assert(inRange)
+  assert.equal(await page.locator('.timeAlerts strong').innerText(), '오늘 알림 (' + count + ')')
+  assert.equal(await items.filter({ hasText: title }).count(), 0)
+  assert.equal(await items.filter({ hasText: '급여 지급 확인' }).count(), 0)
+  const a = items.filter({ hasText: '급여항목·보험요율 근거 검토' })
+  assert.equal(await a.count(), 1)
+  assert.match(await a.innerText(), /마감/)
   await shot('alerts')
   await a.getByRole('button').click()
-  await page.waitForFunction(
-    (s) => ![...document.querySelectorAll('.timeAlerts span')].some((el) => el.innerText === s),
-    label,
-  )
+  await a.waitFor({ state: 'detached' })
   await page.reload()
-  await page.locator('.timeAlerts span').first().waitFor()
-  assert(!(await page.locator('.timeAlerts span').allInnerTexts()).includes(label))
-  console.log('PASS dashboard acknowledgement + reload', bar)
+  await ready()
+  assert.equal(await a.count(), 0)
+  assert.equal(await items.count(), count - 1)
+  assert.equal(await page.getByRole('dialog', { name: '개선사항 안내' }).count(), 0)
+  await page.clock.fastForward('00:16:00')
+  await items.filter({ hasText: '적용일·변경안 승인' }).waitFor()
+  assert.equal(await a.count(), 0)
+  console.log('PASS no startup dialog, annual alerts, acknowledgement + reload and KST rollover', count)
   await button('연간업무관리').click()
   await page.locator('.timeTrack').first().waitFor()
   const month = page.getByLabel('조회 월', { exact: true })
@@ -92,7 +107,7 @@ try {
   await row.waitFor()
   assert.equal(await row.count(), 1)
   assert.equal(await page.locator('summary').filter({ hasText: title }).count(), 0)
-  if (due) assert.match(await row.innerText(), /기업 증명 · 진행중/)
+  assert.match(await row.innerText(), /기업 증명 · 예정/)
   assert.equal(await row.locator('.timeStep').count(), 4)
   for (const [m, n] of [
     ['03', 1],
@@ -185,10 +200,7 @@ try {
   await annualYear.selectOption(year)
   await row.filter({ hasText: year + '-04-20' }).waitFor()
   console.log('PASS company closing month saved, existing preserved, next year and manual adjustment')
-  console.log(
-    'PASS SME shared record, filters, edit→calendar, XLSX list/calendar March + April, reload. SME alert acknowledged:',
-    due,
-  )
+  console.log('PASS SME shared record, filters, edit→calendar, XLSX list/calendar March + April, reload')
   await page.locator('summary').filter({ hasText: '연말정산 자료수집' }).click()
   await page.locator('section details.timeBox tbody input').first().check()
   await page.locator('[name=note]').fill('연말정산 요청 시나리오')

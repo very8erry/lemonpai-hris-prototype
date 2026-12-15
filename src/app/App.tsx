@@ -8,7 +8,6 @@ import { LayoutDashboard, Users, CalendarDays, Wallet, HardHat, Building2, Scrol
 import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { NativeSelect } from '../components/ui/native-select'
-import { Modal } from '../components/ui/modal'
 import { Button } from '../components/ui/button'
 import {WelfarePanel} from '../modules/operations/OperationsPanels'
 import {EmployeeRegistrationModal} from '../modules/core-hr/EmployeeRegistration'
@@ -41,7 +40,6 @@ const payrollService = new PayrollService(repository)
 type View = 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'recruiting' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
 
 export default function App() {
-  const [showBuildNotice,setShowBuildNotice]=useState(()=>typeof localStorage!=='undefined'&&localStorage.getItem('dismissedBuild')!==BUILD_VERSION)
   const [leaveCases,setLeaveCases]=useState<LeaveCase[]>([])
   const [ready,setReady]=useState(false)
   const [readyService,setReadyService]=useState<PayrollService|null>(null)
@@ -84,7 +82,7 @@ export default function App() {
 
   return <div className="shell">{resetOpen&&<ResetScopeDialog service={service} onResetAll={async()=>{await service.resetDemo();await payrollService.ensureDemoHistory();await service.rebuildPolicyDemo("2025-01",seoulDate().slice(0,7),true)}} onClose={()=>setResetOpen(false)} onChanged={async m=>{await refresh();setDataRevision(v=>v+1);setSelectedId(null);setNotice(m)}}/>}
     <TableControls/>{sidebarOpen&&<button className="mobileSidebarScrim" aria-label="메뉴 닫기" onClick={()=>setSidebarOpen(false)}/>}<aside className={`sidebar ${sidebarOpen?'isOpen':''}`}>
-      {showBuildNotice&&<Modal onClose={()=>{localStorage.setItem('dismissedBuild',BUILD_VERSION);setShowBuildNotice(false)}} className="modalBackdrop"><div className="modal" role="dialog" aria-modal="true" aria-label="개선사항 안내"><Button className="noticeClose" aria-label="닫기" onClick={()=>{localStorage.setItem('dismissedBuild',BUILD_VERSION);setShowBuildNotice(false)}}>×</Button><p>HRIS 개선사항 테스트 중.</p></div></Modal>}<div className="brand"><span className="brandMark">HR</span><div><strong>lemonpAI</strong><small>인사 실습･검토 시스템</small><em className="buildBadge">Build {BUILD_VERSION}</em></div></div>
+      <div className="brand"><span className="brandMark">HR</span><div><strong>lemonpAI</strong><small>인사 실습･검토 시스템</small><em className="buildBadge">Build {BUILD_VERSION}</em></div></div>
       <nav aria-label="주요 메뉴"><div className="navGroup">워크스페이스</div>
         <Nav active={view==='dashboard'} onClick={()=>setView('dashboard')}>대시보드</Nav>
         <Nav active={view==='workSchedule'} onClick={()=>setView('workSchedule')}>업무일정</Nav>

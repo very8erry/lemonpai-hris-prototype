@@ -56,39 +56,48 @@ export const annualEvent = (e: CalendarEvent) =>
     !!e.work.grantId ||
     !!e.work.workflowDocumentId ||
     e.work.recurrence?.frequency === 'YEAR')
+// Keep the saved acknowledgement format so an existing confirmation stays effective.
+function stagePrefix(id: string, index: number, s: WorkStage) {
+  return [id, index, s.startDate, s.endDate, ''].join('|')
+}
+function todayStage(e: CalendarEvent, today: string) {
+  const w = e.work
+  if (
+    !w || !annualEvent(e) || e.supersededBy || w.deletedAt ||
+    e.startDate > today || e.endDate < today ||
+    w.alert?.enabled === false || w.applicability === '적용 제외' ||
+    w.status === '완료' || w.status === '취소'
+  ) return
+
+  // Stage boundaries can overlap. Show one task, giving today's deadline priority.
+  return w.stages
+    .filter(
+      (s) => s.startDate <= today && today <= s.endDate && s.status !== '완료' && s.status !== '취소',
+    )
+    .sort((a, b) => a.endDate.localeCompare(b.endDate))[0]
+}
+const collectsDocuments = (e: CalendarEvent) =>
+  e.work?.templateId === 'ANNUAL-1-0' || e.work?.templateId === 'ANNUAL-11-3'
+
 export function alertsFor(events: CalendarEvent[], today: string, cases: YearEndTaxCase[]) {
   return events
     .flatMap((e) => {
       const w = e.work
-      if (
-        !w ||
-        w.deletedAt ||
-        w.alert?.enabled === false ||
-        w.applicability === '적용 제외' ||
-        ['완료', '취소'].includes(w.status)
-      )
-        return []
-      const s = w.stages.find((s) => !['완료', '취소'].includes(s.status))
-      if (!s || today < addDays(s.startDate, -(w.alert?.lead ?? 0))) return []
-      const late = today > s.endDate,
-        kind = late
-          ? '지연'
-          : today === s.endDate
-            ? '마감'
-            : today < s.startDate
-              ? '예정'
-              : today >= addDays(s.endDate, -(w.alert?.lead ?? 0))
-                ? '임박'
-                : '진행'
-      const count = ['ANNUAL-1-0', 'ANNUAL-11-3'].includes(w.templateId)
+      const s = todayStage(e, today)
+      if (!w || !s) return []
+      const kind =
+        today === s.endDate
+          ? '마감'
+          : today >= addDays(s.endDate, -(w.alert?.lead ?? 0))
+            ? '임박'
+            : '진행'
+      const count = collectsDocuments(e)
         ? cases.filter(
             (c) =>
               c.taxYear === +w.period.slice(0, 4) - (w.templateId === 'ANNUAL-1-0' ? 1 : 0) && missing(c),
           ).length
         : 0
-      const key = [e.id, w.stages.indexOf(s), s.startDate, s.endDate, kind, late ? today : '', count].join(
-        '|',
-      )
+      const key = stagePrefix(e.id, w.stages.indexOf(s), s) + [kind, '', count].join('|')
       if (w.acknowledgements?.some((a) => a.key === key)) return []
       return [
         {
@@ -96,28 +105,26 @@ export function alertsFor(events: CalendarEvent[], today: string, cases: YearEnd
           s,
           kind,
           key,
-          text:
-            e.startDate.slice(5) +
-            ' ' +
-            e.title +
-            ' · ' +
-            (count ? '미제출·보완 ' + count + '명' : s.title) +
-            ' · ' +
+          text: [
+            s.title.startsWith(e.title) ? '' : e.title,
+            s.title,
+            count ? '미제출·보완 ' + count + '명' : '',
             kind,
+          ].filter(Boolean).join(' · '),
         },
       ]
     })
-    .sort((a, b) => b.s.endDate.localeCompare(a.s.endDate))
+    .sort((a, b) => a.s.endDate.localeCompare(b.s.endDate))
 }
 export function acknowledge(e: CalendarEvent, key: string, at: string) {
   const copy = structuredClone(e),
     w = copy.work!
   if (w.acknowledgements?.some((x) => x.key === key) || ['완료', '취소'].includes(w.status)) return copy
+  const step = w.stages.find((s, i) => key.startsWith(stagePrefix(e.id, i, s)))
+  if (!step || ['완료', '취소'].includes(step.status)) return copy
   ;(w.acknowledgements ??= []).push({ key, at, by: 'HR_ADMIN' })
   if (w.status === '예정') w.status = '진행중'
-  const first = w.stages.find((s) => !['완료', '취소'].includes(s.status))
-  if (first?.status === '예정') first.status = '진행중'
-  copy.note = e.note
+  if (step.status === '예정') step.status = '진행중'
   return copy
 }
 export function Alerts({ service }: { service: PayrollService }) {
@@ -126,12 +133,17 @@ export function Alerts({ service }: { service: PayrollService }) {
     [cases, set] = useState<YearEndTaxCase[]>([]),
     [busy, wait] = useState(false)
   useEffect(() => {
-    const t = setInterval(() => change(seoulDate()), 30000)
-    return () => clearInterval(t)
+    const refreshDay = () => change(seoulDate())
+    const t = setInterval(refreshDay, 30000)
+    window.addEventListener('focus', refreshDay)
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('focus', refreshDay)
+    }
   }, [])
   useEffect(() => {
     let live = true
-    if (data.events.some((e) => e.work?.templateId === 'ANNUAL-1-0'))
+    if (data.events.some((e) => collectsDocuments(e) && todayStage(e, today)))
       void service
         .yearEndTaxCases()
         .then((c) => {
@@ -141,11 +153,11 @@ export function Alerts({ service }: { service: PayrollService }) {
     return () => {
       live = false
     }
-  }, [data.events, service])
+  }, [data.events, service, today])
   const items = alertsFor(data.events, today, cases)
   return (
-    <div className="timeAlerts">
-      <strong>알림 ({items.length})</strong>
+    <div className="timeAlerts" aria-busy={data.busy || busy}>
+      <strong>오늘 알림 ({items.length})</strong>
       <div>
         {data.error}
         {items.map((a) => (
@@ -516,14 +528,14 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
                         알림
                       </label>{' '}
                       <input
-                        aria-label="알림 사전 일수"
+                        aria-label="마감 임박 기준 일수"
                         type="number"
                         min="0"
                         max="365"
                         name="lead"
                         defaultValue={w.alert?.lead ?? 0}
                       />
-                      일 전 <Button type="submit">저장</Button>
+                      일 전부터 마감 임박 <Button type="submit">저장</Button>
                     </form>
                     {w.acknowledgements?.map((a) => (
                       <small key={a.key}>

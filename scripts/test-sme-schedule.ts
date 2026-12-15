@@ -146,7 +146,16 @@ assert.equal(first.length, 1)
 const ack = acknowledge(task, first[0].key, '2027-03-05T01:00:00Z')
 assert.equal(ack.work!.status, '진행중')
 assert.equal(alertsFor([ack], '2027-03-05', []).length, 0)
-assert.equal(alertsFor([ack], '2027-03-31', [])[0].kind, '지연')
+const march = alertsFor([ack], '2027-03-31', [])[0]
+assert.equal(march.kind, '마감')
+assert.equal(march.s.title, '결산자료 준비·신청')
+const april = alertsFor([ack], '2027-04-01', [])[0]
+assert.equal(april.s.title, '기관 심사·보완 확인')
+assert(!april.text.includes('03-05'), '오늘 알림에 지난달의 시작일을 노출하지 않음')
+const aprilAck = acknowledge(ack, april.key, '2027-04-01T01:00:00Z')
+assert.deepEqual(aprilAck.work!.stages.map((s) => s.status), ['진행중', '예정', '진행중', '예정'])
+assert.equal(alertsFor([aprilAck], '2027-04-01', []).length, 0)
+assert.equal(alertsFor([ack], '2027-04-21', []).length, 0)
 assert.deepEqual(generate(2027, [ack]), [ack])
 const completed = structuredClone(ack)
 completed.work!.status = '완료'
@@ -175,7 +184,7 @@ assert.equal(
   generate(2028, [byException]).find((e) => e.work!.period === '2028')!.work!.certificate!.expiresOn,
   '2028-03-31',
 )
-console.log('PASS 기존 만료일 등록·직접 조정·알림 확인/지연·발급 증빙·신규 유효기한에 따른 다음 연도 생성')
+console.log('PASS 기존 만료일 등록·직접 조정·당일 단계 알림 확인·발급 증빙·신규 유효기한에 따른 다음 연도 생성')
 
 const repo = new IndexedDbHrRepository()
 await repo.initialize()
