@@ -868,10 +868,13 @@
         "payrollResults",
         "attendanceDailyRecords",
         "dailyWorkRecords",
-        "issues"
+        "issues",
+        "calendarEvents",
+        "yearEndTaxCases"
       ],
       "source": "src/app/OperationsDashboard.tsx",
       "fields": [
+        "오늘 알림",
         "월/일",
         "재직",
         "입사",
@@ -883,6 +886,7 @@
         "지급완료액"
       ],
       "steps": [
+        "오늘의 연간업무 확인",
         "기간 선택",
         "회사/업무일정 확인",
         "일별 근태·이슈 확인",
@@ -926,6 +930,24 @@
           "previousStatus": "화면 확인",
           "review": "코드·시험 일치",
           "remaining": "검증 범위는 표기한 사례에 한정합니다."
+        },
+        {
+          "id": "F-DASH-03",
+          "name": "오늘 알림과 첫 접속",
+          "input": "한국 날짜, 연간업무의 단계별 기간·상태, 알림 설정과 확인 이력",
+          "rule": "REQ-DASH-09 · 당일이 시작일과 마감일 사이인 미완료 단계만 표시한다. 양 끝 날짜를 포함하고, 같은 업무의 여러 단계가 겹칠 때는 먼저 마감하는 단계를 우선한다. 사전 일수는 기간 안에서 마감 임박 표시에 사용한다.",
+          "output": "업무당 알림 한 건. 확인하면 해당 단계에만 진행 상태와 확인 이력을 반영한다. 다른 일정은 업무일정에 남는다. 첫 접속 시 개선사항 안내를 띄우지 않는다.",
+          "status": "근거 확인",
+          "test": "scripts/test-office.ts · scripts/test-sme-schedule.ts · scripts/browser/time-office.mjs",
+          "source": "src/modules/entitlements/AnnualBoard.tsx",
+          "evidence": {
+            "path": "scripts/browser/time-office.mjs",
+            "scope": "첫 접속, 확인 및 재접속, 한국 자정, 월 경계와 지난 업무 302건 제외",
+            "function": "Alerts / alertsFor / todayStage / acknowledge / App"
+          },
+          "previousStatus": "모든 미완료 일정 누적",
+          "review": "코드·시험 일치",
+          "remaining": "확인은 업무 완료나 기관 제출을 뜻하지 않는다."
         }
       ]
     },
@@ -3104,6 +3126,22 @@
       "wire": "WF-DASH"
     },
     {
+      "id": "REQ-DASH-09",
+      "group": "DASH",
+      "title": "당일 연간업무 알림과 첫 화면",
+      "detail": "대시보드에는 오늘 처리할 연간업무만 표시하고 HRIS 개선사항 테스트 안내 팝업을 제거한다.",
+      "accept": "F-DASH-03 · 지난 단계가 미완료여도 당일 단계를 표시한다. 시작 전·기한 경과·완료·취소·제외·알림 해제 건은 숨긴다. 팝업을 닫은 기록 없이도 대시보드가 바로 열린다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "코드·시험 일치",
+      "source": "대화 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.1",
+      "spec": "FS-DASH-09",
+      "flow": "UF-DASH",
+      "wire": "WF-DASH"
+    },
+    {
       "id": "REQ-ATS-01",
       "group": "ATS",
       "title": "내부 채용 관리",
@@ -4491,9 +4529,9 @@
     ]
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
-  "date": "2026-12-14",
+  "date": "2026-12-15",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
-  "reviewSha": "249b22c95d017ce0ec59d777c0cb2e854009393f",
+  "reviewSha": "802db860ad486aa29e9b68e0c9a02249988d2011",
   "referenceImages": [
     [
       "draw.io",
@@ -4549,7 +4587,7 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "c1a6e6eb81071d04e2ca80a112dd009800bde7cb2c0639f667dbba89ee5ed7b0"
+      "sha256": "f25bc0da0a369e20b436160ccbb307d6e2b300f9b901d31bbe16aeeeb3f1cba5"
     },
     {
       "file": "src/app/auditDescription.ts",
@@ -4869,7 +4907,7 @@
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "8fbce4e664cb6cd80e20e3348a001e6c97acc0486d6c4f9fbd6b77f02e814784"
+      "sha256": "9e86699c4561465bb62d8857d8cdb805a2357207e4596d415538bdbb0281f6bf"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -5292,5 +5330,5 @@
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
   ],
-  "reviewBranch": "codex/sme-renewal-schedule"
+  "reviewBranch": "codex/today-annual-alerts"
 }
