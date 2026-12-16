@@ -1079,7 +1079,11 @@
         "설립일",
         "대표전화",
         "공용메일",
-        "직종코드"
+        "직종코드",
+        "사업주 부담 요율",
+        "문서명",
+        "상태",
+        "효력일"
       ],
       "steps": [
         "회사정보 메뉴 선택",
@@ -1088,7 +1092,7 @@
         "저장·로그 기록",
         "직원·신고·달력 참조"
       ],
-      "exception": "대표전화와 개인전화를 구분한다. 회사 보험 기본값과 직원별 고지값은 별도로 보존한다.",
+      "exception": "대표전화와 개인전화를 구분한다. 회사 보험 기본값과 직원별 고지값은 별도로 보존한다. 윤리강령은 내부 검토용 초안으로 시작하며 공지나 급여 기준으로 자동 반영하지 않는다.",
       "features": [
         {
           "id": "F-CO-01",
@@ -1125,6 +1129,60 @@
           "previousStatus": "화면 확인",
           "review": "코드·시험 일치",
           "remaining": "검증 범위는 표기한 사례에 한정합니다."
+        },
+        {
+          "id": "F-CO-03",
+          "name": "사내 규정 열람과 공지 검색",
+          "input": "취업규칙·세칙 원문과 첨부, 공지 제목·본문",
+          "rule": "장·조·항을 구분하고 원문 표지와 목차를 별도로 보존한다. 공지 목록은 한 줄씩 표시하고 좁은 화면은 제목과 게시 정보를 나눈다.",
+          "output": "장별 보기·전문 보기·일반 문서, 검색 결과·공지 상세·첨부",
+          "status": "근거 확인",
+          "test": "scripts/test-policy-library.ts · scripts/browser/company-documents.mjs",
+          "source": "src/modules/operations/RegulationReader.tsx",
+          "evidence": {
+            "path": "scripts/browser/company-documents.mjs",
+            "scope": "실습 데이터에서 본문 14장 95조와 부칙 3개 조, 별표가 표시된다. 공지 상세를 닫으면 검색어가 유지되고 첨부 건수와 다운로드 파일이 일치한다.",
+            "function": "RegulationReader / splitRegulation / PoliciesPanel / NoticeBoard"
+          },
+          "previousStatus": "한 문단에 섞인 규정과 공지",
+          "review": "코드·시험 일치",
+          "remaining": "사용자가 추가한 일반 문서는 장 제목이 없으면 문단으로 표시한다."
+        },
+        {
+          "id": "F-CO-04",
+          "name": "임직원 윤리강령 검토",
+          "input": "AI 활용, 정보 보호, 인사 판단과 구제 절차를 담은 3장 10조 초안",
+          "rule": "기존 문서와 수정본을 보존한다. 첫 설치와 과거 백업 복원 시 새 초안을 한 번만 추가하며 공지·업무·급여 규칙을 생성하지 않는다.",
+          "output": "회사정보의 윤리강령 문서, 검토 상태와 변경 이력",
+          "status": "근거 확인",
+          "test": "scripts/test-policy-library.ts · scripts/browser/company-documents.mjs",
+          "source": "src/infrastructure/db/ethicsSeed.ts",
+          "evidence": {
+            "path": "scripts/browser/company-documents.mjs",
+            "scope": "최초 상태는 초안이고 시행일은 비어 있다. 반복 실행 시 중복되지 않으며 수정한 본문과 이전 판이 백업 복원 후에도 유지된다.",
+            "function": "seedEthicsCode / ethicsDraft / PoliciesPanel"
+          },
+          "previousStatus": "개별 취업규칙 조항에 AI 사용 언급",
+          "review": "코드·시험 일치",
+          "remaining": "시행일 확정과 사내 배포는 회사 검토 후 별도로 진행한다."
+        },
+        {
+          "id": "F-CO-05",
+          "name": "회사정보 입력 항목 간격",
+          "input": "사업장 기본정보 및 사업주 부담 요율",
+          "rule": "입력칸과 해당 라벨을 한 묶음으로 배치한다. 라벨과 입력칸은 6px, 다음 행은 18px, 다른 영역은 24px 이상 띄운다.",
+          "output": "화면 폭에 따라 3열·2열·1열로 정렬되는 회사정보 입력 폼",
+          "status": "근거 확인",
+          "test": "scripts/browser/company-documents.mjs",
+          "source": "src/modules/payroll/CompanyInfoPage.tsx",
+          "evidence": {
+            "path": "scripts/browser/company-documents.mjs",
+            "scope": "Chrome 너비 1440·1151·1024·390px에서 15개 항목의 라벨은 앞 항목보다 자기 입력칸과 더 가깝다.",
+            "function": "CompanyInfoPage / checkForm"
+          },
+          "previousStatus": "두 입력 영역 사이 여백 누락",
+          "review": "코드·시험 일치",
+          "remaining": "다른 화면 수정에도 같은 기준을 사용한다. 간격 측정 범위는 회사정보 폼이다."
         }
       ]
     },
@@ -2658,6 +2716,54 @@
       "owner": "사용자 / HR 관리자",
       "version": "1.0",
       "spec": "FS-CO-08",
+      "flow": "UF-CO",
+      "wire": "WF-CO"
+    },
+    {
+      "id": "REQ-CO-09",
+      "group": "CO",
+      "title": "사내 규정 열람과 공지 검색",
+      "detail": "장·조·항을 구분하고 원문 표지와 목차를 별도로 보존한다. 공지 목록은 한 줄씩 표시하고 좁은 화면은 제목과 게시 정보를 나눈다.",
+      "accept": "F-CO-03 · 실습 데이터에서 본문 14장 95조와 부칙 3개 조, 별표가 표시된다. 공지 상세를 닫으면 검색어가 유지되고 첨부 건수와 다운로드 파일이 일치한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "코드·시험 일치",
+      "source": "대화 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.1",
+      "spec": "FS-CO-09",
+      "flow": "UF-CO",
+      "wire": "WF-CO"
+    },
+    {
+      "id": "REQ-CO-10",
+      "group": "CO",
+      "title": "임직원 윤리강령 검토",
+      "detail": "기존 문서와 수정본을 보존한다. 첫 설치와 과거 백업 복원 시 새 초안을 한 번만 추가하며 공지·업무·급여 규칙을 생성하지 않는다.",
+      "accept": "F-CO-04 · 최초 상태는 초안이고 시행일은 비어 있다. 반복 실행 시 중복되지 않으며 수정한 본문과 이전 판이 백업 복원 후에도 유지된다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "코드·시험 일치",
+      "source": "대화 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.1",
+      "spec": "FS-CO-10",
+      "flow": "UF-CO",
+      "wire": "WF-CO"
+    },
+    {
+      "id": "REQ-CO-11",
+      "group": "CO",
+      "title": "회사정보 입력 항목 간격",
+      "detail": "입력칸과 해당 라벨을 한 묶음으로 배치한다. 라벨과 입력칸은 6px, 다음 행은 18px, 다른 영역은 24px 이상 띄운다.",
+      "accept": "F-CO-05 · Chrome 너비 1440·1151·1024·390px에서 15개 항목의 라벨은 앞 항목보다 자기 입력칸과 더 가깝다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "코드·시험 일치",
+      "source": "대화 사용자 요청",
+      "owner": "사용자 / HR 관리자",
+      "version": "1.1",
+      "spec": "FS-CO-11",
       "flow": "UF-CO",
       "wire": "WF-CO"
     },
@@ -4529,9 +4635,9 @@
     ]
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
-  "reviewSha": "802db860ad486aa29e9b68e0c9a02249988d2011",
+  "reviewSha": "ee9c647c819535c20bec940625fa013d7416d7c7",
   "referenceImages": [
     [
       "draw.io",
@@ -4738,12 +4844,16 @@
       "sha256": "233e89eb4b7374756350a152f51a213350e4d2580fd7d3b43b27913f7f9d7f88"
     },
     {
+      "file": "src/infrastructure/db/ethicsSeed.ts",
+      "sha256": "ea65afca449a0321d9028e9fa3b656593bca37d44a572e93beb1cea3432c8c58"
+    },
+    {
       "file": "src/infrastructure/db/idbUtils.ts",
       "sha256": "1842a18ce18c1add8c77087bc8c551577da281ad61ee1f1f3bf8164c04c3ee53"
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "f5342299e6400c97871090d8a894d26fef830863e11875aa1c6bac3df7822f11"
+      "sha256": "0f093ed6128aac413a694a33c86c355df1175e6d77d03000d0f0c4e386c394dc"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -4803,7 +4913,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "f6079159841c8df02ae25ced9bc55f55deae1e8071c9a18513497cfc3a2e1563"
+      "sha256": "cfd036f2a06c0971f6aeb88fd69106fc711217f79d7cab00345c4aa495e2066a"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -4926,6 +5036,10 @@
       "sha256": "e47571b635c84aeef0873702f2b555ebef6224a56271f431b231ca0dda7001b2"
     },
     {
+      "file": "src/modules/operations/ethicsCode.ts",
+      "sha256": "ab1867c98f276140eed4323a5fd0cd776e8d983c7ca064038ad579ab666d5a7c"
+    },
+    {
       "file": "src/modules/operations/manualSchedule.ts",
       "sha256": "ca467e8904d2555d35b83f971f454e0ceb2bb1cf6a35d3e3ad47951b4d9a71ae"
     },
@@ -4947,7 +5061,7 @@
     },
     {
       "file": "src/modules/operations/OperationsPanels.tsx",
-      "sha256": "5676c4ab08be0b1a8c43736c4120f62062a1ebf030c8e7fe77b5a6a53b39211c"
+      "sha256": "6640f6e8ccc3ae42febc4e48411d92ca80509ec3fc81f66254e205d467303bff"
     },
     {
       "file": "src/modules/operations/PeriodCalendar.tsx",
@@ -4962,12 +5076,20 @@
       "sha256": "c1a1051e3d9c2c446761550454628ef0342e8ad6bb84e164e4f329fa738d03db"
     },
     {
+      "file": "src/modules/operations/PoliciesPanel.tsx",
+      "sha256": "f0660a0e7c67cc512f3dddb8273e3fc59ca85ea914102bc9a5abd37e16926eb1"
+    },
+    {
       "file": "src/modules/operations/PolicyConnections.tsx",
       "sha256": "30d4ab59067706eb47ed9dc49b4ee0ba7ee09188012d5a372739faeaf649fddb"
     },
     {
       "file": "src/modules/operations/policyReading.ts",
       "sha256": "01264ff03eeb4a86805a351891c7b6b310db19892c346712a3196317d6bf32fe"
+    },
+    {
+      "file": "src/modules/operations/RegulationReader.tsx",
+      "sha256": "6322e42b48a76c6f8c7801c9a5170f43d56129f48aab1bce9fe9de487066d9f0"
     },
     {
       "file": "src/modules/operations/scheduleData.ts",
@@ -4991,7 +5113,7 @@
     },
     {
       "file": "src/modules/operations/WorkRulesPanel.tsx",
-      "sha256": "056cc7bb1d89da198f339eac0ff7d2b69bb5a5278f1a8e9a35ccfa2adfcb5539"
+      "sha256": "35eefe7ad9be24e77f277150d306203b5bda96cab44df044ebd52c703156f1eb"
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
@@ -5011,7 +5133,7 @@
     },
     {
       "file": "src/modules/payroll/CompanyInfoPage.tsx",
-      "sha256": "7634f0a6e82b043548200a06c7ce36b72a1c858749a15689d26ab2e7640800d4"
+      "sha256": "2c6d4a1be01453f6f5c64ea5e2e08566c2c86469300d9ced51af7880e1ea1ca8"
     },
     {
       "file": "src/modules/payroll/dailyFiles.ts",
@@ -5330,5 +5452,5 @@
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
   ],
-  "reviewBranch": "codex/today-annual-alerts"
+  "reviewBranch": "codex/policy-reading-and-form-spacing"
 }

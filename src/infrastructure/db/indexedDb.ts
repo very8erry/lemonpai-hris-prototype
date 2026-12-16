@@ -22,6 +22,7 @@ import {proposeYear,proposeEvent,proposeSettings,proposePayDate,reviewChange,rec
 import {archivePolicy} from '../../modules/operations/policyReading'
 import {adjacentCycles,generateWorkYear,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,type ScheduleSources} from '../../modules/operations/workSchedule'
 import {seedStaffNotices} from './staffNoticesSeed'
+import {seedEthicsCode} from './ethicsSeed'
 import {seedWorkRules} from './workRulesSeed'
 import {upgradeLemonOperations,seedLemonRetirement,repairLemonOccupationMapping} from './lemonUpgrade'
 import {validateConnection} from '../../modules/recruiting/integrationValidation'
@@ -215,6 +216,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.repairEmploymentCompanies()
     await this.persistSelectionUpgrade()
     await this.initializeOperations()
+    await seedEthicsCode(this.requireDb())
     await upgradeLemonOperations(this.requireDb(),await this.listEmployees());await repairLemonOccupationMapping(this.requireDb(),await this.listEmployees());await seedWorkRules(this.requireDb());await seedStaffNotices(this.requireDb());await seedIssueProgressDemo(this.requireDb())
     await this.initializeRequestedV078()
     await this.applyDueEvents()
@@ -1544,7 +1546,17 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async listAuditLogs():Promise<AuditLog[]>{return (await this.getAll<AuditLog>(STORES.auditLogs)).sort((a,b)=>b.occurredAt.localeCompare(a.occurredAt))}
   async rebuildPolicyDemo(from:string,to:string,backupConfirmed:boolean){return rebuildPolicyDemo(this.requireDb(),await this.listEmployees(),from,to,seoulDate(),backupConfirmed)}
   resetScope(scope:import('./scopedReset').ResetScope,period:string,backupConfirmed:boolean){return resetScope(this.requireDb(),scope,period,backupConfirmed)}
-  async resetDemo():Promise<void>{await this.seed(createSeedBundle());await this.persistSelectionUpgrade();await this.initializeOperations();await upgradeLemonOperations(this.requireDb(),await this.listEmployees());await repairLemonOccupationMapping(this.requireDb(),await this.listEmployees());await seedWorkRules(this.requireDb());await seedStaffNotices(this.requireDb());await seedIssueProgressDemo(this.requireDb())}
+  async resetDemo(): Promise<void> {
+    await this.seed(createSeedBundle())
+    await this.persistSelectionUpgrade()
+    await this.initializeOperations()
+    await seedEthicsCode(this.requireDb())
+    await upgradeLemonOperations(this.requireDb(),await this.listEmployees())
+    await repairLemonOccupationMapping(this.requireDb(),await this.listEmployees())
+    await seedWorkRules(this.requireDb())
+    await seedStaffNotices(this.requireDb())
+    await seedIssueProgressDemo(this.requireDb())
+  }
   private async bundle(): Promise<SeedBundle> {
     const company=await this.getCompany()
     const [organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters]=await Promise.all([
@@ -1619,6 +1631,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.repairEmploymentCompanies()
     await this.put(STORES.meta,{id:'importedData',value:'1'})
     await this.persistSelectionUpgrade();await this.initializeOperations()
+    await seedEthicsCode(this.requireDb())
     await this.put(STORES.auditLogs,{
       id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'IMPORT_DATABASE',
       entityType:'DATABASE',entityId:(await this.getCompany()).id,detail:`${raw.exportedAt} 백업을 가져왔습니다.`,

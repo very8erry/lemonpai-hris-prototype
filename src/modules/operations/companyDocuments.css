@@ -1,0 +1,259 @@
+/* Keep labels with the fields they describe, including across section boundaries. */
+.companyPage, .policyEdit {
+  --field-gap: 6px;
+  --row-gap: 18px;
+  --section-gap: 24px;
+  --doc-ink: #152536;
+  --doc-muted: #576775;
+  --doc-rule: #e3e8ed;
+  --doc-accent: #11665b;
+  --doc-inset: clamp(20px, 3vw, 44px);
+}
+.companyForm .companyGroup .formGrid, .policyFields {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: start;
+  gap: var(--row-gap) 20px;
+}
+.companyForm .companyGroup label, form.policyEdit > label, .policyEdit .policyFields label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: var(--field-gap);
+  margin: 0;
+  line-height: 1.45;
+  font-size: 13px;
+  font-weight: 600;
+  color: #394858;
+  word-break: keep-all;
+}
+.companyForm .companyGroup label input, .policyEdit label :is(input:not([type=checkbox]),select,textarea) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
+  color: var(--doc-ink);
+}
+.companyForm label small { color: var(--doc-muted); font-size: 12px; font-weight: 400; }
+.companyGroup + .companyGroup { margin-top: var(--section-gap); padding-top: var(--section-gap); border-top: 1px solid var(--doc-rule); }
+.companyForm .companyGroup h3 { font-size: 16px; line-height: 1.4; margin: 0 0 16px; }
+.companySave { display: flex; margin-top: var(--section-gap); justify-content: flex-end; gap: 12px; align-items: center; }
+.companyPage .policyLibrary, .companyPage .noticeBoard {
+  padding: 0;
+  overflow: clip;
+  color: var(--doc-ink);
+  min-width: 0;
+}
+.policyToolbar, .docChoice, .docActions, .paperMeta, .paperByline, .paperFiles, .paperFiles a, .paperByline a, .regIndexTop, .regPaging {
+  display: flex; align-items: center; gap: 10px;
+}
+.policyToolbar {
+  padding: 15px 22px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-bottom: 1px solid var(--doc-rule);
+}
+.docChoice { flex: 1; min-width: 0; }
+.docChoice > svg { color: var(--doc-accent); flex: none; }
+.docChoice strong, .panel .docChoice h3 { margin: 0; font-size: 15px; white-space: nowrap; }
+.docChoice > span { font-size: 13px; color: var(--doc-muted); }
+.docChoice select { margin-left: 5px; min-width: 0; width: min(100%,400px); text-overflow: ellipsis; }
+.docActions { flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.docActions input[type=search] { width: 230px; }
+.companyPage .policyToolbar :is(button,select,input)[data-slot] { font-size: 13px; height: 36px; min-height: 36px; }
+.companyPage :is(.policyLibrary,.noticeBoard)>p { margin: 14px 22px; }
+.paperHead { padding: 28px var(--doc-inset); border-bottom: 1px solid var(--doc-rule); }
+.paperMeta, .paperByline {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--doc-muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.paperMeta > :nth-child(n+3), .paperByline > :not(:first-child) {
+  display: inline-flex; align-items: center; gap: 14px;
+}
+.paperMeta > :nth-child(n+3)::before, .paperByline > :not(:first-child)::before {
+  content: ''; width: 1px; height: 11px; background: #d4dce3;
+}
+.paperByline a, .paperFiles a { gap: 6px; color: var(--doc-accent); overflow-wrap: anywhere; }
+.paperFiles { flex-wrap: wrap; padding: 18px var(--doc-inset); border-top: 1px solid var(--doc-rule); font-size: 13px; }
+.panel .paperHead h3 {
+  margin: 12px 0 6px;
+  font-size: clamp(21px,2vw,26px);
+  letter-spacing: -.035em;
+  font-weight: 740;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  line-height: 1.42;
+}
+.paperState, .noticeState {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px 9px;
+  background: #eaf3f1;
+  color: var(--doc-accent);
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 650;
+}
+.regReader { display: grid; grid-template-columns: minmax(224px,24%) minmax(0,1fr); align-items: start; }
+.regIndex {
+  background: #f8fafb;
+  border-right: 1px solid var(--doc-rule);
+  padding: 22px 12px;
+  align-self: stretch;
+}
+.regIndexTop { padding: 0 10px 14px; font-size: 14px; font-weight: 700; }
+.regIndex select { display: none; }
+.regChapters { display: grid; gap: 3px; }
+.regChapters button, .regPaging button, .noticeList button.noticeRow {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #455665;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+}
+.regChapters button {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  justify-content: start;
+  align-items: baseline;
+  text-align: left;
+  gap: 4px;
+  line-height: 1.55;
+  padding: 8px 10px;
+  white-space: normal;
+  word-break: keep-all;
+  border-radius: 6px;
+}
+.regChapters button span:first-child { font-size: 12px; color: #697785; }
+.regChapters .regAll { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.regChapters button:hover, .regPaging button:enabled:hover { background: #edf1f5; }
+.regChapters button[aria-current=location] { background: #e1f0eb; font-weight: 700; color: var(--doc-accent); }
+.regChapters button[aria-current=location] span { color: inherit; }
+.regPage { width: 100%; max-width: 840px; min-width: 0; padding: 26px var(--doc-inset) 24px; margin: 0 auto; }
+.regIntro { margin-bottom: 22px; color: var(--doc-muted); }
+.regIntro summary, .noticeConnections summary, .policyEdit summary { cursor: pointer; font-size: 13px; font-weight: 550; }
+.regIntro .policyProse { margin-top: 14px; font-size: 14px; padding: 16px; background: #f8fafb; border-radius: 8px; }
+.regChapter + .regChapter { margin-top: 38px; border-top: 1px solid var(--doc-rule); padding-top: 32px; }
+.regChapter h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 24px;
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.regChapter h4 span { color: var(--doc-accent); font-size: 16px; white-space: nowrap; }
+.policyProse {
+  font-size: 15.5px;
+  letter-spacing: -.01em;
+  line-height: 1.9;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: #2c3b4a;
+}
+.policyPaper > .policyProse, .noticeSheet > .policyProse {
+  padding: 28px var(--doc-inset) 38px;
+  max-width: 840px;
+}
+.policyProse p { font: inherit; color: inherit; margin: 0; white-space: pre-wrap; }
+.policyProse > p + p { margin-top: 8px; }
+.policyProse .regPoint { display: grid; grid-template-columns: auto 1fr; gap: 9px; }
+.regPoint > span:first-child { color: #576979; }
+.policyProse .regArticle:not(:first-child) { margin-top: 26px; }
+.regArticle h5 {
+  margin: 0 0 8px;
+  line-height: 1.6;
+  font-size: 16px;
+  font-weight: 680;
+  color: var(--doc-ink);
+  letter-spacing: -.01em;
+}
+.regArticle h5 small { display: inline-block; margin-left: 10px; font-size: 12px; font-weight: 500; color: var(--doc-muted); }
+.regAnnex { margin: 16px 0; font-size: 14px; line-height: 1.65; border-top: 1px solid var(--doc-rule); }
+.regAnnex > div { display: grid; grid-template-columns: 110px 1fr; border-bottom: 1px solid var(--doc-rule); }
+.regAnnex :is(dt,dd) { padding: 8px 12px; margin: 0; }
+.regAnnex dt { background: #f6f8fa; font-weight: 550; }
+.regPaging { justify-content: space-between; padding-top: 14px; margin-top: 30px; border-top: 1px solid var(--doc-rule); color: var(--doc-muted); font-size: 13px; }
+.regPaging button { display: inline-flex; align-items: center; gap: 6px; padding: 8px; }
+.regPaging button:disabled { cursor: default; opacity: .45; }
+.noticeColumns, .noticeList button.noticeRow {
+  display: grid;
+  grid-template-columns: 72px minmax(0,1fr) 96px 100px 58px;
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  padding: 14px 24px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--doc-rule);
+  color: var(--doc-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+  white-space: nowrap;
+}
+.noticeColumns { background: #f8fafb; padding-block: 10px; font-weight: 600; font-size: 12px; }
+.noticeList button.noticeRow:last-child { border-bottom: 0; }
+.noticeList button.noticeRow:hover { background: #f6fafa; }
+.noticeRow strong, .noticeRow > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.noticeRow strong { color: var(--doc-ink); font-size: 14px; font-weight: 550; }
+.noticeState { justify-self: start; }
+.noticeState:not([data-state=게시]) { color: var(--doc-muted); background: #edf1f5; }
+.noticeRow .fileCount { display: inline-flex; align-items: center; gap: 5px; }
+.noticeEmpty { text-align: center; color: var(--doc-muted); padding: 30px; }
+.noticeSheet .policyAttachments { margin: 0 var(--doc-inset) 24px; }
+.noticeSheet .policyAttachmentRow { border: 0; border-radius: 6px; padding: 12px 16px; background: #f6f9fa; }
+.noticeSheet .policyAttachmentRow a { color: var(--doc-accent); font-size: 14px; line-height: 1.7; }
+.noticeSheet .policyAttachmentRow a:hover { text-decoration: underline; }
+.noticeSheet .policyAttachmentRow small { color: var(--doc-muted); }
+.noticeConnections { padding: 20px var(--doc-inset); border-top: 1px solid var(--doc-rule); }
+form.policyEdit { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--row-gap); }
+.noticeDetail .policyEdit { padding: var(--section-gap) var(--doc-inset); }
+.policyEdit .policyFields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+form.policyEdit > label:has(input[type=checkbox]) { flex-direction: row; align-items: center; }
+form.policyEdit .policyFields :is(input,select)[data-slot] { height: 38px; min-height: 38px; }
+form.policyEdit textarea { line-height: 1.75; word-break: keep-all; padding: 10px 12px; }
+form.policyEdit h3 { margin: 0; }
+@media (max-width:1150px) {
+  .companyForm .companyGroup .formGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .regReader { display: block; }
+  .regIndex { display: flex; gap: 12px; align-items: center; border: 0; border-bottom: 1px solid var(--doc-rule); padding: 12px var(--doc-inset); }
+  .regIndexTop { padding: 0; flex: none; }
+  .regChapters { display: none; }
+  .regIndex select { display: block; min-width: 0; width: min(100%,350px); font-size: 14px; }
+}
+@media (max-width:850px) {
+  .noticeColumns, .noticeList button.noticeRow { grid-template-columns: 60px minmax(0,1fr) 74px 86px 43px; column-gap: 8px; padding-inline: 16px; }
+  .docChoice { flex: 1 1 100%; }
+  .docActions { width: 100%; }
+  .docActions input[type=search] { flex: 1; min-width: 0; }
+  .policyToolbar { padding: 14px 16px; }
+}
+@media (max-width:680px) {
+  .companyForm .companyGroup .formGrid, .policyEdit .policyFields { grid-template-columns: minmax(0,1fr); }
+  .companyForm .companyGroup + .companyGroup { padding-top: 20px; }
+  .noticeColumns { display: none; }
+  .noticeList button.noticeRow { grid-template-columns: auto 1fr auto auto; gap: 8px 12px; font-size: 12px; }
+  .noticeRow strong { grid-row: 1; grid-column: 1/-1; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  .paperHead { padding: 20px var(--doc-inset); }
+  .paperMeta, .paperByline { gap: 6px 10px; font-size: 12px; }
+  .paperMeta > :nth-child(n+3)::before, .paperByline > :not(:first-child)::before { display: none; }
+  .regChapter h4 { font-size: 19px; gap: 8px; }
+  .policyProse { font-size: 15px; }
+  .regPage { padding-block: 20px; }
+}
