@@ -1,6 +1,8 @@
-# HR Training Simulator 0.7.5
+# LemonpAI HRIS · HR Training Simulator 0.7.9
 
-[Mac 로컬 전환 안내 및 오프라인 검증 결과](docs/offline/20261217/) · [실행본과 안내문 일괄 다운로드](https://github.com/very8erry/lemonpai-hris-prototype/raw/main/docs/offline/20261217/LemonpAI-HRIS-20261217-offline-kit.zip) (2026-12-17 기준)
+**[인사평가 포함 로컬 실행본 다운로드](https://github.com/very8erry/lemonpai-hris-prototype/raw/main/docs/offline/20261220/LemonpAI-HRIS-20261220-offline-kit.zip)** · [Mac 로컬 전환 안내](docs/offline/20261220/) · [승진·보상 사용법 및 검증 기록](docs/verification/performance-20261220.md)
+
+[이전 Mac 로컬 전환 안내 및 오프라인 검증 결과](docs/offline/20261217/) · [실행본과 안내문 일괄 다운로드](https://github.com/very8erry/lemonpai-hris-prototype/raw/main/docs/offline/20261217/LemonpAI-HRIS-20261217-offline-kit.zip) (2026-12-17 기준)
 
 macOS: Node.js 22 이상을 설치하고 이 폴더에서 아래 명령을 실행합니다.
 
@@ -9,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-초록색 실행 안내는 제거했습니다. 상단의 작은 Build 표기와 브라우저 제목에서 0.7.5를 확인할 수 있습니다. 기본 주소는 http://127.0.0.1:5173 입니다. `.command` 실행파일은 포함하지 않습니다.
+초록색 실행 안내는 제거했습니다. 상단의 작은 Build 표기와 브라우저 제목에서 0.7.9를 확인할 수 있습니다. 기본 주소는 http://127.0.0.1:5173 입니다. `.command` 실행파일은 포함하지 않습니다.
 
 5173을 알 수 없는 다른 프로그램이 사용하면 실행을 중단합니다. 해당 프로그램을 직접 종료하거나, 별도 테스트 환경을 열 때만 `HR_PORT=5184 npm run dev`를 사용할 수 있습니다. **브라우저의 IndexedDB는 주소·포트별로 분리됩니다. 기존 데이터는 이전과 같은 브라우저와 주소·포트에서 열어야 합니다.**
 
