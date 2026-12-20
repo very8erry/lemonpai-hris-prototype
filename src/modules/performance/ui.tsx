@@ -200,18 +200,20 @@ export function Panel({
 }
 export function Table({ heads, children }: { heads: ReactNode[]; children: ReactNode }) {
   return (
-    <ScrollTable>
-      <table>
-        <thead>
-          <tr>
-            {heads.map((h, i) => (
-              <th key={i}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </ScrollTable>
+    <div className="ev-table">
+      <ScrollTable>
+        <table>
+          <thead>
+            <tr>
+              {heads.map((h, i) => (
+                <th key={i}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{children}</tbody>
+        </table>
+      </ScrollTable>
+    </div>
   )
 }
 export const money = (n: number) => n.toLocaleString('ko-KR')

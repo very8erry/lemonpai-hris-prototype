@@ -44,6 +44,30 @@ const historical = st.rounds[1],
   p = historical.subjects[0],
   pid = p.person.id
 assert.equal(st.rounds.length, 3)
+// Check all eligible records on each sample date, without writing new subjects to the saved rounds.
+for (const sample of st.rounds) {
+  const people = targets(src, sample.catalog, sample.asOf)
+  const eligible = new Map(people.map((person) => [person.id, person]))
+  assert.equal(eligible.size, people.length)
+  assert.equal(new Set(people.map((person) => person.number)).size, people.length)
+  for (const s of sample.subjects) {
+    assert.deepEqual(s.person, eligible.get(s.person.id))
+    assert.deepEqual(s.checks, match(sample.catalog, s.person.job, s.person.grade, sample.asOf))
+  }
+  const trial = structuredClone(sample)
+  trial.subjects = []
+  trial.policy.reviewers.push({ role: '다면', reference: true, weight: 0 })
+  addSubjects(trial, src, people, people)
+  assert.equal(trial.subjects.length, people.length)
+  validateRound(trial, src)
+  for (const s of trial.subjects) {
+    assert(s.person.orgName && s.person.family && s.person.grade && s.person.salary > 0)
+    assert.equal(s.checks.length, 3)
+    assert.equal(s.reviews.length, 3)
+    assert.equal(eligible.get(s.reviews[2].by)?.org, s.person.org)
+  }
+  pass(sample.asOf + ' · ' + people.length + ' linked targets, job skills, distinct self/manager/peer')
+}
 const id = runId
 const fresh = emptyRound(src.company, st.catalog, 2027)
 await assert.rejects(doIt({ kind: '회차 저장', draft: fresh }), /저장 대상/)
@@ -71,6 +95,28 @@ r.subjects[0].goals[0].actual = 90
 for (const v of r.subjects[0].reviews) for (const m of Object.values(v.skills)) m.value = 4
 const score = () => calculate(r, r.subjects[0])
 assert.equal(score().total, 86)
+// A multi-rater opinion should affect the final score only when assigned a nonzero weight.
+const multi = structuredClone(r)
+multi.subjects = multi.subjects.slice(0, 1)
+const evaluated = multi.subjects[0]
+multi.policy.reviewers.push({ role: '다면', reference: true, weight: 0 })
+const peers = targets(src, multi.catalog, multi.asOf)
+const peer = peers.find(
+  (x) => x.org === evaluated.person.org && !evaluated.reviews.some((v) => v.by === x.id),
+)!
+const opinion = structuredClone(evaluated.reviews[1])
+opinion.role = '다면'
+opinion.by = peer.id
+for (const mark of Object.values(opinion.skills)) mark.value = 1
+evaluated.reviews.push(opinion)
+validateRound(multi, src)
+assert.equal(calculate(multi, evaluated).total, 86)
+multi.policy.reviewers[1].weight = 75
+multi.policy.reviewers[2] = { role: '다면', reference: false, weight: 25 }
+validateRound(multi, src)
+assert.equal(calculate(multi, evaluated).total, 80)
+assert.equal(score().total, 86)
+pass('multi-rater reference vs 25% weighted score, original round unchanged')
 r.policy.performance = 30
 r.policy.competency = 70
 assert.equal(score().total, 83)
