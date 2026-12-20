@@ -1,3 +1,4 @@
+import {ReviewRepository,applyDelivered,verifyRecord,key as reviewKeyId,type RecordRow} from '../../modules/performance/repository'
 import {terminationReview} from '../../modules/entitlements/model'
 import {saveOffice,type Command} from './timeOffice'
 import {empty} from '../../modules/entitlements/model'
@@ -332,7 +333,9 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const tx = db.transaction(names, 'readwrite')
     const done = txDone(tx)
     try {
+    if(bundle.performance?.length)verifyRecord(bundle.performance,bundle.company.id)
     names.forEach((name) => tx.objectStore(name).clear())
+    if(bundle.performance?.length)tx.objectStore(STORES.meta).put(bundle.performance[0])
 
     tx.objectStore(STORES.company).put(bundle.company)
     bundle.organizations.forEach((v) => tx.objectStore(STORES.organizations).put(v))
@@ -382,6 +385,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     }
   }
 
+  performance(){return new ReviewRepository(this.requireDb(),(input,link)=>this.createPersonnelAction(input,link))}
   async office(){return (await this.getCompany()).timeOffice??empty()}
   changeOffice(cmd:Command){return saveOffice(this.requireDb(),cmd)}
   async getCompany(): Promise<Company> {
@@ -605,7 +609,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     for (const event of due) await this.applyEvent(event)
   }
 
-  async createPersonnelAction(input: PersonnelActionInput): Promise<PersonnelEvent> {
+  async createPersonnelAction(input: PersonnelActionInput,link?:(tx:IDBTransaction,event:PersonnelEvent)=>Promise<void>): Promise<PersonnelEvent> {
     if((await this.getAll<PersonnelEvent>(STORES.personnelEvents)).some(e=>e.employmentId===input.employmentId&&e.effectiveDate===input.effectiveDate&&['SCHEDULED','APPLIED'].includes(e.status)))throw new Error('같은 날의 기존 발령을 먼저 검토하세요.')
     const employee=await this.getEmployee(input.employmentId)
     if (!employee) throw new Error('Employee not found')
@@ -631,10 +635,11 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       id:`PE-${crypto.randomUUID()}`,employmentId:input.employmentId,eventType:input.eventType,effectiveDate:input.effectiveDate,
       sourceAssignmentSnapshot:await this.currentAssignment(input.employmentId),sourceAssignmentId:(await this.currentAssignment(input.employmentId)).id,sourceEmploymentStatus:employee.status,before,after,reason:input.reason,createdAt:new Date().toISOString(),status:input.effectiveDate<=today()?'APPLIED':'SCHEDULED',
     }
-    const tx=this.requireDb().transaction([STORES.personnelEvents,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    const tx=this.requireDb().transaction([STORES.personnelEvents,STORES.auditLogs,STORES.meta,STORES.employments,STORES.assignments],'readwrite'),done=txDone(tx)
     try{
       const existing=await requestToPromise(tx.objectStore(STORES.personnelEvents).getAll()) as PersonnelEvent[]
       if(existing.some(e=>e.employmentId===event.employmentId&&e.effectiveDate===event.effectiveDate&&['SCHEDULED','APPLIED'].includes(e.status)))throw new Error('같은 날의 기존 발령을 먼저 검토하세요.')
+      if(link)await link(tx,event)
       tx.objectStore(STORES.personnelEvents).add({...event,status:'SCHEDULED'})
       tx.objectStore(STORES.auditLogs).add({id:'AUD-'+crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'SCHEDULE_PERSONNEL_EVENT',entityType:'EMPLOYMENT',entityId:event.employmentId,detail:`${event.eventType} 발령을 ${event.effectiveDate}로 예약`} satisfies AuditLog)
       await done
@@ -698,7 +703,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const contracts=await this.getAll<AttendanceSetting>(STORES.attendanceSettings),contractAttendance=await this.listAttendanceMonthlySummaries();
     for(const entry of entries){const contract=contracts.find(c=>c.employmentId===entry.employmentId);entry.ordinaryMonthlyHoursSnapshot=contract?.ordinaryMonthlyHours??209;if(contract?.policyReview&&contract.ordinaryMonthlyHours&&contractAttendance.some(a=>a.employmentId===entry.employmentId&&a.period===run.period))entry.calculationInputs={ordinaryMonthlyHours:contract.ordinaryMonthlyHours,overtimeHours:0,nightHours:0,holidayHours:0,holidayOvertimeHours:0}}
     if(demo||company.demoScenarioVersion){const items=await this.listPayrollItemMasters(),leaves=await this.listLeaveCases(),attendance=await this.listAttendanceMonthlySummaries();for(let i=0;i<entries.length;i++){const a=attendance.find(a=>a.employmentId===entries[i].employmentId&&a.period===run.period);if(a)entries[i].calculationInputs={ordinaryMonthlyHours:contracts.find(c=>c.employmentId===entries[i].employmentId)?.ordinaryMonthlyHours??209,overtimeHours:a.overtimeHours,nightHours:a.nightHours,holidayHours:a.holidayHours,holidayOvertimeHours:0};else entries[i].calculationInputs=null;entries[i]=this.demoEntry(entries[i],run,items,leaves,dependents).entry}}
-    const db=this.requireDb(); const tx=db.transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.auditLogs],'readwrite'); const done=txDone(tx)
+    const db=this.requireDb(); const tx=db.transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.auditLogs,STORES.meta,STORES.compensations],'readwrite'); const done=txDone(tx)
+    try {await applyDelivered(tx,entries,run.period)}catch(error){try{tx.abort()}catch{}await done.catch(()=>{});throw error}
     tx.objectStore(STORES.payrollRuns).put(run); entries.forEach((entry)=>tx.objectStore(STORES.payrollEntries).put(applyInsurance(entry,socialProfiles,input.period)))
     tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:'CREATE_PAYROLL_RUN',entityType:'PAYROLL_RUN',entityId:run.id,detail:`${input.period} 급여 Run을 ${entries.length}명 대상으로 생성했습니다.`} satisfies AuditLog)
     await done; return run
@@ -753,7 +759,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       basicDeductionCount:activeDeps.filter((v)=>v.basicDeductionEligible).length,childDeductionCount:activeDeps.filter((v)=>v.childDeductionEligible).length,
       incomeTaxManual:0,memo:'수동 추가',status:'DRAFT',updatedAt:now,
     }
-    const db=this.requireDb(); const tx=db.transaction([STORES.payrollEntries,STORES.payrollRuns,STORES.auditLogs],'readwrite'); const done=txDone(tx)
+    const db=this.requireDb(); const tx=db.transaction([STORES.payrollEntries,STORES.payrollRuns,STORES.auditLogs,STORES.meta,STORES.compensations],'readwrite'); const done=txDone(tx)
+    try {await applyDelivered(tx,[entry],run.period)}catch(error){try{tx.abort()}catch{}await done.catch(()=>{});throw error}
     tx.objectStore(STORES.payrollEntries).put(applyInsurance(entry,socialProfiles,run.period)); tx.objectStore(STORES.payrollRuns).put({...run,status:'DRAFT',calculatedAt:null,validatedAt:null,confirmedAt:null})
     tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:now,actor:'HR_ADMIN',action:'ADD_PAYROLL_ENTRY',entityType:'PAYROLL_ENTRY',entityId:entry.id,detail:`${entry.employeeNameSnapshot}을(를) ${run.period} 급여 대상에 추가했습니다.`} satisfies AuditLog)
     await done; return entry
@@ -1572,7 +1579,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       this.getAll<DailyWorker>(STORES.dailyWorkers),this.getAll<DailyWorkRecord>(STORES.dailyWorkRecords),this.getAll<RetirementSettlement>(STORES.retirementSettlements),
       this.getAll<YearEndTaxCase>(STORES.yearEndTaxCases),this.getAll<PayrollItemMaster>(STORES.payrollItemMasters),
     ])
-    return {...await this.operations(),attendanceDailyRecords:await this.listAttendanceDailyRecords(),leaveCases:await this.listLeaveCases(),payrollSettingsHistory:await this.getAll(STORES.payrollSettingsHistory),company,organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters}
+    const reviews=await this.getOne<RecordRow>(STORES.meta,reviewKeyId)
+    return {...(reviews?{performance:[reviews]}:{}),...await this.operations(),attendanceDailyRecords:await this.listAttendanceDailyRecords(),leaveCases:await this.listLeaveCases(),payrollSettingsHistory:await this.getAll(STORES.payrollSettingsHistory),company,organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters}
   }
 
   async exportDatabase(): Promise<DatabaseExport> {

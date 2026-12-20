@@ -1388,6 +1388,165 @@
           "remaining": "현재는 실습용 역할 모델. 서버 인증·중앙감사는 실서비스 전환 정책 결정이 필요합니다."
         }
       ]
+    },
+    {
+      "id": "PERF",
+      "name": "인사평가",
+      "goal": "직무에 맞는 성과와 역량을 각각 평가하고 승진·보상의 승인 근거를 남긴다.",
+      "screen": "확장 모듈 / 인사평가",
+      "stores": [
+        "employments",
+        "assignments",
+        "compensations",
+        "managerRelationships",
+        "leaveCases",
+        "personnelEvents",
+        "meta",
+        "auditLogs",
+        "payrollRuns",
+        "payrollEntries"
+      ],
+      "source": "src/modules/performance/PerformancePage.tsx",
+      "fields": [
+        "사번",
+        "성명",
+        "조직",
+        "직무",
+        "직급",
+        "평가자",
+        "제출",
+        "인사 변동",
+        "상태"
+      ],
+      "steps": [
+        "회차·직무·요구역량과 반영 비율 설정",
+        "기준일 대상 및 평가자 확인 후 시작",
+        "목표 승인·실적 점검·평가 제출",
+        "점수 산출·검증·위원회 조정·확정·공개",
+        "승진 승인 후 발령 등록 또는 보상 승인·확정 후 급여 전달"
+      ],
+      "exception": "미제출·가중치 오류·근거 누락은 진행을 막는다. 배분안은 권고이며 최종 확정 후에는 정정 승인이 필요하다. 미계산 급여월만 전달 가능하다.",
+      "features": [
+        {
+          "id": "F-PERF-01",
+          "name": "직무기술서와 행동지표",
+          "input": "직무명·직급·역량사전·행동지표",
+          "rule": "직무·직급·기간에 맞는 요구 수준을 찾고 시작 시점 기준을 보존한다.",
+          "output": "개인별 평가항목과 요구 수준 차이",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 직무 및 직급 변경 후 항목을 재매칭하고 기존 결과를 보존한다.",
+          "source": "src/modules/performance/structure.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "직무 및 직급 변경 후 항목을 재매칭하고 기존 결과를 보존한다.",
+            "function": "targets / match"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-02",
+          "name": "평가제도와 대상자",
+          "input": "적용 범위·평가자·가중치·정책·기준일",
+          "rule": "기준일 조직·상사를 조회하고 중복과 누락, 비율과 등급 범위를 검사한다.",
+          "output": "회차별 적용 기준과 대상 명부",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 평가자 중복, 99% 가중치, 등급 범위 중복을 거부한다.",
+          "source": "src/modules/performance/scoring.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "평가자 중복, 99% 가중치, 등급 범위 중복을 거부한다.",
+            "function": "validateRound"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-03",
+          "name": "목표·실적과 점수 산출",
+          "input": "조직 목표·개인 목표·실적·근거·행동 수준",
+          "rule": "실적과 달성률을 구분하고 성과·역량을 각각 환산한 뒤 평가 비율에 따라 합산한다.",
+          "output": "원점수·원등급·배분 제안",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 성과 90점과 역량 80점은 60대40에서 86점, 30대70에서 83점이다.",
+          "source": "src/modules/performance/scoring.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "성과 90점과 역량 80점은 60대40에서 86점, 30대70에서 83점이다.",
+            "function": "achievement / calculate"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-04",
+          "name": "검증·조정 및 공개",
+          "input": "대상자별 제출 내역·변경 사유·이의신청",
+          "rule": "원점수를 유지하며 승인을 받은 조정·정정만 반영한다. 직원에게는 공개된 본인 결과만 보여 준다.",
+          "output": "원점수·조정 후 등급·이의 처리 이력",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 본인 승인과 미제출 마감을 막고 공개 후 이의와 정정 이력을 남긴다.",
+          "source": "src/modules/performance/workflow.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "본인 승인과 미제출 마감을 막고 공개 후 이의와 정정 이력을 남긴다.",
+            "function": "advance / execute / scopeView"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-05",
+          "name": "승진 심사와 발령",
+          "input": "최근 회차·직급 체류기간·필수 경험·정원",
+          "rule": "미달 근거를 표시한다. 추천과 검토, 위원회 승인 후 인사담당자가 발령일을 지정한다.",
+          "output": "기존 발령 원장의 승진 이벤트",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 재직기간 미달과 중복 발령을 막고 승인 시 승진 예약을 등록한다.",
+          "source": "src/modules/compensation/decisions.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "재직기간 미달과 중복 발령을 막고 승인 시 승진 예약을 등록한다.",
+            "function": "eligibility / appoint"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-06",
+          "name": "보상 시뮬레이션과 급여 전달",
+          "input": "등급·성과지수·연봉 밴드·예산·적용월",
+          "rule": "서로 다른 보상안을 비교한다. 위원회 승인과 인사담당자 확정 후 대상과 급여 상태를 재확인한다.",
+          "output": "적용월 기본급과 일회 성과급",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 예산 초과·중복 전달·잠금 급여를 거부하고 다음 달에 성과급을 중복 반영하지 않는다.",
+          "source": "src/modules/performance/repository.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "예산 초과·중복 전달·잠금 급여를 거부하고 다음 달에 성과급을 중복 반영하지 않는다.",
+            "function": "deliver / applyDelivered"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        },
+        {
+          "id": "F-PERF-07",
+          "name": "평가자별 엑셀과 백업",
+          "input": "평가회차·평가자·사번·양식 버전·입력값",
+          "rule": "담당 대상과 기초 열을 전부 대조하고 실패하면 전체 업로드를 거부한다.",
+          "output": "평가표·결과표 및 전체 백업",
+          "status": "근거 확인",
+          "test": "scripts/test-performance.ts · 배정된 평가표 재입력은 일치하고 변조·누락·중복된 평가표는 거부한다.",
+          "source": "src/modules/performance/workbook.ts",
+          "evidence": {
+            "path": "scripts/test-performance.ts",
+            "scope": "배정된 평가표 재입력은 일치하고 변조·누락·중복된 평가표는 거부한다.",
+            "function": "template / parseSheet / verifyRecord"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
+        }
+      ]
     }
   ],
   "requirements": [
@@ -4306,6 +4465,118 @@
       "spec": "F-DAY-AUDIT-J",
       "flow": "UF-DAY",
       "wire": "WF-DAY"
+    },
+    {
+      "id": "REQ-PERF-01",
+      "group": "PERF",
+      "title": "직무기술서와 행동지표",
+      "detail": "직무·직급·기간에 맞는 요구 수준을 찾고 시작 시점 기준을 보존한다.",
+      "accept": "직무 및 직급 변경 후 항목을 재매칭하고 기존 결과를 보존한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-01",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-02",
+      "group": "PERF",
+      "title": "평가제도와 대상자",
+      "detail": "기준일 조직·상사를 조회하고 중복과 누락, 비율과 등급 범위를 검사한다.",
+      "accept": "평가자 중복, 99% 가중치, 등급 범위 중복을 거부한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-02",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-03",
+      "group": "PERF",
+      "title": "목표·실적과 점수 산출",
+      "detail": "실적과 달성률을 구분하고 성과·역량을 각각 환산한 뒤 평가 비율에 따라 합산한다.",
+      "accept": "성과 90점과 역량 80점은 60대40에서 86점, 30대70에서 83점이다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-03",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-04",
+      "group": "PERF",
+      "title": "검증·조정 및 공개",
+      "detail": "원점수를 유지하며 승인을 받은 조정·정정만 반영한다. 직원에게는 공개된 본인 결과만 보여 준다.",
+      "accept": "본인 승인과 미제출 마감을 막고 공개 후 이의와 정정 이력을 남긴다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-04",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-05",
+      "group": "PERF",
+      "title": "승진 심사와 발령",
+      "detail": "미달 근거를 표시한다. 추천과 검토, 위원회 승인 후 인사담당자가 발령일을 지정한다.",
+      "accept": "재직기간 미달과 중복 발령을 막고 승인 시 승진 예약을 등록한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-05",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-06",
+      "group": "PERF",
+      "title": "보상 시뮬레이션과 급여 전달",
+      "detail": "서로 다른 보상안을 비교한다. 위원회 승인과 인사담당자 확정 후 대상과 급여 상태를 재확인한다.",
+      "accept": "예산 초과·중복 전달·잠금 급여를 거부하고 다음 달에 성과급을 중복 반영하지 않는다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-06",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-PERF-07",
+      "group": "PERF",
+      "title": "평가자별 엑셀과 백업",
+      "detail": "담당 대상과 기초 열을 전부 대조하고 실패하면 전체 업로드를 거부한다.",
+      "accept": "배정된 평가표 재입력은 일치하고 변조·누락·중복된 평가표는 거부한다.",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-20 직무 중심 인사평가 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-PERF-07",
+      "flow": "UF-PERF",
+      "wire": "WF-PERF"
     }
   ],
   "pairs": {
@@ -4635,9 +4906,9 @@
     ]
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
-  "date": "2026-12-16",
+  "date": "2026-12-20",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
-  "reviewSha": "ee9c647c819535c20bec940625fa013d7416d7c7",
+  "reviewSha": "424068d5403d3143ac663f98e9c87504153b414c",
   "referenceImages": [
     [
       "draw.io",
@@ -4693,11 +4964,11 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "f25bc0da0a369e20b436160ccbb307d6e2b300f9b901d31bbe16aeeeb3f1cba5"
+      "sha256": "0840f44d2bb06338092ddf534e2cf6783f613c255d9908bd48cd36765930dc31"
     },
     {
       "file": "src/app/auditDescription.ts",
-      "sha256": "1a25d940db25907fb588f28df040cc5affef4709b329ac41d8caf7224728822f"
+      "sha256": "3a177a7ffb28fb77c1ca676a547f12b63d6969b08baff9d8165cfa51ac25f9dc"
     },
     {
       "file": "src/app/DashboardCharts.tsx",
@@ -4817,7 +5088,7 @@
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "97df1845c65deec206eb78befcbf2c0210269c06a16e4aecf7abc7b38605ff74"
+      "sha256": "82b61219f283aa9e9e396428311f22f7990a7deac967ba4db34cb13b28d38464"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -4853,7 +5124,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "0f093ed6128aac413a694a33c86c355df1175e6d77d03000d0f0c4e386c394dc"
+      "sha256": "6e3919721065b6e67ead4d080c7b74b7312fee8d332b7ffee71f9247d462de14"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -4978,6 +5249,10 @@
     {
       "file": "src/modules/attendance/workContract.ts",
       "sha256": "543e57fef535617e6ae01c13ef22aac22b672c80873e9b4a9f7ede3a24269900"
+    },
+    {
+      "file": "src/modules/compensation/decisions.ts",
+      "sha256": "015ea2afe1c612ddd48c849754f903064fae9ff91b4bbe98890a016177920761"
     },
     {
       "file": "src/modules/core-hr/EmployeeDetail.tsx",
@@ -5384,6 +5659,58 @@
       "sha256": "560c5374c3b749d7e680238626d8c187852da2c4f2d623e3e8ce04460fefae83"
     },
     {
+      "file": "src/modules/performance/Decisions.tsx",
+      "sha256": "42bec2496118f6f1e3ff7e82e646b49b4f2221b7fbc005235b0cffb026ccb016"
+    },
+    {
+      "file": "src/modules/performance/demo.ts",
+      "sha256": "69c5f4f0e6e45c0bad6d0c499ae0d4a9b44e939a463774a9253e576957092715"
+    },
+    {
+      "file": "src/modules/performance/model.ts",
+      "sha256": "ddbf336b4cf06d88cfacacf6bc86a305f878610e057f1f07641d34923114c5a5"
+    },
+    {
+      "file": "src/modules/performance/PerformancePage.tsx",
+      "sha256": "73f711cb3fa8dfbe1c53f330f37b6a5d2ea872230056bf48c0fae7154375a3a0"
+    },
+    {
+      "file": "src/modules/performance/repository.ts",
+      "sha256": "304600b20e970cdad7a2d43e65ade6655143c9af1d6ca6b6b37f61a2291c6e49"
+    },
+    {
+      "file": "src/modules/performance/Results.tsx",
+      "sha256": "d47ad7ff1bfe9bc87e238ff70449999a5ef912b5a66e4a2a2ac5f1cfd5202d4a"
+    },
+    {
+      "file": "src/modules/performance/ReviewForms.tsx",
+      "sha256": "a5e1c6b22afbfc5cdf6bcc2e3388a889e94be4cc62f514d326eb17af997107b4"
+    },
+    {
+      "file": "src/modules/performance/scoring.ts",
+      "sha256": "9aeafee6c219cb579b67be05e27f509d7fca9ac239cc09a7b1a020d8a77d7ade"
+    },
+    {
+      "file": "src/modules/performance/Setup.tsx",
+      "sha256": "46c2832dbd5d896e82fd2b9e9acc7d94b47559a88b58b3826384031006d820c6"
+    },
+    {
+      "file": "src/modules/performance/structure.ts",
+      "sha256": "83af6a9ba8dbfafafb7293d419a1dc7888b9ab93a3c4736827ec58a56d4690ef"
+    },
+    {
+      "file": "src/modules/performance/ui.tsx",
+      "sha256": "d6cc576da0f88586e32bd83a5b699ed2b6dc244e2519af0317ab5b91e6e635a5"
+    },
+    {
+      "file": "src/modules/performance/workbook.ts",
+      "sha256": "e7d66b92cf29882550dc54132a5e94520b0a6c5f6affbfc4e8990b52ad3a29c3"
+    },
+    {
+      "file": "src/modules/performance/workflow.ts",
+      "sha256": "309db3121e8432613d96c57367f92e6f960330017f94a7a294fbdc8d281ee941"
+    },
+    {
       "file": "src/modules/recruiting/ApplicantIntake.tsx",
       "sha256": "12f065872f4baca25bc47d6bc0e81dcdc9971a63e5436bad8e305b81a81b989f"
     },
@@ -5452,5 +5779,5 @@
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
   ],
-  "reviewBranch": "codex/policy-reading-and-form-spacing"
+  "reviewBranch": "codex/performance-20261220"
 }

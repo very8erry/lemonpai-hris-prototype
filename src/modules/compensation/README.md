@@ -1,2 +1,5 @@
-# compensation
-V1 Core HR 이후 연결할 독립 HR 모듈 자리입니다. UI/Domain/Repository 경계를 유지합니다.
+# 승진과 보상
+
+인사평가의 **승진 심사**와 **보상 시뮬레이션**이 이 모듈을 사용한다. `decisions.ts`는 자격 판단, 예산 검증과 시나리오 산출을 담당한다. 인사발령은 기존 발령 등록 절차를 따르며, 급여 전달은 `../performance/repository.ts`에서 확정된 보상안과 해당 급여월의 잠금을 함께 확인한다.
+
+[운영 순서와 검증 기록](../../../docs/verification/performance-20261220.md)
