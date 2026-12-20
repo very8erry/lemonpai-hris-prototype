@@ -1,5 +1,7 @@
 # HR Training Simulator 0.7.5
 
+[Mac 로컬 전환 안내 및 오프라인 검증 결과](docs/offline/20261217/) · [실행본과 안내문 일괄 다운로드](https://github.com/very8erry/lemonpai-hris-prototype/raw/main/docs/offline/20261217/LemonpAI-HRIS-20261217-offline-kit.zip) (2026-12-17 기준)
+
 macOS: Node.js 22 이상을 설치하고 이 폴더에서 아래 명령을 실행합니다.
 
 ```sh
