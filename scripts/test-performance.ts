@@ -74,6 +74,38 @@ assert.equal(score().total, 86)
 r.policy.performance = 30
 r.policy.competency = 70
 assert.equal(score().total, 83)
+for (const [performance, competency, expected] of [
+  [100, 0, 90],
+  [0, 100, 80],
+]) {
+  const standalone = structuredClone(r)
+  standalone.policy.performance = performance
+  standalone.policy.competency = competency
+  const item = standalone.subjects[0]
+  if (!performance) item.goals = []
+  if (!competency) item.checks = []
+  validatePolicy(standalone)
+  assert.equal(calculate(standalone, item).total, expected)
+}
+const methods = structuredClone(r)
+for (const method of ['OKR', 'MBO', 'BSC'] as const) {
+  const goal = methods.subjects[0].goals[0]
+  goal.method = method
+  goal.extra = ''
+  assert.throws(() => calculate(methods, methods.subjects[0]), /핵심결과/)
+  goal.extra = { OKR: 'KR1', MBO: '오류율 개선', BSC: '내부 프로세스' }[method]
+  assert.equal(calculate(methods, methods.subjects[0]).total, 83)
+}
+const weightedReview = structuredClone(r)
+const firstSubject = weightedReview.subjects[0]
+for (const m of Object.values(firstSubject.reviews[0].skills)) m.value = 1
+assert.equal(calculate(weightedReview, firstSubject).competency, 80)
+weightedReview.policy.reviewers[0].reference = false
+weightedReview.policy.reviewers[0].weight = 25
+weightedReview.policy.reviewers[1].weight = 75
+validatePolicy(weightedReview)
+assert.equal(calculate(weightedReview, firstSubject).competency, 65)
+pass('standalone evaluations, OKR/MBO/BSC inputs, reference vs weighted reviewer')
 r.policy.competency = 69
 assert.throws(() => validatePolicy(r), /100%/)
 r.policy.competency = 70
@@ -203,9 +235,13 @@ await doIt({ kind: '평가 제출', rows: missing })
 await assert.rejects(api.save(before, id, admin, { kind: '단계 진행' }), /다른 탭/)
 for (let i = 0; i < 3; i++) await doIt({ kind: '단계 진행' })
 const original = structuredClone(current().subjects[0].original)
-await doIt({ kind: '조정 요청', id: pid, reason: '객관적 근거 재검토', score: 92, grade: 'A' })
+assert.equal(original!.grade, 'A')
+await doIt({ kind: '조정 요청', id: pid, reason: '객관적 근거 재검토', score: 96, grade: 'S' })
+assert.equal(finalScore(current().subjects[0])!.grade, 'A')
 await assert.rejects(doIt({ kind: '조정 승인', id: pid, reason: '동일인' }))
 await doIt({ kind: '조정 승인', id: pid, reason: '위원회 검토' }, board)
+assert.equal(finalScore(current().subjects[0])!.grade, 'S')
+assert.equal(finalScore(current().subjects[0])!.total, 96)
 await assert.rejects(doIt({ kind: '단계 진행' }))
 await doIt({
   kind: '검토 완료',
@@ -224,6 +260,8 @@ await doIt({ kind: '정정 요청', id: pid, reason: '승인 근거 반영', sco
 await doIt({ kind: '정정 승인', id: pid, reason: '위원회 승인' }, board)
 assert.deepEqual(current().subjects[0].original, original)
 assert.equal(finalScore(current().subjects[0])!.total, 93)
+assert.equal(finalScore(current().subjects[0])!.grade, 'A')
+assert.equal(current().subjects[0].changes.length, 2)
 const resultBook = new Excel.Workbook()
 await resultBook.xlsx.load(await results(current(), admin))
 assert.equal(resultBook.worksheets[0].rowCount, 19)
@@ -306,6 +344,8 @@ assert.deepEqual(await entry(), after)
 await repo.importDatabase(old)
 assert.equal((await repo.exportDatabase()).data.performance, undefined)
 await repo.importDatabase(saved)
+assert.deepEqual((await api.load()).state, st)
+await repo.importDatabase(JSON.parse(JSON.stringify(saved)))
 const loaded = await api.load()
 assert.deepEqual(loaded.state.rounds[2], snapshot)
 assert.deepEqual(loaded.state, st)

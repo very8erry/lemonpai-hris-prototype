@@ -301,8 +301,8 @@ export function history(
       round: r?.id ?? '',
       subject: s?.person.id ?? '',
       note,
-      before,
-      after,
+      ...(before === undefined ? {} : { before }),
+      ...(after === undefined ? {} : { after }),
     }),
   )
 }
