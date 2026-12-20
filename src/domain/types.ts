@@ -607,6 +607,7 @@ export interface PayrollDependentInfo {
 }
 
 export interface SeedBundle extends Partial<OperationsData> {
+  performance?: import('../modules/performance/repository').RecordRow[]
   company: Company
   organizations: Organization[]
   persons: Person[]
@@ -713,6 +714,7 @@ export interface PayrollRun {
 
 /** Payroll Run 시점의 입력 Snapshot. 마감 후 원본 HR Master 변경에 영향을 받지 않는다. */
 export interface PayrollEntry {
+  performanceAward?: {scenario:string;previousSalary:number;bonus:number}
   timeLinks?: import('../modules/entitlements/model').Payment[]
   premiumSourceSignature?:string
 
