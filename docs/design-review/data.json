@@ -1190,7 +1190,7 @@
       "id": "ATS",
       "name": "채용",
       "goal": "내부 채용 파이프라인·지원서·평가·일정과 입사전환을 관리한다.",
-      "screen": "채용",
+      "screen": "확장 모듈 / 채용",
       "stores": [
         "company",
         "persons",
@@ -3411,7 +3411,7 @@
       "group": "ATS",
       "title": "내부 채용 관리",
       "detail": "채용은 외부 구직자 포털이 아닌 내부 관리 모듈로 제공한다.",
-      "accept": "담당자 접수·검토·평가·스케줄 업무가 중심이다.",
+      "accept": "확장 모듈의 채용과 인사평가에 구조화중 표시가 있고 두 메뉴가 모두 열린다. 채용에서 접수·검토·평가·일정을 관리한다.",
       "priority": "P1",
       "kind": "기능",
       "status": "요구 확정 · 세부 대조 필요",
@@ -4906,7 +4906,7 @@
     ]
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
-  "date": "2026-12-20",
+  "date": "2026-12-21",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
   "reviewSha": "424068d5403d3143ac663f98e9c87504153b414c",
   "referenceImages": [
@@ -4964,7 +4964,7 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "0840f44d2bb06338092ddf534e2cf6783f613c255d9908bd48cd36765930dc31"
+      "sha256": "28408b84e225a09602f9a2a1d9549b0d5df73af4ea7a0d34e5fd68ffa76d8bca"
     },
     {
       "file": "src/app/auditDescription.ts",

@@ -25,6 +25,15 @@ with TemporaryDirectory() as root, sync_playwright() as p:
         h.goto('http://127.0.0.1:5729/')
         nav = h.locator('nav').get_by_text('인사평가', exact=True)
         nav.wait_for(timeout=320000)
+        menu = h.get_by_role('navigation', name='주요 메뉴')
+        items = menu.locator('.navGroup, .navLabel > span:first-child').all_text_contents()
+        start = items.index('확장 모듈')
+        assert items[start - 1:start + 3] == ['복지', '확장 모듈', '채용', '인사평가']
+        for label in ('채용', '인사평가'):
+            entry = menu.get_by_role('button', name=label + ' 구조화중', exact=True)
+            assert entry.is_enabled() and entry.locator('.badge.muted').is_visible()
+        menu.get_by_text('채용', exact=True).click()
+        h.locator('.recruitingPage .atsTabs').wait_for()
         nav.click()
         h.locator('.ev-tabs').wait_for(timeout=25000)
 
