@@ -506,13 +506,16 @@
   content: '✓ ';
   margin-right: 4px;
 }
-.ev .tableColumnToolbar {
+.ev .ev-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+.ev .ev-table > .tableColumnToolbar {
+  flex: none;
   margin: 0;
   padding: 0;
-  height: 27px;
-}
-.ev .tableColumnToolbar + .tableWrap {
-  margin-top: -11px;
 }
 .ev details:not([open]) {
   display: block;

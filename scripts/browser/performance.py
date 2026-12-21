@@ -53,6 +53,27 @@ with TemporaryDirectory() as root, sync_playwright() as p:
         snap('full')
         sel('평가회차', '2026년 하반기 · 실습')
         assert '31 / 36' in h.locator('.ev-progress').inner_text()
+        click('보상 시뮬레이션')
+        for width in (1440, 1024, 390):
+            h.set_viewport_size({'width': width, 'height': 960})
+            bars = h.locator('.ev-content .tableColumnToolbar')
+            assert bars.count() == 2
+            for bar in bars.all():
+                button = bar.get_by_role('button', name='필터', exact=True)
+                button.evaluate("el => el.scrollIntoView({block: 'center'})")
+                assert button.evaluate("""el => {
+                    const b = el.getBoundingClientRect()
+                    const t = el.parentElement.nextElementSibling.getBoundingClientRect()
+                    return b.height >= 30 && t.top >= b.bottom + 6 && b.right <= t.right + 1 &&
+                        [3, b.height / 2, b.height - 3].every(y =>
+                            document.elementFromPoint(b.left + b.width / 2, b.top + y) === el)
+                }"""), f'{width}px filter clipped by table'
+                button.click()
+                dialog = h.locator('.columnFilterModal')
+                dialog.get_by_role('button', name='닫기', exact=True).click()
+                dialog.wait_for(state='hidden')
+        h.set_viewport_size({'width': 1440, 'height': 960})
+        print('PASS both compensation filters, full hit area and dialog at 1440/1024/390px', flush=True)
         click('평가 작성')
         index = 1
         while index < 6:
