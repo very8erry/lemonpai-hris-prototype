@@ -16,7 +16,7 @@ import {EmployeeRegistrationModal} from '../modules/core-hr/EmployeeRegistration
 import {RecruitingPage} from '../modules/recruiting/RecruitingPage'
 import {TableControls} from '../components/TableControls'
 import {ScrollTable} from '../components/ScrollTable'
-import { useEffect, useMemo, useState, Children, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AuditLog, Company, EmployeeView, Organization } from '../domain/types'
 import { IndexedDbHrRepository } from '../infrastructure/db/indexedDb'
 import { EmployeeDetail } from '../modules/core-hr/EmployeeDetail'
@@ -97,8 +97,10 @@ export default function App() {
         <Nav active={view==='daily'} onClick={()=>setView('daily')}>일용직</Nav>
         <Nav active={view==='company'} onClick={()=>setView('company')}>회사정보</Nav>
         <Nav active={view==='audit'} onClick={()=>{setView('audit');void refresh()}}>로그</Nav>
-        <Nav active={view==='recruiting'} onClick={()=>setView('recruiting')}>채용 <span className="badge muted">구조화중</span></Nav><Nav active={view==='welfare'} onClick={()=>setView('welfare')}>복지</Nav><div className="navGroup">확장 모듈</div>
-        <Nav active={view==='performance'} onClick={()=>setView('performance')}>인사평가</Nav>
+        <Nav active={view==='welfare'} onClick={()=>setView('welfare')}>복지</Nav>
+        <div className="navGroup">확장 모듈</div>
+        <Nav active={view==='recruiting'} onClick={()=>setView('recruiting')} badge="구조화중">채용</Nav>
+        <Nav active={view==='performance'} onClick={()=>setView('performance')} badge="구조화중">인사평가</Nav>
         {['인공지능 실습','인재개발','시뮬레이션'].map(label=><Button key={label} className="nav disabled" disabled title="다음 개발 단계에서 연결됩니다."><FlaskConical aria-hidden="true"/><span className="navLabel">{label}<span>추후</span></span></Button>)}
       </nav><div className="sidebarFooter"><div><span className="adminAvatar"><CircleUserRound size={18} aria-hidden="true"/></span><div><strong>인사 관리자 모드</strong><small>가상 워크스페이스</small></div><ChevronRight size={14} aria-hidden="true"/></div></div>
     </aside>
@@ -124,7 +126,16 @@ export default function App() {
 }
 
 const navIcons:Record<string,LucideIcon>={'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'근태':CalendarDays,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'복지':HeartHandshake}
-function Nav({active,onClick,children}:{active:boolean;onClick:()=>void;children:ReactNode}) { const label=Children.toArray(children).find(c=>typeof c==='string')?.toString().trim()??'';const Icon=navIcons[label]??LayoutDashboard;return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}><Icon aria-hidden="true"/><span className="navLabel">{children}</span></Button> }
+function Nav({active,onClick,children,badge}:{active:boolean;onClick:()=>void;children:string;badge?:string}) {
+  const Icon=navIcons[children]??LayoutDashboard
+  return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}>
+    <Icon aria-hidden="true"/>
+    <span className="navLabel">
+      <span>{children}</span>
+      {badge&&<span className="badge muted">{badge}</span>}
+    </span>
+  </Button>
+}
 
 function Dashboard({summary,employees}:{summary:ReturnType<typeof HrService.summary>;employees:EmployeeView[]}) {
   const year=new Date().getFullYear();const today=new Date().toISOString().slice(0,10)
