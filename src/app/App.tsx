@@ -1,5 +1,5 @@
 import {lazy,Suspense} from 'react'
-import {ClipboardCheck} from 'lucide-react'
+import {ClipboardCheck, FileSignature} from 'lucide-react'
 import {ResetScopeDialog} from './ResetScopeDialog'
 import {EmployeeIssueBoard} from './EmployeeIssueBoard'
 import {AnnualBoard} from '../modules/entitlements/AnnualBoard'
@@ -35,18 +35,20 @@ import {CompanyInfoPage} from '../modules/payroll/CompanyInfoPage'
 import {OperationsDashboard} from './OperationsDashboard'
 import { BUILD_VERSION } from './version'
 
+const ContractsPage=lazy(()=>import('../modules/contracts/ContractsPage').then(m=>({default:m.ContractsPage})))
 const PerformancePage=lazy(()=>import('../modules/performance/PerformancePage').then(m=>({default:m.PerformancePage})))
 const repository = new IndexedDbHrRepository()
 const service = new HrService(repository)
 const payrollService = new PayrollService(repository)
 
-type View = 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'recruiting' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
+type View = 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'recruiting' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
 
 export default function App() {
   const [leaveCases,setLeaveCases]=useState<LeaveCase[]>([])
   const [ready,setReady]=useState(false)
   const [readyService,setReadyService]=useState<PayrollService|null>(null)
   const [initError,setInitError]=useState('')
+  const [contractEmployee, setContractEmployee]=useState('')
   const [view,setView]=useState<View>('dashboard')
   const [sidebarOpen,setSidebarOpen]=useState(false)
   useEffect(()=>setSidebarOpen(false),[view])
@@ -92,6 +94,7 @@ export default function App() {
         <Nav active={view==='annualBoard'} onClick={()=>setView('annualBoard')}>연간업무관리</Nav>
         <Nav active={view==='issues'} onClick={()=>setView('issues')}>수시업무관리</Nav>
         <Nav active={view==='employees'} onClick={()=>{setView('employees');setSelectedId(null)}}>직원 관리</Nav>
+        <Nav active={view==='contracts'} onClick={()=>{setContractEmployee('');setView('contracts')}}>계약서 작성</Nav>
         <Nav active={view==='attendance'} onClick={()=>setView('attendance')}>근태</Nav>
         <Nav active={view==='payroll'} onClick={()=>setView('payroll')}>급여</Nav>
         <Nav active={view==='daily'} onClick={()=>setView('daily')}>일용직</Nav>
@@ -107,6 +110,7 @@ export default function App() {
     <main className="main">
       <header className="topbar"><div><div className="topbarTitleRow"><Button variant="outline" className="mobileMenuButton" aria-label="메뉴 열기" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(true)}><PanelLeft aria-hidden="true"/></Button><h1>{company?.name}</h1></div><p>인사 통합 운영 워크스페이스 · 대한민국 · Build {BUILD_VERSION}</p><p className="demoNotice">{company?.demoNotice}</p></div><DataToolbar attendance={view==='attendance'} employees={employees} hr={service} payroll={payrollService} onImported={async()=>{await refresh();setSelectedId(null);setDataRevision(v=>v+1)}} onNotice={setNotice} onReset={resetDemo}/></header>
       {notice&&<div className="toast" role="status">{notice}<Button onClick={()=>setNotice('')}>×</Button></div>}
+      {view==='contracts'&&<Suspense fallback={<p>계약서 불러오는 중…</p>}><ContractsPage key={dataRevision} initial={contractEmployee} repo={repository.letters()} employees={employees} openEmployee={id=>{setSelectedId(id);setView('employees')}}/></Suspense>}
       {view==='performance'&&<Suspense fallback={<p>평가 불러오는 중…</p>}><PerformancePage key={dataRevision} repo={repository.performance()} onChanged={refresh}/></Suspense>}
       {view==='dashboard'&&<OperationsDashboard key={dataRevision} employees={employees} service={payrollService}/>} 
       {view==='annualBoard'&&<AnnualBoard service={payrollService}/>}
@@ -114,7 +118,7 @@ export default function App() {
       {view==='workSchedule'&&<WorkSchedulePage key={dataRevision} service={payrollService}/>}
       {view==='employees'&&!selected&&<EmployeeList onRegister={()=>setShowRegister(true)} leaveCases={leaveCases} employees={employees} onSelect={setSelectedId}/>} 
       {showRegister&&<EmployeeRegistrationModal loadPolicies={async()=>(await payrollService.operations()).policyDocuments} organizations={organizations} onClose={()=>setShowRegister(false)} onSave={async data=>{await service.registerEmployee(data);setShowRegister(false);await refresh()}}/>}
-      {view==='employees'&&selected&&<EmployeeDetail service={service} employee={selected} employees={employees} organizations={organizations} onBack={()=>setSelectedId(null)} onChanged={async(message)=>{await refresh();setNotice(message)}}/>} 
+      {view==='employees'&&selected&&<EmployeeDetail openLetters={()=>{setContractEmployee(selected.employmentId);setView('contracts')}} service={service} employee={selected} employees={employees} organizations={organizations} onBack={()=>setSelectedId(null)} onChanged={async(message)=>{await refresh();setNotice(message)}}/>}
       {view==='attendance'&&<AttendancePage key={dataRevision} service={payrollService} employees={employees}/>} 
       {view==='payroll'&&<PayrollPage key={dataRevision} service={payrollService} onNotice={setNotice} employees={employees} organizations={organizations}/>} 
       {view==='daily'&&<DailyWorkerPage key={dataRevision} service={payrollService} organizations={organizations} onNotice={setNotice}/>} 
@@ -125,7 +129,7 @@ export default function App() {
   </div>
 }
 
-const navIcons:Record<string,LucideIcon>={'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'근태':CalendarDays,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'복지':HeartHandshake}
+const navIcons:Record<string,LucideIcon>={'계약서 작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'근태':CalendarDays,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'복지':HeartHandshake}
 function Nav({active,onClick,children,badge}:{active:boolean;onClick:()=>void;children:string;badge?:string}) {
   const Icon=navIcons[children]??LayoutDashboard
   return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}>

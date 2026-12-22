@@ -607,6 +607,7 @@ export interface PayrollDependentInfo {
 }
 
 export interface SeedBundle extends Partial<OperationsData> {
+  employmentLetters?: import('../modules/contracts/repository').Book
   performance?: import('../modules/performance/repository').RecordRow[]
   company: Company
   organizations: Organization[]
