@@ -12,6 +12,8 @@
 }
 .contractsPage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 24px;
   gap: 20px;
 }
 .contractsPage .moduleTabs {
@@ -45,13 +47,13 @@
 }
 .studioShelf,
 .docStudio {
-  --ink: #172238;
-  --indigo: #4c40c6;
-  --muted: #657186;
-  --line: #e1e6f0;
+  --ink: var(--foreground);
+  --action: var(--primary);
+  --hint: var(--muted-foreground);
+  --line: var(--border);
   border: 1px solid var(--line);
   background: white;
-  border-radius: 16px;
+  border-radius: var(--radius);
   color: var(--ink);
   font-size: 14px;
   line-height: 1.6;
@@ -59,7 +61,8 @@
 .studioShelf {
   padding: 24px;
   display: grid;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 .studioShelf h3,
 .studioInner h3 {
@@ -69,7 +72,7 @@
 }
 .studioShelf .studioStats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
 }
 .studioStats button {
@@ -78,32 +81,33 @@
   justify-content: space-between;
   border: 1px solid var(--line);
   border-radius: 11px;
-  padding: 14px 18px;
+  padding: 12px 14px;
   font-weight: 600;
   gap: 6px;
   font-size: 13px;
-  color: #52617a;
+  color: var(--sidebar-foreground);
 }
 .studioStats strong {
-  font-size: 23px;
+  font-size: 21px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
 .studioFind {
-  max-width: 420px;
+  min-width: 0;
   position: relative;
 }
 .studioFind > svg {
   position: absolute;
   left: 12px;
-  color: var(--muted);
+  pointer-events: none;
+  color: var(--hint);
 }
-.studioFind input {
-  padding-left: 36px;
+.contractsPage .studioFind input[data-slot='input'][type='search']:not([type='hidden']) {
+  padding-left: 38px;
 }
 .studioTable {
   overflow: auto;
-  max-height: 530px;
+  max-height: min(58vh, 580px);
   border-radius: 10px;
   border: 1px solid var(--line);
 }
@@ -113,47 +117,48 @@
   white-space: nowrap;
 }
 .studioTable :is(td, th) {
-  padding: 10px 14px;
+  padding: 9px 12px;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
 .studioTable th {
-  color: #536378;
-  background: #f7f8fb;
+  color: var(--sidebar-foreground);
+  background: var(--secondary);
   position: sticky;
   top: 0;
 }
 .studioLink {
   gap: 5px;
   font-weight: 650;
-  color: var(--indigo);
+  color: var(--action);
 }
 .studioEmpty {
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 70px 10px;
+  padding: 44px 10px;
   border-radius: 12px;
-  background: #f9faff;
-  border: 1px dashed #d2d7ec;
+  background: var(--background);
+  border: 1px dashed var(--input);
   text-align: center;
 }
 .studioEmpty > svg {
-  color: var(--indigo);
+  color: var(--action);
   margin-bottom: 6px;
 }
 .studioEmpty p {
-  color: var(--muted);
+  color: var(--hint);
   margin: 0 0 10px;
 }
 .studioTop {
-  border-radius: 15px 15px 0 0;
-  background: linear-gradient(108deg, #163d86, #4138a5 64%, #5429a9);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
   padding: 16px 26px;
-  color: #fff;
+  color: var(--foreground);
 }
 .docStudio .studioTop strong {
-  color: white;
+  color: var(--foreground);
   font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -163,7 +168,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #f3f3ff;
+  color: var(--sidebar-foreground);
   font-size: 12px;
 }
 .studioTop > button {
@@ -192,7 +197,7 @@
   align-items: center;
   gap: 14px;
   flex: 1;
-  color: #6d7990;
+  color: var(--muted-foreground);
 }
 .studioSteps li:last-child {
   flex: 0 0 auto;
@@ -202,10 +207,10 @@
   height: 2px;
   flex: 1;
   border-radius: 2px;
-  background: #e6eaf2;
+  background: var(--border);
 }
 .studioSteps li:has(+ .reached):after {
-  background: #938bef;
+  background: var(--ring);
 }
 .studioSteps button {
   display: flex;
@@ -234,18 +239,18 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #eef1f7;
+  background: var(--secondary);
   font-size: 13px;
 }
 .studioSteps .reached {
-  color: var(--indigo);
+  color: var(--action);
 }
 .studioSteps .reached b {
-  background: var(--indigo);
+  background: var(--action);
   color: white;
 }
 .studioSteps [aria-current='step'] b {
-  box-shadow: 0 0 0 4px #eeecff;
+  box-shadow: 0 0 0 4px var(--secondary);
 }
 .studioInner .studioIntro h3 {
   font-size: clamp(20px, 2vw, 26px);
@@ -253,7 +258,7 @@
   line-height: 1.45;
 }
 .studioIntro em {
-  color: var(--indigo);
+  color: var(--action);
   font-style: normal;
 }
 .studioInner h4 {
@@ -264,7 +269,7 @@
 .studioInner p {
   font-size: 13px;
   margin: 0;
-  color: #56657b;
+  color: var(--sidebar-foreground);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -301,7 +306,7 @@
 }
 .studioInner label,
 .studioChoice legend {
-  color: #354259;
+  color: var(--secondary-foreground);
   font-weight: 600;
   font-size: 13px;
   margin: 0;
@@ -347,7 +352,7 @@
 .studioInner input[type='checkbox'] {
   width: 16px;
   height: 16px;
-  accent-color: var(--indigo);
+  accent-color: var(--action);
   flex-shrink: 0;
 }
 .studioChoice {
@@ -372,10 +377,10 @@
   justify-content: center;
   padding: 12px 16px;
   gap: 6px;
-  border: 1px solid #d4dbe7;
+  border: 1px solid var(--input);
   border-radius: 9px;
   flex: 1 0 auto;
-  color: #35445c;
+  color: var(--secondary-foreground);
   font-size: 13px;
   background: white;
   font-weight: 550;
@@ -386,10 +391,10 @@
 .studioChoice button[aria-pressed='true'],
 .studioStats button[aria-pressed='true'],
 .studioTools button[aria-pressed='true'] {
-  background: #f2f1ff;
-  border-color: #8177ed;
-  color: #4334bb;
-  box-shadow: inset 0 0 0 0.5px #8177ed;
+  background: var(--secondary);
+  border-color: var(--primary);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 0.5px var(--primary);
 }
 .studioInner button:not(:disabled):hover,
 .studioStats button:hover,
@@ -402,9 +407,9 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  color: #5042c0;
-  border: 1.5px dashed #afa9e7;
-  background: #fafaff;
+  color: var(--foreground);
+  border: 1.5px dashed var(--input);
+  background: var(--background);
   border-radius: 12px;
   padding: 30px 14px;
   width: 100%;
@@ -412,7 +417,7 @@
 .studioDrop span,
 .studioInner small {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--hint);
 }
 .studioInner .studioSteps small {
   font-size: 10px;
@@ -444,7 +449,7 @@
 .studioSection small,
 .studioChecks small {
   float: right;
-  color: var(--muted);
+  color: var(--hint);
   font-weight: 500;
 }
 .studioChecks,
@@ -485,8 +490,8 @@
 .studioChecks blockquote {
   margin: 7px 0;
   padding: 9px;
-  background: #f7f8fc;
-  color: #56657b;
+  background: var(--background);
+  color: var(--sidebar-foreground);
   font-size: 12px;
   border-radius: 6px;
   overflow-wrap: anywhere;
@@ -505,7 +510,7 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   padding: 11px;
-  background: #fafbfe;
+  background: var(--background);
 }
 .studioOptions > div {
   display: flex;
@@ -530,7 +535,7 @@
 .studioDiff > div:first-child {
   position: sticky;
   top: 0;
-  background: #f4f6fc;
+  background: var(--secondary);
 }
 .studioDiff :is(b, p) {
   padding: 12px 15px;
@@ -552,8 +557,8 @@
   border-radius: 9px;
   padding: 13px 16px;
   font-size: 13px;
-  background: #eeeffe;
-  color: #4438a4;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
 }
 .studioInner .studioWarn,
 .studioInner .studioWarn p,
@@ -571,9 +576,9 @@
   flex-wrap: wrap;
 }
 :is(.studioActions, .studioHeading, .studioStack) button.studioPrimary {
-  background: #4c40c6;
+  background: var(--primary);
   color: white;
-  border-color: #4c40c6;
+  border-color: var(--primary);
   font-weight: 600;
 }
 .studioVariables {
@@ -593,50 +598,11 @@
 .studioExtra .studioTools {
   justify-content: space-between;
 }
-.studioRoster {
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  max-height: 395px;
-}
-.studioRoster label {
-  padding: 12px 16px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  border-bottom: 1px solid #e9edf3;
-  cursor: pointer;
-  font-weight: 400;
-}
-.studioRoster label:has(:checked) {
-  background: #f3f2ff;
-}
-.studioRoster label > small {
-  margin-left: auto;
-}
-.studioRoster span small {
-  display: block;
-}
-.studioSample,
 .studioReader {
-  background: #f1f3f8;
+  background: var(--secondary);
   border-radius: 11px;
   padding: 16px;
   border: 1px solid var(--line);
-}
-.studioSample {
-  display: grid;
-  gap: 9px;
-  background: white;
-  box-shadow: 0 4px 12px #1925530d;
-  padding: 25px;
-}
-.studioSample strong {
-  text-align: center;
-  font-size: 17px;
-  margin-bottom: 8px;
-}
-.studioSample b {
-  font-size: 13px;
 }
 .studioTools {
   flex-wrap: wrap;
@@ -668,7 +634,7 @@
   box-shadow: 0 2px 7px #11194410;
   line-height: 1.74;
   overflow-wrap: anywhere;
-  color: #1d273c;
+  color: var(--foreground);
 }
 .studioPaper > div {
   color: #747c90;
@@ -765,7 +731,6 @@
     padding: 13px 14px;
   }
   .docStudio .studioTop strong {
-    color: white;
     font-size: 15px;
   }
   .studioInner .studioPair,
@@ -827,5 +792,370 @@
     padding: 0;
     box-shadow: none;
     color: black;
+  }
+}
+/* Keep the primary action clear of the page divider and the entire checkbox row clickable. */
+.studioShelf .studioStats[data-count='6'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.studioShelf .studioStats button {
+  min-width: 0;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+.studioShelf .studioStats [aria-pressed='true'],
+.rosterBar [data-slot='button'][aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.studioStats [aria-pressed='true'] strong {
+  color: inherit;
+}
+.studioStats button:hover:not([aria-pressed='true']),
+.studioChoice button:hover:not([aria-pressed='true']) {
+  background: var(--secondary);
+}
+.contractsPage .studioHeading > button:focus-visible {
+  outline-offset: 3px;
+}
+.registryOptions,
+.rosterBar,
+.rosterBar > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.registryOptions select {
+  width: auto;
+}
+.studioInner .rosterSetup,
+.directoryPanel,
+.registryBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.studioInner .rosterSetup {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.studioInner .rosterSetup summary {
+  font-size: 13px;
+}
+.rosterFields,
+.directoryFilters,
+.batchFields {
+  display: grid;
+  align-items: end;
+  gap: 18px 12px;
+  min-width: 0;
+  grid-template-columns: minmax(145px, 1fr) minmax(155px, 1fr) minmax(0, 2fr);
+}
+.directoryFilters {
+  grid-template-columns: minmax(145px, 1.35fr) minmax(115px, 1.05fr) minmax(124px, 1.1fr) minmax(
+      96px,
+      0.72fr
+    ) minmax(155px, 1fr) auto;
+}
+.contractFilters {
+  grid-template-columns: minmax(150px, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+}
+.directoryFilters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  font-weight: 600;
+  color: var(--secondary-foreground);
+  font-size: 13px;
+}
+.directoryFilters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.directoryFilters [data-slot='button'],
+.registryOptions [data-slot='button'] {
+  height: 38px;
+}
+.studioInner .batchFields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.batchFields label:last-child,
+.batchFields label:nth-last-child(2):nth-child(3) {
+  grid-column: 1/-1;
+}
+.rosterBar {
+  gap: 10px;
+  font-size: 13px;
+}
+.rosterBar span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.rosterBar > div {
+  margin-left: auto;
+}
+.rosterBar [data-slot='button'] {
+  min-height: 32px;
+  height: 32px;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.studioRoster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: clamp(260px, 43vh, 500px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  align-content: start;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 44px;
+}
+.studioInner .studioRoster .rosterLine {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 18px minmax(134px, 1.1fr) minmax(92px, 1fr) minmax(94px, 1fr) minmax(
+      40px,
+      0.55fr
+    ) minmax(81px, 0.75fr) minmax(78px, 1fr);
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--foreground);
+}
+.studioInner .studioRoster .rosterHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--secondary);
+  font-size: 12px;
+  min-height: 40px;
+  color: var(--sidebar-foreground);
+  cursor: default;
+  font-weight: 600;
+}
+.studioRoster input[type='checkbox'] {
+  margin: 0;
+  cursor: pointer;
+}
+.studioRoster .rosterLine span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.studioRoster .rosterLine span:first-of-type {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.studioRoster .rosterLine small {
+  font-variant-numeric: tabular-nums;
+}
+.studioRoster .rosterLine:last-child {
+  border-bottom: 0;
+}
+.studioRoster .rosterLine:hover:not(.rosterHead) {
+  background: var(--background);
+}
+.studioRoster .rosterLine:has(:checked):not(.rosterHead) {
+  background: var(--secondary);
+  box-shadow: inset 3px 0 var(--primary);
+}
+.studioInner .studioRoster .rosterLine[aria-disabled='true'] {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+.studioRoster .unavailable {
+  font-size: 12px;
+}
+.studioInner .rosterBlank {
+  padding: 24px;
+  text-align: center;
+}
+.registryBody {
+  gap: 10px;
+}
+.registryBody > .tableColumnToolbar,
+.studioInner > .tableColumnToolbar {
+  margin: 0;
+  position: static;
+  min-height: 32px;
+}
+.studioTable :is(th, td) {
+  vertical-align: middle;
+  line-height: 1.55;
+}
+.studioTable td small {
+  display: block;
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-size: 12px;
+}
+.studioTable td .studioLink {
+  font-size: 13px;
+  color: var(--foreground);
+  padding: 0;
+  cursor: pointer;
+  min-height: 22px;
+}
+.studioTable td .studioLink:hover {
+  text-decoration: underline;
+}
+.studioTable .studioBadge {
+  margin: 0;
+  font-size: 12px;
+}
+.studioTable .studioBadge[data-done='false'] {
+  background: var(--secondary);
+  color: var(--sidebar-foreground);
+}
+.studioTable .registerTitle {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studioTable .registerDetails,
+.studioTable td.batchText {
+  min-width: 132px;
+  max-width: 240px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studioTable summary {
+  font-size: 12px;
+  color: #965600;
+  cursor: pointer;
+}
+.registryBody .registerHint,
+.studioShelf .registerHint {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  .directoryFilters,
+  .contractFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .studioStats button {
+    flex-direction: column;
+  }
+}
+@media (max-width: 1020px) {
+  .studioInner .studioRoster .rosterLine {
+    gap: 8px;
+    padding-inline: 10px;
+    font-size: 12px;
+    grid-template-columns: 16px minmax(108px, 1.22fr) minmax(62px, 1fr) minmax(58px, 1fr) minmax(
+        35px,
+        0.5fr
+      ) minmax(70px, 0.8fr) minmax(60px, 1fr);
+  }
+  .rosterBar > div {
+    margin-left: 0;
+  }
+  .studioShelf .studioStats[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 750px) {
+  .studioRoster {
+    scrollbar-gutter: auto;
+  }
+  .studioInner .studioRoster .rosterLine {
+    grid-template-columns: 18px 1fr 1fr 1fr;
+    gap: 3px 8px;
+    padding: 10px;
+  }
+  .studioInner .studioRoster .rosterLine input {
+    grid-row: 1/4;
+  }
+  .studioInner .studioRoster .rosterHead input {
+    grid-row: 1;
+  }
+  .studioInner .studioRoster .rosterHead span:not(:first-of-type) {
+    display: none;
+  }
+  .studioInner .studioRoster .rosterLine span:first-of-type {
+    grid-column: 2/-1;
+    font-size: 13px;
+  }
+  .studioInner .studioRoster .rosterLine span:nth-of-type(5) {
+    grid-column: 2/4;
+  }
+  .studioInner .studioRoster .rosterLine span:nth-of-type(n + 5) {
+    color: var(--muted-foreground);
+    font-size: 11px;
+  }
+  .rosterFields,
+  .directoryFilters,
+  .contractFilters,
+  .studioInner .batchFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rosterFields > :last-child,
+  .contractFilters label:first-child {
+    grid-column: 1/-1;
+  }
+  .studioShelf .studioStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .studioShelf .studioStats button {
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+  .studioShelf .studioStats strong {
+    font-size: 18px;
+  }
+  .rosterBar > div {
+    gap: 6px;
+  }
+  .rosterBar [data-slot='button'] {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .rosterBar svg {
+    display: none;
+  }
+  .contractsPage .studioHeading h2 {
+    font-size: 21px;
+  }
+  .studioShelf .studioTable .frozenColumn {
+    position: static !important;
+  }
+  .directoryFilters label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 410px) {
+  .studioInner .batchFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studioInner .rosterFields {
+    grid-template-columns: minmax(0, 1fr) minmax(135px, 1.25fr);
+  }
+
+  .directoryFilters:not(.contractFilters) > label:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  .directoryFilters:not(.contractFilters) > button {
+    grid-column: 1/-1;
+  }
+  .studioInner .rosterFields select[data-slot='native-select'] {
+    font-size: 12px;
+    padding-left: 6px;
   }
 }

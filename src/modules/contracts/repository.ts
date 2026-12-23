@@ -1,8 +1,11 @@
+import type { StoredFile } from '../../domain/attachments'
+import { amendment, eligible, groupLetters, type Change, type Member } from './register'
 import { insuranceKinds, insuranceNames, resolveInsurance } from '../payroll/insuranceQualification'
 import type {
   Address,
   SocialInsuranceProfile,
   Assignment,
+  Organization,
   AttendanceSetting,
   Company,
   CompensationSnapshot,
@@ -22,6 +25,7 @@ import { resolveContract } from '../attendance/workContract'
 import { defaultCompanyInfo, seoulDate } from '../payroll/companyInfo'
 import {
   dateOK,
+  deltas,
   renderText,
   reviewLetter,
   startLetter,
@@ -34,6 +38,44 @@ export const letterKey = 'employment-letters-v1'
 export interface Book {
   id: typeof letterKey
   letters: Letter[]
+  // Keep PDFs out of list reads. Bundle them with letters only for full backup and restore.
+  signedCopies?: { letterId: string; file: StoredFile }[]
+}
+const fileKey = (id: string) => letterKey + '-signed-' + id
+export function validatePdf(file: StoredFile) {
+  const start = 'data:application/pdf;base64,'
+  if (
+    !file ||
+    file.type !== 'application/pdf' ||
+    !file.dataUrl?.startsWith(start) ||
+    !Number.isSafeInteger(file.size) ||
+    file.size <= 0 ||
+    file.size > 10 * 1024 * 1024 ||
+    file.dataUrl.length !== start.length + 4 * Math.ceil(file.size / 3)
+  )
+    throw Error('10MB 이하의 서명 PDF를 선택하세요.')
+  const raw = atob(file.dataUrl.slice(start.length))
+  if (raw.length !== file.size || !raw.startsWith('%PDF-') || !raw.slice(-1024).includes('%%EOF'))
+    throw Error('서명본 PDF 형식을 확인하세요.')
+}
+export function restoreBook(store: IDBObjectStore, book: Book) {
+  store.put({ id: letterKey, letters: book.letters })
+  for (const c of book.signedCopies ?? []) store.add({ id: fileKey(c.letterId), file: c.file })
+}
+type Guard = {
+  personId: string
+  employeeNumber: string
+  name: string
+  organizationId: string
+  job: string
+  grade: string
+  hireDate: string
+  previous?: string
+}
+export type BatchReview = { change?: Change; targets: Map<string, Guard> }
+export function batchGuard(e: Member, prior?: Letter): Guard {
+  const { personId, employeeNumber, name, organizationId, job, grade, hireDate } = e
+  return { personId, employeeNumber, name, organizationId, job, grade, hireDate, previous: prior?.id }
 }
 const scopes = [
   S.company,
@@ -57,7 +99,7 @@ function effective<T extends Assignment | CompensationSnapshot>(rows: T[], at: s
   if (!row) throw Error(at + ' 기준 ' + label + ' 이력이 없습니다.')
   return row
 }
-async function readSource(tx: IDBTransaction, id: string, at: string): Promise<Source> {
+async function readSource(tx: IDBTransaction, id: string, at: string, guard?: Guard): Promise<Source> {
   const get = <T>(k: string, key: string) => req<T | undefined>(tx.objectStore(k).get(key))
   const rows = <T>(k: string) => req<T[]>(tx.objectStore(k).index('byEmploymentId').getAll(id))
   const e = await get<Employment>(S.employments, id)
@@ -78,6 +120,17 @@ async function readSource(tx: IDBTransaction, id: string, at: string): Promise<S
   const a = effective(assignments, at, '직무'),
     salary = effective(salaries, at, '연봉'),
     setting = single(settings, '근무설정')
+  if (
+    guard &&
+    (guard.personId !== p.id ||
+      guard.name !== p.fullName ||
+      guard.employeeNumber !== e.employeeNumber ||
+      guard.hireDate !== e.hireDate ||
+      guard.organizationId !== a.organizationId ||
+      guard.job !== a.job ||
+      guard.grade !== a.grade)
+  )
+    throw Error(e.employeeNumber + ' 직원 또는 발령 정보가 변경되었습니다. 목록을 새로고침하세요.')
   const schedule = setting ? await get<WorkSchedule>(S.workSchedules, setting.workScheduleId) : undefined
   const snapshot = resolveInsurance(profiles, id, at)
   const insurance = insuranceKinds
@@ -119,6 +172,12 @@ async function readSource(tx: IDBTransaction, id: string, at: string): Promise<S
 export function checkBook(book: Book, data: Pick<SeedBundle, 'company' | 'employments' | 'persons'>) {
   if (book?.id !== letterKey || !Array.isArray(book.letters))
     throw Error('근로계약서 백업 형식을 확인하세요.')
+  const missing = new Set(book.letters.filter((d) => d.hasSignedCopy === true).map((d) => d.id))
+  for (const c of book.signedCopies ?? []) {
+    if (!missing.delete(c.letterId)) throw Error('계약서와 서명본 연결을 확인하세요.')
+    validatePdf(c.file)
+  }
+  if (missing.size) throw Error('계약서 서명본이 누락되었습니다.')
   const ids = new Set<string>()
   for (const doc of book.letters) {
     const s = doc.source,
@@ -162,6 +221,9 @@ export function checkBook(book: Book, data: Pick<SeedBundle, 'company' | 'employ
     )
       throw Error('근로계약서 내용과 저장 원본이 일치하지 않습니다.')
     if (
+      (doc.hasSignedCopy !== undefined && (doc.hasSignedCopy !== true || !doc.signedOn)) ||
+      (['초안', '작성 완료'].includes(doc.phase) && (doc.signedOn || doc.issuedOn || doc.via)) ||
+      (doc.phase === '서명 확인' && (doc.issuedOn || doc.via)) ||
       (['서명 확인', '교부 확인'].includes(doc.phase) &&
         (!dateOK(doc.signedOn ?? '') || doc.signedOn! < doc.terms.date)) ||
       (doc.phase === '교부 확인' &&
@@ -178,6 +240,79 @@ export class LetterRepository {
   async list() {
     const found = await getOneFromStore<Book>(this.db, S.meta, letterKey)
     return found?.letters ?? []
+  }
+  async compareSources(docs: Letter[]) {
+    const tx = this.db.transaction(scopes, 'readonly')
+    return new Map<string, readonly string[]>(
+      await Promise.all(
+        docs
+          .filter((d) => d.text)
+          .map(async (d) => {
+            try {
+              const now = await readSource(tx, d.source.employmentId, d.terms.start)
+              if (now.personId !== d.source.personId || now.companyId !== d.source.companyId)
+                throw Error()
+              const diff = deltas({ ...d, source: now })
+              if (now.number !== d.source.number || now.worker !== d.source.worker)
+                diff.unshift('성명·사번')
+              return [d.id, diff] as const
+            } catch {
+              return [d.id, ['기준일 원장 확인']] as const
+            }
+          }),
+      ),
+    )
+  }
+  async rosterData() {
+    const tx = this.db.transaction([S.organizations, S.assignments], 'readonly')
+    const [orgs, assignments] = await Promise.all([
+      req<Organization[]>(tx.objectStore(S.organizations).getAll()),
+      req<Assignment[]>(tx.objectStore(S.assignments).getAll()),
+    ])
+    return { orgs, assignments }
+  }
+  async backup(): Promise<Book | undefined> {
+    const store = this.db.transaction(S.meta, 'readonly').objectStore(S.meta)
+    const book = await req<Book | undefined>(store.get(letterKey))
+    if (!book) return
+    const signed = book.letters.filter((l) => l.hasSignedCopy)
+    if (signed.length)
+      book.signedCopies = await Promise.all(
+        signed.map(async (l) => {
+          const stored = await req<{ file: StoredFile } | undefined>(store.get(fileKey(l.id)))
+          if (!stored) throw Error('서명본이 누락되었습니다. 백업을 확인하세요.')
+          return { letterId: l.id, file: stored.file }
+        }),
+      )
+    return book
+  }
+  async signedCopy(doc: Letter) {
+    const stored = await getOneFromStore<{ id: string; file: StoredFile }>(
+      this.db,
+      S.meta,
+      fileKey(doc.id),
+    )
+    if (!stored || !doc.hasSignedCopy) throw Error('서명본을 찾지 못했습니다.')
+    validatePdf(stored.file)
+    return stored.file
+  }
+  async attachSigned(doc: Letter, file: StoredFile) {
+    validatePdf(file)
+    const [saved] = await this.commit(async (tx, docs) => {
+      const old = docs.find((d) => d.id === doc.id)
+      if (
+        !old ||
+        old.rev !== doc.rev ||
+        old.source.employmentId !== doc.source.employmentId ||
+        !old.signedOn ||
+        !old.text ||
+        old.hasSignedCopy
+      )
+        throw Error('서명 여부와 기존 서명본을 확인하세요.')
+      tx.objectStore(S.meta).add({ id: fileKey(old.id), file })
+      return [{ ...old, rev: old.rev + 1, updated: new Date().toISOString(), hasSignedCopy: true }]
+    }, '서명본 등록')
+    return saved
   }
   async contact(s: Source) {
     const tx = this.db.transaction([S.employments, S.persons, S.addresses], 'readonly')
@@ -201,7 +336,7 @@ export class LetterRepository {
   async source(id: string, date: string) {
     return readSource(this.db.transaction(scopes, 'readonly'), id, date)
   }
-  private async commit(make: (tx: IDBTransaction, docs: Letter[]) => Promise<Letter[]>) {
+  private async commit(make: (tx: IDBTransaction, docs: Letter[]) => Promise<Letter[]>, reason?: string) {
     const tx = this.db.transaction([...scopes, S.meta, S.auditLogs], 'readwrite'),
       done = transactionDone(tx)
     try {
@@ -209,8 +344,7 @@ export class LetterRepository {
         book: Book = (await req(store.get(letterKey))) ?? { id: letterKey, letters: [] }
       const changes = await make(tx, book.letters)
       const ids = new Set(changes.map((d) => d.id))
-      if (!ids.size || ids.size !== changes.length)
-        throw Error('계약서 선택이 중복되거나 비어 있습니다.')
+      if (!ids.size || ids.size !== changes.length) throw Error('계약서 선택이 중복되거나 비어 있습니다.')
       const next = {
         id: letterKey,
         letters: [...changes, ...book.letters.filter((d) => !ids.has(d.id))],
@@ -226,7 +360,7 @@ export class LetterRepository {
           entityId: d.id,
           detail: JSON.stringify({
             employmentId: d.source.employmentId,
-            reason: d.phase,
+            reason: reason ?? d.phase,
             revision: d.rev,
           }),
         } satisfies AuditLog)
@@ -240,15 +374,22 @@ export class LetterRepository {
       throw e
     }
   }
-  async batch(ids: string[], date: string, template?: Extra[]) {
+  async batch(ids: string[], date: string, template?: Extra[], plan?: BatchReview) {
     return this.commit(async (tx, docs) => {
       if (new Set(ids).size !== ids.length) throw Error('선택된 직원이 중복됩니다.')
+      const byId = groupLetters(docs)
       return Promise.all(
         ids.map(async (id) => {
-          const source = await readSource(tx, id, date)
-          if (docs.some((d) => d.source.employmentId === id && d.terms.start === date))
-            throw Error(source.number + ' 동일 시작일 계약서가 있습니다. 기존 문서를 열어 주세요.')
-          return { ...startLetter(source, template), rev: 1, updated: new Date().toISOString() }
+          const guard = plan?.targets.get(id)
+          if (plan && !guard) throw Error('선택 명단을 다시 확인하세요.')
+          const source = await readSource(tx, id, date, guard)
+          const { why, prior } = eligible(byId.get(id) ?? [], date, !!plan?.change)
+          if (why) throw Error(source.number + ' · ' + why)
+          if (guard?.previous !== prior?.id)
+            throw Error(source.number + ' 변경 대상 원본이 달라졌습니다.')
+          const draft =
+            prior && plan?.change ? amendment(prior, source, plan.change) : startLetter(source, template)
+          return { ...draft, rev: 1, updated: new Date().toISOString() }
         }),
       )
     })
@@ -263,11 +404,7 @@ export class LetterRepository {
       if (action.kind === '서명 확인' || action.kind === '교부 확인') {
         if (!old || old.phase !== (action.kind === '서명 확인' ? '작성 완료' : '서명 확인'))
           throw Error('서명과 교부 순서를 확인하세요.')
-        if (
-          !dateOK(action.at) ||
-          action.at < (old.signedOn || old.terms.date) ||
-          action.at > seoulDate()
-        )
+        if (!dateOK(action.at) || action.at < (old.signedOn || old.terms.date) || action.at > seoulDate())
           throw Error('실제 처리일과 처리 순서를 확인하세요.')
         if (action.kind === '교부 확인' && !action.via?.trim()) throw Error('교부 방법을 선택하세요.')
         return [
@@ -281,7 +418,15 @@ export class LetterRepository {
           },
         ]
       }
-      if ((old && old.phase !== '초안') || copy.phase !== '초안' || copy.text !== undefined)
+      if (
+        (old && old.phase !== '초안') ||
+        copy.phase !== '초안' ||
+        copy.text !== undefined ||
+        copy.hasSignedCopy !== undefined ||
+        copy.signedOn ||
+        copy.issuedOn ||
+        copy.via
+      )
         throw Error('작성 완료된 문서는 새 계약으로 변경하세요.')
       if (!copy.terms.title.trim()) throw Error('계약서 제목을 입력하세요.')
       const actual = await readSource(tx, copy.source.employmentId, copy.terms.start)
@@ -291,9 +436,7 @@ export class LetterRepository {
         copy.previous &&
         !docs.some(
           (d) =>
-            d.id === copy.previous &&
-            d.source.employmentId === actual.employmentId &&
-            d.phase !== '초안',
+            d.id === copy.previous && d.source.employmentId === actual.employmentId && d.phase !== '초안',
         )
       )
         throw Error('이전 계약서와 직원이 일치하지 않습니다.')

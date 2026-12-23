@@ -1,4 +1,4 @@
-import { LetterRepository, checkBook, letterKey, type Book } from '../../modules/contracts/repository'
+import { LetterRepository, checkBook, restoreBook } from '../../modules/contracts/repository'
 import {ReviewRepository,applyDelivered,verifyRecord,key as reviewKeyId,type RecordRow} from '../../modules/performance/repository'
 import {terminationReview} from '../../modules/entitlements/model'
 import {saveOffice,type Command} from './timeOffice'
@@ -337,7 +337,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     if(bundle.employmentLetters!==undefined)checkBook(bundle.employmentLetters,bundle)
     if(bundle.performance?.length)verifyRecord(bundle.performance,bundle.company.id)
     names.forEach((name) => tx.objectStore(name).clear())
-    if(bundle.employmentLetters)tx.objectStore(STORES.meta).put(bundle.employmentLetters)
+    if(bundle.employmentLetters)restoreBook(tx.objectStore(STORES.meta),bundle.employmentLetters)
     if(bundle.performance?.length)tx.objectStore(STORES.meta).put(bundle.performance[0])
 
     tx.objectStore(STORES.company).put(bundle.company)
@@ -1584,7 +1584,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       this.getAll<YearEndTaxCase>(STORES.yearEndTaxCases),this.getAll<PayrollItemMaster>(STORES.payrollItemMasters),
     ])
     const reviews=await this.getOne<RecordRow>(STORES.meta,reviewKeyId)
-    const letters=await this.getOne<Book>(STORES.meta,letterKey)
+    const letters=await this.letters().backup()
     return {...(letters?{employmentLetters:letters}:{}),...(reviews?{performance:[reviews]}:{}),...await this.operations(),attendanceDailyRecords:await this.listAttendanceDailyRecords(),leaveCases:await this.listLeaveCases(),payrollSettingsHistory:await this.getAll(STORES.payrollSettingsHistory),company,organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters}
   }
 

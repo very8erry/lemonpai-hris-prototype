@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, ExternalLink, FilePlus2, Files, Save, Search, UserRound } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Download, FilePlus2, Files, Save, Upload, UserRound } from 'lucide-react'
 import type { EmployeeView } from '../../domain/types'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { NativeSelect } from '../../components/ui/native-select'
 import { seoulDate } from '../payroll/companyInfo'
-import { employmentTypeLabel } from '../core-hr/labels'
+import { storeFile } from '../../domain/attachments'
+import { Registry, progress } from './Registry'
+import { BatchEditor, Roster, type Candidate } from './Roster'
+import { blankChange, changeError, eligible, groupLetters, linked, rosterAt, retention } from './register'
 import { reviewLetter, deltas, renderText, startLetter, type Letter, type Terms } from './model'
-import { LetterRepository } from './repository'
+import { LetterRepository, batchGuard } from './repository'
 import { Difference, LocalInput, Studio } from './Shared'
 import { TermsEditor } from './TermsEditor'
 import { Paper } from './Paper'
@@ -35,11 +38,15 @@ function comparison(text: string) {
 }
 export function ContractsPage({
   employees,
+  companyId,
+  initialDocument,
   repo,
   initial,
   openEmployee,
 }: {
   employees: EmployeeView[]
+  companyId: string
+  initialDocument: string
   repo: LetterRepository
   initial: string
   openEmployee: (id: string) => void
@@ -49,14 +56,17 @@ export function ContractsPage({
     [error, fail] = useState(''),
     [message, say] = useState('')
   const [scope, filter] = useState(initial),
-    [q, search] = useState(''),
-    [status, phase] = useState('')
+    [delivery, ledger] = useState(false)
+  const [directory, roster] = useState<Awaited<ReturnType<LetterRepository['rosterData']>>>()
+  const [amend, mode] = useState(false),
+    [change, editChange] = useState(blankChange)
+  const initialId = useRef(initialDocument)
+  const signedInput = useRef<HTMLInputElement>(null)
   const [step, go] = useState(-1),
     [letter, show] = useState<Letter>(),
     [date, asOf] = useState(seoulDate()),
     [targets, pick] = useState<string[]>([])
-  const [term, find] = useState(''),
-    [template, choose] = useState(''),
+  const [template, choose] = useState(''),
     [reference, read] = useState(''),
     [filename, file] = useState('')
   const [photos, images] = useState<File[]>([])
@@ -69,29 +79,38 @@ export function ContractsPage({
     changed = letter ? deltas(letter) : []
   const previous = docs.find((d) => d.id === letter?.previous)
   const extra = docs.find((d) => d.id === template)?.terms.additional
-  const results = employees.filter(
-    (e) =>
-      e.employmentType !== 'DISPATCH' &&
-      [e.name, e.employeeNumber, e.organizationName]
-        .join(' ')
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
-  )
-  const visible = docs.filter(
-    (d) =>
-      (!scope || scope === d.source.employmentId) &&
-      (!status || d.phase === status) &&
-      [d.source.worker, d.source.number, d.terms.title]
-        .join(' ')
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
-  )
-  const counts = docs.filter((d) => !scope || d.source.employmentId === scope)
+  const candidates: Candidate[] = useMemo(() => {
+    if (!directory || step < 0) return []
+    const groups = groupLetters(docs)
+    return rosterAt(employees, directory.assignments, directory.orgs, date).map((e) => {
+      const { prior, why } = eligible(groups.get(e.employmentId) ?? [], date, amend)
+      return { ...e, prior, why: e.invalid ? '발령 확인' : why }
+    })
+  }, [employees, directory, date, docs, amend, step])
+  const chosen = candidates.filter((e) => targets.includes(e.employmentId))
+  const ready = !!targets.length && chosen.length === targets.length && chosen.every((e) => !e.why)
+  const batch = amend || targets.length > 1
+  const owner = letter && employees.find((e) => linked(letter, e, companyId))
   useEffect(() => {
-    void repo
-      .list()
-      .then(list)
-      .catch((e) => fail(e.message))
+    let live = true
+    void Promise.all([repo.list(), repo.rosterData()])
+      .then(([all, r]) => {
+        if (!live) return
+        list(all)
+        roster(r)
+        if (initialId.current) {
+          const row = all.find((d) => d.id === initialId.current && linked(d, pinned, companyId))
+          if (row) open(row)
+          else fail('직원과 계약서 연결을 확인하세요.')
+          initialId.current = ''
+        }
+      })
+      .catch((e) => {
+        if (live) fail(e.message)
+      })
+    return () => {
+      live = false
+    }
   }, [repo])
   async function run(task: () => Promise<void>) {
     if (pending) return
@@ -112,7 +131,8 @@ export function ContractsPage({
     images([])
     show(undefined)
     pick([])
-    find('')
+    mode(false)
+    editChange(blankChange)
     choose('')
     read('')
     file('')
@@ -125,20 +145,56 @@ export function ContractsPage({
     show(d)
     go(d.phase === '초안' ? 1 : 3)
   }
-  function begin() {
+  function begin(person = pinned) {
     reset()
-    if (pinned) {
-      pick([pinned.employmentId])
-      find(pinned.employeeNumber)
-      asOf(
-        pinned.hireDate > seoulDate()
-          ? pinned.hireDate
-          : pinned.terminationDate && pinned.terminationDate < seoulDate()
-            ? pinned.terminationDate
-            : seoulDate(),
-      )
+    if (person) {
+      filter(person.employmentId)
+      const start =
+        person.hireDate > seoulDate()
+          ? person.hireDate
+          : person.terminationDate && person.terminationDate < seoulDate()
+            ? person.terminationDate
+            : seoulDate()
+      if (!docs.some((d) => d.source.employmentId === person.employmentId && d.terms.start === start))
+        pick([person.employmentId])
+      asOf(start)
     }
     go(0)
+  }
+  function changeView(next: boolean) {
+    if (pending || (!locked && letter && !confirm('저장하지 않은 편집을 닫고 목록으로 갈까요?'))) return
+    reset()
+    go(-1)
+    ledger(next)
+    filter('')
+  }
+  async function uploadSigned(file: File) {
+    if (
+      !letter ||
+      !confirm(
+        letter.source.worker +
+          ' · ' +
+          letter.terms.start +
+          ' 계약서의 서명본을 등록할까요? 보관한 원본은 덮어쓸 수 없습니다.',
+      )
+    )
+      return
+    await run(async () => {
+      const saved = await repo.attachSigned(letter, await storeFile(file))
+      show(saved)
+      list(await repo.list())
+      say('서명본을 보관했습니다.')
+    })
+  }
+  async function downloadSigned() {
+    if (!letter) return
+    await run(async () => {
+      const file = await repo.signedCopy(letter)
+      const a = document.createElement('a')
+      a.download = '서명본_' + letter.source.number + '_' + letter.terms.start + '.pdf'
+      a.href = file.dataUrl
+      a.click()
+    })
   }
   function update(patch: Partial<Terms>) {
     if (letter && !locked) {
@@ -156,18 +212,29 @@ export function ContractsPage({
       return
     }
     if (next === 0 && letter && !confirm('작성 중인 편집을 닫고 대상을 다시 선택할까요?')) return
-    if (step === 0 && next === 1) {
+    if (step === 1 && next === 2 && batch && !letter) {
+      if (!ready || (amend && changeError(change))) return
       await run(async () => {
-        if (targets.length > 1) {
-          await repo.batch(targets, date, extra)
-          list(await repo.list())
-          go(-1)
-          filter('')
-          phase('')
-          search('')
-          say(targets.length + '명의 개별 초안을 저장했습니다.')
-          return
-        }
+        await repo.batch(targets, date, extra, {
+          targets: new Map(chosen.map((e) => [e.employmentId, batchGuard(e, e.prior)])),
+          change: amend ? change : undefined,
+        })
+        list(await repo.list())
+        reset()
+        go(-1)
+        filter('')
+        ledger(false)
+        say(targets.length + '명의 ' + (amend ? '변경' : '신규') + ' 계약서 초안을 저장했습니다.')
+      })
+      return
+    }
+    if (step === 0 && next === 1) {
+      if (!ready) return
+      if (batch) {
+        go(1)
+        return
+      }
+      await run(async () => {
         const source = await repo.source(targets[0], date)
         show(startLetter(source, extra))
         go(1)
@@ -183,7 +250,15 @@ export function ContractsPage({
       const saved = await repo.save(letter, { kind, at: when, via })
       show(saved)
       list(await repo.list())
-      say(kind === '초안' ? '개인별 초안을 저장했습니다.' : kind + ' 기록을 저장했습니다.')
+      say(
+        kind === '초안'
+          ? '개인별 초안을 저장했습니다.'
+          : kind === '교부 확인'
+            ? '교부일과 방법을 등록했습니다.'
+            : kind === '서명 확인'
+              ? '서명일을 등록했습니다.'
+              : '작성 완료본을 직원관리 첨부문서에 반영했습니다.',
+      )
     })
   }
   async function reload() {
@@ -263,7 +338,7 @@ export function ContractsPage({
       <div className="studioHeading">
         <h2>계약서 작성</h2>
         {step === -1 ? (
-          <Button className="studioPrimary" onClick={begin}>
+          <Button className="studioPrimary" onClick={() => begin()}>
             <FilePlus2 />새 근로계약서
           </Button>
         ) : (
@@ -282,117 +357,45 @@ export function ContractsPage({
       </div>
       <div className="moduleTabs">
         <Button
-          className="active"
-          aria-pressed="true"
-          onClick={() => {
-            if (step === -1) {
-              filter('')
-              phase('')
-              search('')
-            } else if (
-              !pending &&
-              (locked || !letter || confirm('저장하지 않은 편집을 닫고 목록으로 갈까요?'))
-            )
-              void advance(-1)
-          }}
+          className={!delivery || step >= 0 ? 'active' : ''}
+          aria-pressed={!delivery || step >= 0}
+          onClick={() => changeView(false)}
         >
           근로계약서
         </Button>
+        <Button
+          className={delivery && step < 0 ? 'active' : ''}
+          aria-pressed={delivery && step < 0}
+          onClick={() => changeView(true)}
+        >
+          교부 현황
+        </Button>
       </div>
       {step === -1 && (
-        <div className="studioShelf">
-          <div className="studioHeading">
-            <h3>근로계약서 관리</h3>
-            {pinned && (
-              <Button variant="outline" onClick={() => filter('')}>
-                {pinned.name} · {pinned.employeeNumber} ×
-              </Button>
-            )}
-          </div>
-          <div className="studioStats">
-            {['', '초안', '작성 완료', '서명 확인', '교부 확인'].map((label) => (
-              <button key={label} aria-pressed={status === label} onClick={() => phase(label)}>
-                {label || '전체 문서'}
-                <strong>{counts.filter((d) => !label || d.phase === label).length}</strong>
-              </button>
-            ))}
-          </div>
-          <div className="studioFind">
-            <Search size={16} />
-            <Input
-              aria-label="계약서 검색"
-              value={q}
-              onChange={(e) => search(e.target.value)}
-              placeholder="이름, 사번 또는 문서명"
-            />
-          </div>
+        <Registry
+          key={String(delivery) + scope}
+          employees={employees}
+          companyId={companyId}
+          repo={repo}
+          docs={docs}
+          scope={scope}
+          pin={filter}
+          delivery={delivery}
+          history={(id) => {
+            filter(id)
+            ledger(false)
+          }}
+          begin={begin}
+          open={open}
+          openEmployee={openEmployee}
+        >
           {messages}
-          {visible.length ? (
-            <div className="studioTable">
-              <table>
-                <thead>
-                  <tr>
-                    {['근로자', '제목', '근로 시작일', '상태', '최종 기록일', ''].map((v) => (
-                      <th key={v}>{v}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((d) => (
-                    <tr key={d.id}>
-                      <td>
-                        <button
-                          className="studioLink"
-                          onClick={() => openEmployee(d.source.employmentId)}
-                        >
-                          {d.source.worker} · {d.source.number} <ExternalLink size={12} />
-                        </button>
-                      </td>
-                      <td>
-                        {d.terms.title}
-                        {d.previous ? ' · 변경' : ''}
-                      </td>
-                      <td>{d.terms.start}</td>
-                      <td>
-                        <span className="studioBadge">{d.phase}</span>
-                      </td>
-                      <td>{new Date(d.updated).toLocaleDateString('ko-KR')}</td>
-                      <td>
-                        <Button variant="outline" size="sm" onClick={() => open(d)}>
-                          열기
-                          <ArrowRight />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="studioEmpty">
-              <Files size={36} />
-              <h3>
-                {counts.length
-                  ? '검색 조건에 맞는 계약서가 없습니다.'
-                  : '직원 정보로 근로계약서를 작성하세요'}
-              </h3>
-              {!counts.length && (
-                <>
-                  <p>회사·직무·근무시간·연봉을 불러와 개인별 초안을 만듭니다.</p>
-                  <Button variant="outline" onClick={begin}>
-                    <UserRound />
-                    직원 선택
-                  </Button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+        </Registry>
       )}
       {step >= 0 && (
         <Studio
           title={locked ? letter.terms.title : '근로계약서 작성'}
-          steps={steps}
+          steps={batch && !letter ? [steps[0], '대상·내용 검토', '초안 저장'] : steps}
           step={step}
           go={(s) => {
             if (!locked) void advance(s)
@@ -401,9 +404,13 @@ export function ContractsPage({
             if (locked || !letter || confirm('저장하지 않은 편집을 닫을까요?')) void advance(-1)
           }}
           busy={pending}
-          blocked={(step === 0 && !targets.length) || (step === 2 && !!issues.length)}
+          blocked={
+            (step === 0 && !ready) ||
+            (step === 1 && batch && !letter && (!ready || (amend && !!changeError(change)))) ||
+            (step === 2 && !!issues.length)
+          }
           readOnly={!!locked}
-          nextText={step === 0 && targets.length > 1 ? targets.length + '명 초안 저장' : undefined}
+          nextText={step === 1 && batch && !letter ? targets.length + '명 초안 저장' : undefined}
           actions={
             letter && !locked ? (
               <>
@@ -426,22 +433,42 @@ export function ContractsPage({
         >
           {step === 0 && (
             <>
-              <div className="studioIntro">
-                <h3>
-                  계약할 <em>직원과 양식</em>을 선택하세요
-                </h3>
-                <p>한 명을 선택하면 바로 작성하고, 여러 명을 선택하면 직원별 초안을 저장합니다.</p>
-              </div>
-              <div className="studioSplit">
-                <div className="studioStack">
-                  <div className="studioPair">
-                    <label>
-                      근로 시작일
-                      <Input type="date" value={date} onChange={(e) => asOf(e.target.value)} />
-                    </label>
+              <div className="studioStack rosterSetup">
+                <div className="rosterFields">
+                  <label>
+                    작성 구분
+                    <NativeSelect
+                      aria-label="작성 구분"
+                      value={amend ? 'change' : 'new'}
+                      onChange={(e) => {
+                        mode(e.target.value === 'change')
+                        pick([])
+                        choose('')
+                      }}
+                    >
+                      <option value="new">신규 계약</option>
+                      <option value="change">변경 계약</option>
+                    </NativeSelect>
+                  </label>
+                  <label>
+                    {amend ? '변경 적용일' : '근로 시작일'}
+                    <Input
+                      type="date"
+                      value={date}
+                      onChange={(e) => {
+                        asOf(e.target.value)
+                        pick([])
+                      }}
+                    />
+                  </label>
+                  {!amend ? (
                     <label>
                       작성 양식
-                      <NativeSelect value={template} onChange={(e) => choose(e.target.value)}>
+                      <NativeSelect
+                        aria-label="작성 양식"
+                        value={template}
+                        onChange={(e) => choose(e.target.value)}
+                      >
                         <option value="">표준 근로계약서</option>
                         {docs
                           .filter((d) => d.terms.additional.some((a) => a.on))
@@ -452,133 +479,92 @@ export function ContractsPage({
                           ))}
                       </NativeSelect>
                     </label>
-                  </div>
-                  {template && (
-                    <p className="studioWarn">
-                      기존 특약을 가져옵니다. 다른 사람의 이름·금액 등 고정 문구를 확인하세요.
-                    </p>
+                  ) : (
+                    <p>기존 완료본을 유지하고 선택한 내용만 바꾼 새 초안을 만듭니다.</p>
                   )}
-                  <details>
-                    <summary>참고 계약서 불러오기</summary>
-                    <div className="studioStack">
-                      <p>개인정보를 지운 원문을 현재 화면에서만 대조합니다.</p>
-                      <LocalInput
-                        busy={busy}
-                        onRead={(s, n) => {
-                          read(s)
-                          file(n)
+                </div>
+                {template && (
+                  <p className="studioWarn">특약에 다른 사람의 이름이나 고정 금액이 있는지 확인하세요.</p>
+                )}
+                <details>
+                  <summary>참고 계약서 불러오기</summary>
+                  <div className="studioStack">
+                    <p>개인정보를 지운 원문을 현재 화면에서만 대조합니다.</p>
+                    <LocalInput
+                      busy={busy}
+                      onRead={(s, n) => {
+                        read(s)
+                        file(n)
+                      }}
+                    />
+                    {reference && (
+                      <p>
+                        {filename} · 본문 {reference.length.toLocaleString()}자
+                      </p>
+                    )}
+                    <label>
+                      사진과 직접 대조 · 최대 5장
+                      <Input
+                        type="file"
+                        multiple
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => {
+                          const selected = Array.from(e.target.files ?? [])
+                          e.target.value = ''
+                          if (
+                            selected.length > 5 ||
+                            selected.some(
+                              (f) =>
+                                f.size > 10 * 1024 * 1024 ||
+                                !['image/png', 'image/jpeg', 'image/webp'].includes(f.type),
+                            )
+                          ) {
+                            fail('사진은 장당 10MB 이내의 PNG, JPG, WebP로 5장까지 선택하세요.')
+                            return
+                          }
+                          fail('')
+                          images(selected)
                         }}
                       />
-                      {reference && (
-                        <p>
-                          {filename} · 본문 {reference.length.toLocaleString()}자
-                        </p>
-                      )}
-                      <label>
-                        사진과 직접 대조 · 최대 5장
-                        <Input
-                          type="file"
-                          multiple
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={(e) => {
-                            const selected = Array.from(e.target.files ?? [])
-                            e.target.value = ''
-                            if (
-                              selected.length > 5 ||
-                              selected.some(
-                                (f) =>
-                                  f.size > 10 * 1024 * 1024 ||
-                                  !['image/png', 'image/jpeg', 'image/webp'].includes(f.type),
-                              )
-                            ) {
-                              fail('사진은 장당 10MB 이내의 PNG, JPG, WebP로 5장까지 선택하세요.')
-                              return
-                            }
-                            fail('')
-                            images(selected)
-                          }}
-                        />
-                      </label>
-                      {photos.length > 0 && (
-                        <Button variant="outline" onClick={() => images([])}>
-                          선택한 사진 {photos.length}장 해제
-                        </Button>
-                      )}
-                      {(photos.length > 0 || reference) && (
-                        <p>
-                          참고 자료는 한 명씩 작성할 때 대조할 수 있습니다. 사진은 직접 읽고 확인합니다.
-                        </p>
-                      )}
-                    </div>
-                  </details>
-                  <div className="studioSample">
-                    <strong>근로계약서</strong>
-                    <p>
-                      <mark>회사명</mark>과 <mark>성명</mark>은 다음과 같이 근로계약을 체결한다.
-                    </p>
-                    <b>제1조 계약기간</b>
-                    <p>근로 시작일 · 기간제 종료일</p>
-                    <b>제2조 근무장소와 업무</b>
-                    <p>
-                      <mark>근무장소</mark> · <mark>담당 업무</mark>
-                    </p>
+                    </label>
+                    {photos.length > 0 && (
+                      <Button variant="outline" onClick={() => images([])}>
+                        선택한 사진 {photos.length}장 해제
+                      </Button>
+                    )}
+                    {(photos.length > 0 || reference) && (
+                      <p>
+                        참고 자료는 한 명씩 작성할 때 대조할 수 있습니다. 사진은 직접 읽고 확인합니다.
+                      </p>
+                    )}
                   </div>
-                </div>
-                <div className="studioStack">
-                  <label>
-                    직원 검색 · {targets.length}명 선택
-                    <Input
-                      type="search"
-                      placeholder="성명, 사번, 조직"
-                      value={term}
-                      onChange={(e) => find(e.target.value)}
-                    />
-                  </label>
-                  {!!targets.length && (
-                    <div className="studioVariables">
-                      {targets.map((id) => (
-                        <button key={id} onClick={() => pick(targets.filter((v) => v !== id))}>
-                          {employees.find((e) => e.employmentId === id)?.employeeNumber} ×
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="studioRoster">
-                    {results.map((e) => (
-                      <label key={e.employmentId}>
-                        <input
-                          type="checkbox"
-                          checked={targets.includes(e.employmentId)}
-                          onChange={() =>
-                            pick(
-                              targets.includes(e.employmentId)
-                                ? targets.filter((v) => v !== e.employmentId)
-                                : [...targets, e.employmentId],
-                            )
-                          }
-                        />
-                        <span>
-                          <strong>{e.name}</strong> · {e.employeeNumber}
-                          <small>
-                            {e.organizationName} · {e.job}
-                          </small>
-                        </span>
-                        <small>{employmentTypeLabel[e.employmentType]}</small>
-                      </label>
-                    ))}
-                    {!results.length && <p>조건에 맞는 직원이 없습니다.</p>}
-                  </div>
-                </div>
+                </details>
               </div>
+              <Roster
+                rows={candidates}
+                targets={targets}
+                pick={pick}
+                busy={pending}
+                amend={amend}
+                initial={pinned?.employeeNumber}
+              />
             </>
           )}
-          {step === 1 && reference && (
+          {step === 1 && !letter && batch && (
+            <BatchEditor
+              people={chosen}
+              date={date}
+              change={amend ? change : undefined}
+              set={editChange}
+            />
+          )}
+          {step === 1 && letter && reference && (
             <details>
               <summary>참고 계약서 · {filename}</summary>
               <pre>{reference}</pre>
             </details>
           )}
-          {step === 1 && photos.length > 0 && (
+          {step === 1 && letter && photos.length > 0 && (
             <details>
               <summary>원문 사진 보기 · {photos.length}장</summary>
               <ReferencePhotos files={photos} />
@@ -670,19 +656,62 @@ export function ContractsPage({
                 </h3>
                 <p className="studioNote">
                   {locked
-                    ? letter.phase
+                    ? progress(letter)
                     : '작성 완료 후 원문은 보존되며 변경 계약을 새로 작성할 수 있습니다.'}
                 </p>
                 {locked && (
                   <>
-                    <Button variant="outline" onClick={() => openEmployee(letter.source.employmentId)}>
+                    <Button
+                      variant="outline"
+                      disabled={!owner}
+                      onClick={() => openEmployee(letter.source.employmentId)}
+                    >
                       <UserRound />
                       직원 정보 보기
                     </Button>
                     <div className="studioStack">
                       <h4>서명·교부 기록</h4>
+                      <p>
+                        교부 대상 · {letter.source.worker} ({letter.source.number})
+                      </p>
+                      <p>보존 기한 · {retention(owner?.terminationDate)}</p>
                       <p>외부에서 처리한 결과를 기록합니다. 자동 발송과 전자서명은 수행하지 않습니다.</p>
                       {letter.signedOn && <strong>양측 서명 확인 · {letter.signedOn}</strong>}
+                      {letter.signedOn &&
+                        (letter.hasSignedCopy ? (
+                          <Button
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() => void downloadSigned()}
+                          >
+                            <Download />
+                            서명본 다운로드
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              variant="outline"
+                              disabled={pending}
+                              onClick={() => signedInput.current?.click()}
+                            >
+                              <Upload />
+                              서명본 등록 (PDF)
+                            </Button>
+                            <input
+                              ref={signedInput}
+                              hidden
+                              disabled={pending}
+                              type="file"
+                              aria-label="서명본 PDF"
+                              accept="application/pdf,.pdf"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0]
+                                e.target.value = ''
+                                if (f) void uploadSigned(f)
+                              }}
+                            />
+                          </>
+                        ))}
                       {letter.issuedOn ? (
                         <strong>
                           {letter.via} 교부 · {letter.issuedOn}
@@ -710,7 +739,7 @@ export function ContractsPage({
                             disabled={pending}
                             onClick={() => void save(letter.signedOn ? '교부 확인' : '서명 확인')}
                           >
-                            {letter.signedOn ? '교부 확인 기록' : '서명 확인 기록'}
+                            {letter.signedOn ? '교부 등록' : '서명 등록'}
                           </Button>
                         </>
                       )}
