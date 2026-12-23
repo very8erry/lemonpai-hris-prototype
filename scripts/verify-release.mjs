@@ -97,7 +97,7 @@ for(const script of ['test-policy-alignment.ts','test-policy-registration.ts','t
 
 for(const script of ['test-payslip-delivery.tsx','test-payroll-a-ghij.ts','test-payroll-premium-controls.ts','test-payroll-qualification-flow.ts','test-payroll-control-edges.ts','test-payroll-demo-review.ts','test-policy-payroll-workflow.ts','test-contract-policy-registry.ts','test-policy-storage.ts','test-work-time-links.ts','test-work-time-integration.ts','test-wage-time-breakdown.ts']){const check=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts',script)],{cwd:root,stdio:'inherit'});if(check.status!==0)process.exit(1)}
 
-for (const script of ['test-office.ts','test-sme-schedule.ts','test-policy-library.ts','test-performance.ts']) {
+for (const script of ['test-office.ts','test-sme-schedule.ts','test-policy-library.ts','test-contract-studio.ts','test-performance.ts']) {
   const check = spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts',script)],{cwd:root,stdio:'inherit'})
   if(check.status!==0)process.exit(1)
 }

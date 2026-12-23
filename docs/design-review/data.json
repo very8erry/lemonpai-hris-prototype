@@ -106,6 +106,96 @@
       ]
     },
     {
+      "id": "CON",
+      "name": "근로계약서",
+      "goal": "직원의 적용일 기준 조건을 대조하고 계약서와 변경 전 원문을 고용관계별로 보관한다.",
+      "screen": "계약서 작성 → 근로계약서",
+      "stores": [
+        "company",
+        "employments",
+        "persons",
+        "assignments",
+        "compensations",
+        "attendanceSettings",
+        "workSchedules",
+        "socialInsuranceProfiles",
+        "meta",
+        "auditLogs"
+      ],
+      "source": "src/modules/contracts/ContractsPage.tsx",
+      "fields": [
+        "사번·성명",
+        "근로 시작일",
+        "계약기간",
+        "업무·장소",
+        "근무요일·휴게",
+        "임금·수당",
+        "휴일·휴가",
+        "서명일·교부일"
+      ],
+      "steps": [
+        "직원과 적용일 선택",
+        "계약 조건 및 특약 편집",
+        "필수 입력·원천 차이 대조",
+        "미리보기 및 작성 완료",
+        "직원별 서명·교부 결과 기록"
+      ],
+      "exception": "근무조건과 기준일이 달라지면 원천을 다시 확인한다. 확정본은 새 계약으로 변경한다. 실제 서명과 교부는 외부에서 처리한다.",
+      "features": [
+        {
+          "id": "F-CON-01",
+          "name": "직원별 근로계약서 작성",
+          "input": "고용관계 ID·근로 시작일·특약",
+          "rule": "유효한 근무일정·직무·연봉과 사회보험 기준을 조회한다.",
+          "output": "직원별 계약서 초안",
+          "status": "근거 확인",
+          "test": "scripts/test-contract-studio.ts · 기준일과 직원 식별값 및 일괄 저장 실패 시 원복",
+          "source": "src/modules/contracts/repository.ts",
+          "evidence": {
+            "path": "scripts/test-contract-studio.ts",
+            "scope": "기준일과 직원 식별값 및 일괄 저장 실패 시 원복",
+            "function": "readSource / batch"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 문구 및 입력 점검이며 공공기관 판정·제출이나 본인인증을 수행하지 않는다."
+        },
+        {
+          "id": "F-CON-02",
+          "name": "조건 대조·작성 완료",
+          "input": "계약 내용·원천 차이 사유·대조 확인",
+          "rule": "누락·근로시간 오류·원천 변경 시 작성 완료를 막는다.",
+          "output": "작성 시점의 계약서 원문과 인쇄 화면",
+          "status": "근거 확인",
+          "test": "scripts/test-contract-studio.ts · 기간·근무요일·휴게·급여 항목과 대조 확인",
+          "source": "src/modules/contracts/model.ts",
+          "evidence": {
+            "path": "scripts/test-contract-studio.ts",
+            "scope": "기간·근무요일·휴게·급여 항목과 대조 확인",
+            "function": "reviewLetter / renderText"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 문구 및 입력 점검이며 공공기관 판정·제출이나 본인인증을 수행하지 않는다."
+        },
+        {
+          "id": "F-CON-03",
+          "name": "서명·교부 기록과 변경 이력",
+          "input": "양측 서명일·교부일·교부 방법",
+          "rule": "서명 후 교부만 기록하고 변경은 이전 계약 ID를 연결한다.",
+          "output": "직원별 이력 및 백업",
+          "status": "근거 확인",
+          "test": "scripts/test-contract-studio.ts · 동시 저장 충돌과 원본 보존·변조 백업 거부",
+          "source": "src/modules/contracts/repository.ts",
+          "evidence": {
+            "path": "scripts/test-contract-studio.ts",
+            "scope": "동시 저장 충돌과 원본 보존·변조 백업 거부",
+            "function": "save / checkBook"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 문구 및 입력 점검이며 공공기관 판정·제출이나 본인인증을 수행하지 않는다."
+        }
+      ]
+    },
+    {
       "id": "ATT",
       "name": "근태·휴직",
       "goal": "실제 일별 근태와 승인된 휴직을 대조하고 급여가 참조할 월 집계를 관리한다.",
@@ -1083,7 +1173,10 @@
         "사업주 부담 요율",
         "문서명",
         "상태",
-        "효력일"
+        "효력일",
+        "검토 원문",
+        "선택 제도",
+        "신구대조표"
       ],
       "steps": [
         "회사정보 메뉴 선택",
@@ -1183,6 +1276,23 @@
           "previousStatus": "두 입력 영역 사이 여백 누락",
           "review": "코드·시험 일치",
           "remaining": "다른 화면 수정에도 같은 기준을 사용한다. 간격 측정 범위는 회사정보 폼이다."
+        },
+        {
+          "id": "F-CO-06",
+          "name": "취업규칙 검토와 생성",
+          "input": "기존 문안·업로드·근무형태·운영 제도",
+          "rule": "선택한 제도와 관련 조문을 대조하고 회사 선택 조항을 편집한다.",
+          "output": "신구대조표 및 독립 초안",
+          "status": "근거 확인",
+          "test": "scripts/test-contract-studio.ts · 기존 95개 조문 보존과 새 검토 건 생성",
+          "source": "src/modules/contracts/rules.ts",
+          "evidence": {
+            "path": "scripts/test-contract-studio.ts",
+            "scope": "기존 95개 조문 보존과 새 검토 건 생성",
+            "function": "reviewRules / ruleDraft"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "로컬 문구 및 입력 점검이며 공공기관 판정·제출이나 본인인증을 수행하지 않는다."
         }
       ]
     },
@@ -4577,6 +4687,70 @@
       "spec": "F-PERF-07",
       "flow": "UF-PERF",
       "wire": "WF-PERF"
+    },
+    {
+      "id": "REQ-CO-12",
+      "group": "CO",
+      "title": "취업규칙 검토와 생성",
+      "detail": "선택한 제도와 관련 조문을 대조하고 회사 선택 조항을 편집한다.",
+      "accept": "기존 95개 조문 보존과 새 검토 건 생성",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-22 취업규칙·근로계약서 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-CO-06",
+      "flow": "UF-CO",
+      "wire": "WF-CO"
+    },
+    {
+      "id": "REQ-CON-01",
+      "group": "CON",
+      "title": "직원별 근로계약서 작성",
+      "detail": "유효한 근무일정·직무·연봉과 사회보험 기준을 조회한다.",
+      "accept": "기준일과 직원 식별값 및 일괄 저장 실패 시 원복",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-22 취업규칙·근로계약서 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-CON-01",
+      "flow": "UF-CON",
+      "wire": "WF-CON"
+    },
+    {
+      "id": "REQ-CON-02",
+      "group": "CON",
+      "title": "조건 대조·작성 완료",
+      "detail": "누락·근로시간 오류·원천 변경 시 작성 완료를 막는다.",
+      "accept": "기간·근무요일·휴게·급여 항목과 대조 확인",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-22 취업규칙·근로계약서 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-CON-02",
+      "flow": "UF-CON",
+      "wire": "WF-CON"
+    },
+    {
+      "id": "REQ-CON-03",
+      "group": "CON",
+      "title": "서명·교부 기록과 변경 이력",
+      "detail": "서명 후 교부만 기록하고 변경은 이전 계약 ID를 연결한다.",
+      "accept": "동시 저장 충돌과 원본 보존·변조 백업 거부",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-22 취업규칙·근로계약서 요청",
+      "owner": "인사담당자",
+      "version": "3.1",
+      "spec": "F-CON-03",
+      "flow": "UF-CON",
+      "wire": "WF-CON"
     }
   ],
   "pairs": {
@@ -4906,9 +5080,9 @@
     ]
   ],
   "sha": "ba1d38e3b46e226da776b0ea26018332d8476d6d",
-  "date": "2026-12-21",
+  "date": "2026-12-22",
   "site": "https://very8erry.github.io/lemonpai-hris-prototype/",
-  "reviewSha": "424068d5403d3143ac663f98e9c87504153b414c",
+  "reviewSha": "e931df05586f4ff7f85899e70c714db2801c44fe",
   "referenceImages": [
     [
       "draw.io",
@@ -4964,11 +5138,11 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "28408b84e225a09602f9a2a1d9549b0d5df73af4ea7a0d34e5fd68ffa76d8bca"
+      "sha256": "03967a050958970c1e137955740edfa48a3941f2b22f0db38696e53d18e8c3c8"
     },
     {
       "file": "src/app/auditDescription.ts",
-      "sha256": "3a177a7ffb28fb77c1ca676a547f12b63d6969b08baff9d8165cfa51ac25f9dc"
+      "sha256": "2b25b17175cfb25d0b5569604378640729d8599bf54661fe095975617fcba223"
     },
     {
       "file": "src/app/DashboardCharts.tsx",
@@ -5088,7 +5262,7 @@
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "82b61219f283aa9e9e396428311f22f7990a7deac967ba4db34cb13b28d38464"
+      "sha256": "d9660db57fb72a95d38af717d8ac3760f1f06305930300f6ec2ea96dc9260224"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -5124,7 +5298,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "6e3919721065b6e67ead4d080c7b74b7312fee8d332b7ffee71f9247d462de14"
+      "sha256": "e118a952ba36c59b7e414ad576e66ab27dae31145745332db7eb717383ea2979"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5255,8 +5429,40 @@
       "sha256": "015ea2afe1c612ddd48c849754f903064fae9ff91b4bbe98890a016177920761"
     },
     {
+      "file": "src/modules/contracts/ContractsPage.tsx",
+      "sha256": "a078ba4b45a0523d0366cd7d23b1a87cd21b699368de7d50281719be5550b448"
+    },
+    {
+      "file": "src/modules/contracts/model.ts",
+      "sha256": "e5e74a0aeb78cc41d754efc9d7d940d095bfabf7cedd7e8141ae8082a10966fb"
+    },
+    {
+      "file": "src/modules/contracts/Paper.tsx",
+      "sha256": "99b13f5f470d6a1b94c29b57f8e7bfcf0dd1da4511ac48f7921d48fa13d7bfb3"
+    },
+    {
+      "file": "src/modules/contracts/repository.ts",
+      "sha256": "43113a38972304236e4dc19bb0ba6529b7607a0245222e37a82c16ca8d886b5e"
+    },
+    {
+      "file": "src/modules/contracts/rules.ts",
+      "sha256": "6c132c4062a1cf5e5c9f9cf2a38f298229d8c4248c9a612214cc054bfc0273dd"
+    },
+    {
+      "file": "src/modules/contracts/RulesWizard.tsx",
+      "sha256": "e3c04a97873891c99f65ce5b493b6659aaa1485cbbbceb2ba2e7c8a12be8acca"
+    },
+    {
+      "file": "src/modules/contracts/Shared.tsx",
+      "sha256": "56c33cbab629b6bd936d434bf2449354627443db346c49c94917db2af6b18ae5"
+    },
+    {
+      "file": "src/modules/contracts/TermsEditor.tsx",
+      "sha256": "4e4df5e06400fa049013f852c626feff8bdc2dfee1549602fda80a0c45d30eed"
+    },
+    {
       "file": "src/modules/core-hr/EmployeeDetail.tsx",
-      "sha256": "f39610f225189518c444fed2f72fa3bf618bca9590f862d7c2572fb3f2c54133"
+      "sha256": "f365fc04fc2761b9f42f3baafceac3bdb50921815fc4796b8a00cd2706727492"
     },
     {
       "file": "src/modules/core-hr/EmployeeRegistration.tsx",
@@ -5352,7 +5558,7 @@
     },
     {
       "file": "src/modules/operations/PoliciesPanel.tsx",
-      "sha256": "f0660a0e7c67cc512f3dddb8273e3fc59ca85ea914102bc9a5abd37e16926eb1"
+      "sha256": "348aaace20c3650a86ab4d6b53c597ff5e5f4ffac814ef3bd41d4e0903870a06"
     },
     {
       "file": "src/modules/operations/PolicyConnections.tsx",
@@ -5779,5 +5985,5 @@
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
     }
   ],
-  "reviewBranch": "codex/performance-20261220"
+  "reviewBranch": "codex/rules-contracts-1222"
 }

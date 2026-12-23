@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { FileText, PencilLine, Plus, ExternalLink } from 'lucide-react'
 import type { PayrollService } from '../payroll/payrollService'
 import type { PolicyDocument } from './operations'
@@ -11,6 +11,7 @@ import { RegulationReader } from './RegulationReader'
 import { ethicsId } from './ethicsCode'
 import { seoulDate } from '../payroll/companyInfo'
 
+const RulesWizard = lazy(() => import('../contracts/RulesWizard').then(m => ({ default: m.RulesWizard })))
 const badges = {
   MOEL_STANDARD: '고용노동부 표준',
   COMPANY_OPERATION: '회사 운영규정',
@@ -32,6 +33,7 @@ function documentsFor(rows: PolicyDocument[], kind: PolicyKind) {
   return filtered.sort((a, b) => rank(a) - rank(b))
 }
 export function PoliciesPanel({ service, kind }: { service: PayrollService; kind: PolicyKind }) {
+  const [wizard, showWizard] = useState(false)
   const [rows, setRows] = useState<PolicyDocument[]>([]),
     [id, select] = useState('')
   const [edit, setEdit] = useState<PolicyDocument | null>(null),
@@ -92,6 +94,14 @@ export function PoliciesPanel({ service, kind }: { service: PayrollService; kind
       setBusy(false)
     }
   }
+  if (wizard && kind === '취업규칙') return <Suspense fallback={<p>검토 도구를 불러오고 있습니다.</p>}>
+    <RulesWizard doc={doc} service={service} onClose={()=>showWizard(false)} onSaved={id=>{
+      select(id)
+      showWizard(false)
+      setMessage('새 취업규칙 초안을 저장했습니다.')
+      void load().catch(e=>setError(e.message))
+    }}/>
+  </Suspense>
   return (
     <section className="panel policyLibrary">
       <header className="policyToolbar">
@@ -116,6 +126,7 @@ export function PoliciesPanel({ service, kind }: { service: PayrollService; kind
           )}
         </div>
         <div className="docActions">
+          {kind === '취업규칙' && <Button type="button" variant="default" onClick={()=>{setMessage('');setError('');showWizard(true)}}><Plus/>취업규칙 생성</Button>}
           {!ethics && (
             <Button
               type="button"

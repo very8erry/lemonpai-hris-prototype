@@ -27,6 +27,7 @@ import { employmentTypeLabel, eventLabel, money, shortDate, statusLabel, todayLo
 type DetailTab = 'summary' | 'personal' | 'employment' | 'payroll' | 'capability' | 'attendance' | 'history' | 'documents'
 
 interface Props {
+  openLetters?: () => void
   service: HrService
   employee: EmployeeView
   employees: EmployeeView[]
@@ -35,7 +36,7 @@ interface Props {
   onChanged: (message: string) => Promise<void>
 }
 
-export function EmployeeDetail({ service, employee, employees, organizations, onBack, onChanged }: Props) {
+export function EmployeeDetail({ openLetters, service, employee, employees, organizations, onBack, onChanged }: Props) {
   const [detail,setDetail]=useState<EmployeeMasterDetail|null>(null)
   const [payrollDependent,setPayrollDependent]=useState<PayrollDependentInfo|null>(null)
   const [tab,setTab]=useState<DetailTab>('summary')
@@ -87,6 +88,7 @@ export function EmployeeDetail({ service, employee, employees, organizations, on
     {tab==='capability' && <CapabilityTab detail={detail}/>}
     {tab==='attendance' && <><WorkContractEditor setting={detail.attendanceSetting??undefined} schedule={detail.workSchedule??undefined} onSave={async(c,r)=>{await service.saveWorkContract(employee.employmentId,c,r);await saved('근로계약을 저장했습니다.')}}/><AttendanceTab detail={detail} managerName={managerName} onEditManagers={()=>setShowManager(true)}/></>}
     {tab==='history' && <HistoryTab detail={detail} organizations={organizations}/>}
+    {tab==='documents' && openLetters&&<Button variant="outline" onClick={openLetters}>근로계약서 작성·이력</Button>}
     {tab==='documents' && <DocumentsTab detail={detail} service={service} onSaved={()=>saved('첨부문서를 저장했습니다.')}/>}
 
     {masterEdit&&<MasterEditor detail={detail} service={service} onClose={()=>setMasterEdit(false)} onSaved={async()=>{setMasterEdit(false);await saved('직원 원천정보를 저장했습니다.')}}/>}
