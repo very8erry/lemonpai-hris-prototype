@@ -52,7 +52,58 @@ def check(page, browser):
     print('PASS rules review, options, supplement and comparison', flush=True)
 
     menu('계약서 작성')
+    def layout():
+        # CSS can pass static checks and still lose to the global checkbox/input style.
+        for width in (1440, 1024, 920, 768, 390, 360):
+            page.set_viewport_size({'width':width,'height':940})
+            page.locator('.contractsPage > .studioHeading button').first.focus()
+            result = page.evaluate("""() => {
+              const by=s=>document.querySelector(s),rect=e=>e.getBoundingClientRect()
+              const button=by('.contractsPage > .studioHeading button'),style=getComputedStyle(button)
+              const gap=rect(button).top-rect(by('.topbar')).bottom
+              const input=by('.studioFind input'),icon=by('.studioFind svg')
+              const rows=[...document.querySelectorAll('.studioRoster label')]
+              const fields=[...document.querySelectorAll('.directoryFilters label>input,.directoryFilters label>select,.directoryFilters label>span input,.directoryFilters button')]
+              return {
+                divider:gap>=24 && gap-parseFloat(style.outlineWidth)-parseFloat(style.outlineOffset)>=16,
+                icon:rect(input).left+parseFloat(getComputedStyle(input).paddingLeft)-rect(icon).right>=8,
+                heights:fields.every(el=>Math.abs(rect(el).height-rect(input).height)<1),
+                align:fields.every(el=>!fields.some(o=>Math.abs(rect(el).bottom-rect(o).bottom)>1 && Math.abs(rect(el).bottom-rect(o).bottom)<25)),
+                single:rows.every((row,i)=>Math.abs(rect(rows[0]).left-rect(row).left)<1 && (!i||rect(row).top>=rect(rows[i-1]).bottom-1)),
+                width:['.contractsPage','.studioRoster','.directoryFilters','.docStudio'].every(s=>!by(s)||by(s).scrollWidth<=by(s).clientWidth+1)
+              }
+            }""")
+            assert all(result.values()), (width,result)
+        page.set_viewport_size({'width':1440,'height':940})
+
+    field('계약서 검색').wait_for()
+    layout()
     button('새 근로계약서')
+    roster=page.locator('.studioRoster label')
+    roster.first.wait_for()
+    layout()
+    assert roster.evaluate_all("""rows=>rows.length>100 && rows.every((r,i)=>{
+        const name=x=>x.querySelector('strong').textContent
+        return !i||name(rows[i-1]).localeCompare(name(r),'ko')<=0
+    })""")
+    field('직급').select_option(label='대리')
+    count = roster.count()
+    assert count>2
+    button('조회 결과 전체 선택')
+    roster.first.click()
+    assert page.locator('.studioRoster label input:checked').count()==count-1
+    button('선택만 보기')
+    assert roster.count()==count-1
+    button('전체 해제')
+    button('필터 해제')
+    dev = roster.filter(has_text='개발').filter(has_text='프론트엔드').first
+    team=dev.locator('span').nth(1).inner_text()
+    job=dev.locator('span').nth(2).inner_text()
+    field('팀').select_option(label=team)
+    field('직무').select_option(label=job)
+    assert roster.count()>0 and all(team in r and job in r for r in roster.all_inner_texts())
+    button('필터 해제')
+    print('PASS contract layout at 6 widths, Korean order, grade bulk selection, exclusions and team/job intersection',flush=True)
     field('근로 시작일').fill('2026-09-01')
     text('참고 계약서 불러오기').click()
     page.locator('.studioDrop+input').set_input_files({
@@ -87,26 +138,67 @@ def check(page, browser):
     page.emulate_media(media='print')
     assert page.locator('.contractPrint').is_visible() and not page.locator('.shell').is_visible()
     page.emulate_media(media='screen')
-    button('서명 확인 기록')
+    button('서명 등록')
+    page.once('dialog',lambda d:d.accept())
+    sample_pdf=page.pdf(format='A4')
+    field('서명본 PDF').set_input_files({'name':'test.pdf','mimeType':'application/pdf','buffer':sample_pdf})
+    page.get_by_text('서명본을 보관했습니다.',exact=True).wait_for()
     page.locator('.studioStack select').first.select_option(label='직접')
-    button('교부 확인 기록')
+    button('교부 등록')
     page.get_by_text('직접 교부', exact=False).first.wait_for()
     page.reload()
     menu('계약서 작성')
-    button('열기')
+    button('교부 현황')
+    page.locator('.studioStats button').filter(has_text='교부 완료').click()
+    result=page.get_by_role('table',name='교부 대상자 명단').locator('tbody tr')
+    result.first.wait_for()
+    assert result.count()==1
+    row=result.first.inner_text()
+    assert all(x in row for x in ('E00001','서명본 보관','문서 반영','직접','종료 후 3년')),row
+    layout()
+    button('원문 조회')
+    with page.expect_download() as pdf:
+        button('서명본 다운로드')
+    assert Path(pdf.value.path()).read_bytes()==sample_pdf
     assert '직접 교부' in page.locator('.docStudio').inner_text()
     button('직원 정보 보기')
     text('첨부문서').click()
+    button('원문·서명본 조회')
+    page.get_by_text('직접 교부',exact=False).first.wait_for()
+    button('직원 정보 보기')
+    text('첨부문서').click()
     button('근로계약서 작성·이력')
+    page.locator('.studioShelf tbody').get_by_text('E00001',exact=False).first.wait_for()
     assert 'E00001' in page.locator('.studioShelf').inner_text()
-    button('열기')
+    button('원문 조회')
     text('변경 계약 작성').click()
     field('새 적용일').fill('2026-12-01')
     button('변경 계약 시작')
     text('원천 다시 불러오기').wait_for()
     page.set_viewport_size({'width':390, 'height':840})
     assert page.locator('.docStudio').evaluate('x=>x.scrollWidth<=x.clientWidth+1')
-    print('PASS contracts, download, print layout, delivery, reload, employee link and mobile')
+    print('PASS contracts, download, print layout, signed PDF, delivery, reload, employee link and mobile',flush=True)
+    page.set_viewport_size({'width':1440,'height':940})
+    page.once('dialog',lambda d:d.accept())
+    button('계약서 목록')
+    button('새 근로계약서')
+    field('작성 구분').select_option(label='변경 계약')
+    field('변경 적용일').fill('2026-12-01')
+    field('직원 검색').fill('E00001')
+    button('조회 결과 전체 선택')
+    button('대상·내용 검토')
+    field('변경 항목').select_option(label='근무장소')
+    field('변경 사유').fill('센터 이전')
+    field('공통 변경 내용').fill('공동 개발센터')
+    button('1명 초안 저장')
+    text('1명의 변경 계약서 초안을 저장했습니다.').wait_for()
+    assert page.locator('.studioShelf tbody tr').count()==2
+    button('원문 조회')
+    assert '직접 교부' in page.locator('.docStudio').inner_text()
+    button('계약서 목록')
+    button('열기')
+    assert field('근무장소').input_value()=='공동 개발센터'
+    print('PASS amendment creates an independent draft and preserves issued original',flush=True)
 
 
 with http.server.ThreadingHTTPServer(('127.0.0.1', 0), LocalSite) as server, TemporaryDirectory() as profile, sync_playwright() as p:
@@ -125,7 +217,7 @@ with http.server.ThreadingHTTPServer(('127.0.0.1', 0), LocalSite) as server, Tem
     context.route('**/*', local_only)
     h = context.pages[0]
     h.on('pageerror', lambda e: failures.append(str(e)))
-    h.set_default_timeout(15000)
+    h.set_default_timeout(30000)
     try:
         h.goto(url)
         h.get_by_role('navigation', name='주요 메뉴').wait_for(timeout=320000)

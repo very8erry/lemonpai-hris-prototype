@@ -65,6 +65,7 @@ export interface Letter {
   previous?: string
   text?: string
   signedOn?: string
+  hasSignedCopy?: true
   issuedOn?: string
   via?: string
   updated: string
