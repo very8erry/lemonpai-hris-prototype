@@ -93,6 +93,177 @@
   flex-wrap: wrap;
 }
 
+.trackerKeywordPanel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trackerKeywordHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.trackerKeywordTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #0f172a;
+}
+
+.trackerKeywordTitleRow h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.trackerKeywordActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trackerKeywordToggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #334155;
+  cursor: pointer;
+}
+
+.trackerKeywordForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.trackerKeywordErr {
+  margin: 0;
+  font-size: 12px;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.trackerKeywordTableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.trackerKeywordTable {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.trackerKeywordTable th,
+.trackerKeywordTable td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.trackerKeywordTable th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.trackerKeywordTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.trackerKeywordTable tbody tr.disabled td {
+  opacity: 0.55;
+  background: #fafafa;
+}
+
+.trackerKeywordChipBtn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 6px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.trackerKeywordChipBtn:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.trackerKeywordChipBtn.active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.trackerKeywordCountBtn {
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 4px;
+}
+
+.trackerKeywordCountBtn:hover {
+  text-decoration: underline;
+}
+
+.trackerKeywordNote {
+  color: #475569;
+}
+
+.trackerKeywordSource {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.trackerKeywordSource.seed {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.trackerKeywordSource.manual {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.trackerKeywordEmpty {
+  text-align: center;
+  color: #64748b;
+  padding: 18px 12px !important;
+}
+
 .trackerList {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));

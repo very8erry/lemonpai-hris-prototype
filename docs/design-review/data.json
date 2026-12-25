@@ -5680,11 +5680,11 @@
     },
     {
       "file": "src/modules/operations/regulatoryTracker.ts",
-      "sha256": "ac3b71a76936da812cfe9b5d1d6c8619a1bed4e1b61313daacd7083294c54413"
+      "sha256": "3ee86b17441c8746ce94daef7d2a9a6220910c0da1fef9794d7d1bd2cb08696c"
     },
     {
       "file": "src/modules/operations/RegulatoryTrackerPage.tsx",
-      "sha256": "f8582be5bac588313d4e758c6fe003a4bba2318f41369ebf0220c84cb183ca3c"
+      "sha256": "fe28635f231c1c137a31b203674b9e60f5905c9af7153ba658279532bbc02685"
     },
     {
       "file": "src/modules/operations/scheduleData.ts",

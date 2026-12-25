@@ -14,9 +14,14 @@ import { GanttTimeline } from '../src/modules/operations/GanttTimeline'
 import { DailyPayrollChart } from '../src/app/DashboardCharts'
 import {
   addManualNotice,
+  addTrackerKeyword,
+  countKeywordMatches,
   defaultTrackerState,
   hrWorkSites,
   mergeSeedNotices,
+  removeTrackerKeyword,
+  resetTrackerKeywords,
+  toggleTrackerKeyword,
   unreadTrackerNotices,
   updateNoticeStatus,
 } from '../src/modules/operations/regulatoryTracker'
@@ -254,9 +259,10 @@ for (const [id, keyword] of [
   const found = tState.notices.find((n) => n.id === id)
   assert(found && found.effectiveDate === '2027-01-01' && found.title.includes(keyword), `${id} (${keyword}) 누락`)
 }
-// Existing browser cached state containing only TRK-2026-* auto-merges TRK-2027-* while keeping user edits
+// Existing browser cached state containing only TRK-2026-* and missing keywords auto-merges both
 const legacyCache = {
   ...tState,
+  keywords: undefined as unknown as typeof tState.keywords,
   notices: tState.notices
     .filter((n) => n.id.startsWith('TRK-2026-'))
     .map((n) => (n.id === 'TRK-2026-001' ? { ...n, status: 'APPLIED' as const } : n)),
@@ -264,11 +270,39 @@ const legacyCache = {
 const mergedCache = mergeSeedNotices(legacyCache)
 assert(mergedCache.notices.some((n) => n.id === 'TRK-2027-001'), '기존 캐시에 TRK-2027-001 자동 병합되어야 함')
 assert(mergedCache.notices.some((n) => n.id === 'TRK-2027-002'), '기존 캐시에 TRK-2027-002 자동 병합되어야 함')
+assert(mergedCache.keywords.length >= 10, '기존 캐시에 기본 추적 키워드가 자동 보충되어야 함')
 assert.equal(
   mergedCache.notices.find((n) => n.id === 'TRK-2026-001')?.status,
   'APPLIED',
   '기존 사용자의 공지 처리 상태는 보존되어야 함',
 )
+// Tracked search keyword CRUD + match count + restore
+assert(tState.keywords.length >= 10, '기본 추적 검색 키워드 10개 이상 필요')
+assert.throws(() => addTrackerKeyword(tState, { keyword: '   ', category: '급여' }))
+assert.throws(() => addTrackerKeyword(tState, { keyword: '최저임금', category: '급여' }))
+tState = addTrackerKeyword(tState, {
+  keyword: '통상임금 판례',
+  category: '급여',
+  siteId: 'moel',
+  note: '대법원 판례 모니터링',
+})
+const addedKw = tState.keywords[0]
+assert.equal(addedKw.keyword, '통상임금 판례')
+assert.equal(addedKw.source, 'MANUAL')
+tState = toggleTrackerKeyword(tState, addedKw.id)
+assert.equal(tState.keywords.find((k) => k.id === addedKw.id)?.enabled, false)
+const seedKw = tState.keywords.find((k) => k.keyword === '보수총액신고')!
+const taxKw = tState.keywords.find((k) => k.keyword === '원천징수세율')!
+assert(countKeywordMatches(tState.notices, seedKw) >= 1, '보수총액신고 매칭 공지가 1건 이상이어야 함')
+assert(countKeywordMatches(tState.notices, taxKw) >= 1, '원천징수세율 매칭 공지가 1건 이상이어야 함')
+tState = removeTrackerKeyword(tState, seedKw.id)
+assert(!tState.keywords.some((k) => k.id === seedKw.id), '기본 키워드도 수기 삭제 가능해야 함')
+tState = resetTrackerKeywords(tState)
+assert(tState.keywords.some((k) => k.id === seedKw.id), '기본 키워드 복원으로 삭제된 기본 키워드가 복구되어야 함')
+assert(tState.keywords.some((k) => k.id === addedKw.id), '복원 시 수기 추가 키워드는 유지되어야 함')
+tState = removeTrackerKeyword(tState, addedKw.id)
+assert(!tState.keywords.some((k) => k.id === addedKw.id), '수기 키워드 삭제 가능해야 함')
+
 tState = addManualNotice(tState, {
   siteId: 'moel',
   title: '테스트 개정 공지',
@@ -285,6 +319,16 @@ const alertMarkup = renderToStaticMarkup(<DashboardTrackerAlert />)
 assert(alertMarkup.includes('HR 업무 영향 공지'))
 const trackerMarkup = renderToStaticMarkup(<RegulatoryTrackerPage />)
 assert(trackerMarkup.includes('업무 변동 추적') && trackerMarkup.includes('비용 0원'))
+const searchInputIdx = trackerMarkup.indexOf('aria-label="업무 변동 검색"')
+const kwTableIdx = trackerMarkup.indexOf('<table class="trackerKeywordTable"')
+assert(searchInputIdx > -1 && kwTableIdx > searchInputIdx, '추적 검색 키워드 테이블이 검색창 아래에 위치해야 함')
+assert(
+  trackerMarkup.includes('추적 검색 키워드') &&
+    trackerMarkup.includes('보수총액신고') &&
+    trackerMarkup.includes('원천징수세율') &&
+    trackerMarkup.includes('키워드 추가'),
+  '추적 검색 키워드 UI 및 기본 키워드가 렌더링되어야 함',
+)
 
 // 7. Welfare scoring rubric & deterministic dummy cases
 const dualDef = defaultWelfareRubric[0]

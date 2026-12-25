@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BellRing, ExternalLink, Plus, RefreshCw, Settings2, CheckCircle2, Eye, PauseCircle } from 'lucide-react'
+import { BellRing, ExternalLink, Plus, RefreshCw, Settings2, CheckCircle2, Eye, PauseCircle, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Modal } from '../../components/ui/modal'
@@ -7,10 +7,15 @@ import { NativeSelect } from '../../components/ui/native-select'
 import { Textarea } from '../../components/ui/textarea'
 import {
   addManualNotice,
+  addTrackerKeyword,
   checkLiveNotices,
+  countKeywordMatches,
   hrWorkSites,
   loadTrackerState,
+  removeTrackerKeyword,
+  resetTrackerKeywords,
   saveTrackerState,
+  toggleTrackerKeyword,
   unreadTrackerNotices,
   updateNoticeStatus,
   type NoticeCategory,
@@ -83,6 +88,13 @@ export function RegulatoryTrackerPage() {
   const [checking, setChecking] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [showManual, setShowManual] = useState(false)
+  const [showKeywords, setShowKeywords] = useState(true)
+  const [activeOnlyFilter, setActiveOnlyFilter] = useState(false)
+  const [kwInput, setKwInput] = useState('')
+  const [kwCategory, setKwCategory] = useState<NoticeCategory>('급여')
+  const [kwSiteId, setKwSiteId] = useState('ALL')
+  const [kwNote, setKwNote] = useState('')
+  const [kwError, setKwError] = useState('')
   const [error, setError] = useState('')
   const [draft, setDraft] = useState<{
     siteId: string
@@ -122,17 +134,39 @@ export function RegulatoryTrackerPage() {
   const unreadCount = state.notices.filter((n) => n.status === 'UNREAD').length
   const reviewingCount = state.notices.filter((n) => n.status === 'REVIEWING').length
   const appliedCount = state.notices.filter((n) => n.status === 'APPLIED').length
+  const enabledKwCount = state.keywords.filter((k) => k.enabled).length
+  const siteNameById = useMemo(() => new Map(hrWorkSites.map((s) => [s.id, s.name])), [])
+
+  const applyKeywordFilter = (keyword: string, siteId: string) => {
+    if (search === keyword && siteFilter === siteId) {
+      setSearch('')
+      setSiteFilter('ALL')
+    } else {
+      setSearch(keyword)
+      setSiteFilter(siteId)
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
+    const enabledKeywords = state.keywords.filter((k) => k.enabled && k.keyword.trim())
     return state.notices.filter((n) => {
       if (siteFilter !== 'ALL' && n.siteId !== siteFilter) return false
       if (categoryFilter !== 'ALL' && n.category !== categoryFilter) return false
       if (statusFilter !== 'ALL' && n.status !== statusFilter) return false
+      const haystack = [n.title, n.summary, n.siteName, n.category, ...n.impactModules, ...n.actionChecklist]
+        .join(' ')
+        .toLowerCase()
+      if (activeOnlyFilter) {
+        const matched = enabledKeywords.some(
+          (kw) => (kw.siteId === 'ALL' || n.siteId === kw.siteId) && haystack.includes(kw.keyword.trim().toLowerCase()),
+        )
+        if (!matched) return false
+      }
       if (!q) return true
-      return [n.title, n.summary, n.siteName, n.category, ...n.impactModules].join(' ').toLowerCase().includes(q)
+      return haystack.includes(q)
     })
-  }, [categoryFilter, search, siteFilter, state.notices, statusFilter])
+  }, [activeOnlyFilter, categoryFilter, search, siteFilter, state.keywords, state.notices, statusFilter])
 
   return (
     <section className="trackerPage">
@@ -266,6 +300,201 @@ export function RegulatoryTrackerPage() {
           style={{ width: 240 }}
         />
       </div>
+
+      <section className="trackerKeywordPanel" aria-label="추적 검색 키워드 관리">
+        <div className="trackerKeywordHeader">
+          <div className="trackerKeywordTitleRow">
+            <Search size={15} />
+            <h3>추적 검색 키워드</h3>
+            <span className="trackerBadge">
+              활성 {enabledKwCount} / 전체 {state.keywords.length}개
+            </span>
+          </div>
+          <div className="trackerKeywordActions">
+            <label className="trackerKeywordToggleLabel">
+              <input
+                type="checkbox"
+                checked={activeOnlyFilter}
+                onChange={(e) => setActiveOnlyFilter(e.target.checked)}
+              />
+              활성 키워드 일치 공지만 보기
+            </label>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                commit(resetTrackerKeywords(state))
+                setKwError('')
+              }}
+            >
+              <RotateCcw size={13} />
+              기본 키워드 복원
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setShowKeywords((v) => !v)}>
+              {showKeywords ? '테이블 접기' : '테이블 펼치기'}
+            </Button>
+          </div>
+        </div>
+
+        {showKeywords && (
+          <>
+            <form
+              className="trackerKeywordForm"
+              onSubmit={(e) => {
+                e.preventDefault()
+                try {
+                  const next = addTrackerKeyword(state, {
+                    keyword: kwInput,
+                    category: kwCategory,
+                    siteId: kwSiteId,
+                    note: kwNote,
+                  })
+                  commit(next)
+                  setKwInput('')
+                  setKwNote('')
+                  setKwError('')
+                } catch (err) {
+                  setKwError((err as Error).message)
+                }
+              }}
+            >
+              <Input
+                aria-label="추가할 검색 키워드"
+                placeholder="수기 검색 키워드 입력 (예: 통상임금, 4대보험 요율)"
+                value={kwInput}
+                onChange={(e) => setKwInput(e.target.value)}
+                style={{ minWidth: 220, flex: '1 1 220px' }}
+              />
+              <NativeSelect
+                aria-label="키워드 분야"
+                value={kwCategory}
+                onChange={(e) => setKwCategory(e.target.value as NoticeCategory)}
+                style={{ width: 140 }}
+              >
+                {categories
+                  .filter((c) => c !== 'ALL')
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+              </NativeSelect>
+              <NativeSelect
+                aria-label="키워드 대상 사이트"
+                value={kwSiteId}
+                onChange={(e) => setKwSiteId(e.target.value)}
+                style={{ width: 190 }}
+              >
+                <option value="ALL">전체 사이트</option>
+                {hrWorkSites.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </NativeSelect>
+              <Input
+                aria-label="키워드 메모"
+                placeholder="추적 사유·비고 (선택)"
+                value={kwNote}
+                onChange={(e) => setKwNote(e.target.value)}
+                style={{ minWidth: 180, flex: '1 1 180px' }}
+              />
+              <Button type="submit" size="sm">
+                <Plus size={13} />
+                키워드 추가
+              </Button>
+            </form>
+            {kwError && (
+              <p className="trackerKeywordErr" role="alert">
+                {kwError}
+              </p>
+            )}
+
+            <div className="trackerKeywordTableWrap">
+              <table className="trackerKeywordTable">
+                <thead>
+                  <tr>
+                    <th style={{ width: 52, textAlign: 'center' }}>사용</th>
+                    <th style={{ width: 150 }}>검색 키워드</th>
+                    <th style={{ width: 120 }}>분야</th>
+                    <th style={{ width: 175 }}>대상 사이트</th>
+                    <th>추적 사유·비고</th>
+                    <th style={{ width: 86, textAlign: 'right' }}>매칭 공지</th>
+                    <th style={{ width: 68, textAlign: 'center' }}>구분</th>
+                    <th style={{ width: 78, textAlign: 'center' }}>관리</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.keywords.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="trackerKeywordEmpty">
+                        등록된 추적 검색 키워드가 없습니다. 위 입력창에서 수기로 키워드를 추가하거나 &lsquo;기본 키워드 복원&rsquo;을 눌러주세요.
+                      </td>
+                    </tr>
+                  ) : (
+                    state.keywords.map((kw) => {
+                      const matchCount = countKeywordMatches(state.notices, kw)
+                      const isActive = search === kw.keyword && siteFilter === kw.siteId
+                      return (
+                        <tr key={kw.id} className={kw.enabled ? undefined : 'disabled'}>
+                          <td style={{ textAlign: 'center' }}>
+                            <input
+                              type="checkbox"
+                              aria-label={`${kw.keyword} 추적 사용`}
+                              checked={kw.enabled}
+                              onChange={() => commit(toggleTrackerKeyword(state, kw.id))}
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className={`trackerKeywordChipBtn${isActive ? ' active' : ''}`}
+                              onClick={() => applyKeywordFilter(kw.keyword, kw.siteId)}
+                              title="클릭하면 아래 공지 목록을 이 키워드·사이트 기준으로 필터링합니다"
+                            >
+                              {kw.keyword}
+                            </button>
+                          </td>
+                          <td>
+                            <span className="trackerBadge">{kw.category}</span>
+                          </td>
+                          <td>{kw.siteId === 'ALL' ? '전체 사이트' : siteNameById.get(kw.siteId) ?? kw.siteId}</td>
+                          <td className="trackerKeywordNote">{kw.note || '—'}</td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              className="trackerKeywordCountBtn"
+                              onClick={() => applyKeywordFilter(kw.keyword, kw.siteId)}
+                            >
+                              {matchCount}건
+                            </button>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span className={`trackerKeywordSource ${kw.source === 'MANUAL' ? 'manual' : 'seed'}`}>
+                              {kw.source === 'MANUAL' ? '수기' : '기본'}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              aria-label={`${kw.keyword} 키워드 삭제`}
+                              onClick={() => commit(removeTrackerKeyword(state, kw.id))}
+                            >
+                              <Trash2 size={13} />
+                              삭제
+                            </Button>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="trackerList">
         {filtered.map((n) => (

@@ -47,6 +47,16 @@ export interface SiteNoticeChange {
   reviewNote?: string
 }
 
+export interface TrackerKeyword {
+  id: string
+  keyword: string
+  category: NoticeCategory
+  siteId: string
+  enabled: boolean
+  source: 'SEED' | 'MANUAL'
+  note?: string
+}
+
 export interface TrackerConfig {
   mode: 'LOCAL_ONLY' | 'BRIDGE_JSON'
   bridgeUrl: string
@@ -57,8 +67,24 @@ export interface TrackerConfig {
 
 export interface TrackerState {
   notices: SiteNoticeChange[]
+  keywords: TrackerKeyword[]
   config: TrackerConfig
 }
+
+export const seedTrackerKeywords: TrackerKeyword[] = [
+  { id: 'KW-001', keyword: '원천징수세율', category: '원천세·연말정산', siteId: 'hometax', enabled: true, source: 'SEED', note: '인적용역 3.3% → 2.2% 세율 변동' },
+  { id: 'KW-002', keyword: '보수총액신고', category: '4대보험', siteId: 'comwel', enabled: true, source: 'SEED', note: '연 1회 보수총액신고 폐지 · 월별 보수신고 전환' },
+  { id: 'KW-003', keyword: '최저임금', category: '급여', siteId: 'moel', enabled: true, source: 'SEED', note: '2026·2027 최저임금 고시 및 통상임금' },
+  { id: 'KW-004', keyword: '국민연금', category: '4대보험', siteId: 'nps', enabled: true, source: 'SEED', note: '보험료율 10.0% 인상 · 기준소득월액 조정' },
+  { id: 'KW-005', keyword: '장기요양보험', category: '4대보험', siteId: 'nhis', enabled: true, source: 'SEED', note: '건강보험료율 동결 · 장기요양 13.90% 인상' },
+  { id: 'KW-006', keyword: '연말정산', category: '원천세·연말정산', siteId: 'hometax', enabled: true, source: 'SEED', note: '간소화 일정 · 부양가족 검증' },
+  { id: 'KW-007', keyword: '월세 세액공제', category: '원천세·연말정산', siteId: 'hometax', enabled: true, source: 'SEED', note: '2027 세법개정 월세 공제 한도 확대' },
+  { id: 'KW-008', keyword: '육아휴직', category: '근태·근로기준', siteId: 'moel', enabled: true, source: 'SEED', note: '육아지원 3법 · 배우자출산휴가 20일 · 육아기단축' },
+  { id: 'KW-009', keyword: '기준소득월액', category: '4대보험', siteId: 'nps', enabled: true, source: 'SEED', note: '매년 7월 상·하한액 정기 조정' },
+  { id: 'KW-010', keyword: '일용근로', category: '4대보험', siteId: 'work24', enabled: true, source: 'SEED', note: '일용근로내용확인신고 국적·체류자격·직종코드' },
+  { id: 'KW-011', keyword: '취업규칙', category: '근태·근로기준', siteId: 'law', enabled: true, source: 'SEED', note: '근로기준법 시행령 · 표준 취업규칙 개정' },
+  { id: 'KW-012', keyword: '자격취득', category: '4대보험', siteId: '4insure', enabled: true, source: 'SEED', note: '4대보험 자격취득·상실 및 서식 개정' },
+]
 
 const STORAGE_KEY = 'lemonpai_site_tracker_v1'
 
@@ -324,6 +350,7 @@ export const seedTrackerNotices: SiteNoticeChange[] = [
 export function defaultTrackerState(): TrackerState {
   return {
     notices: seedTrackerNotices.map((n) => ({ ...n, impactModules: [...n.impactModules], actionChecklist: [...n.actionChecklist] })),
+    keywords: seedTrackerKeywords.map((k) => ({ ...k })),
     config: {
       mode: 'LOCAL_ONLY',
       bridgeUrl: '',
@@ -343,11 +370,79 @@ export function mergeSeedNotices(state: TrackerState): TrackerState {
       impactModules: [...n.impactModules],
       actionChecklist: [...n.actionChecklist],
     }))
-  if (!missing.length) return state
+  const needsKeywords = !Array.isArray(state.keywords)
+  if (!missing.length && !needsKeywords) return state
   return {
     ...state,
-    notices: [...missing, ...state.notices],
+    notices: missing.length ? [...missing, ...state.notices] : state.notices,
+    keywords: needsKeywords ? seedTrackerKeywords.map((k) => ({ ...k })) : state.keywords,
   }
+}
+
+export function addTrackerKeyword(
+  state: TrackerState,
+  input: {
+    keyword: string
+    category: NoticeCategory
+    siteId?: string
+    note?: string
+  },
+): TrackerState {
+  const keyword = input.keyword.trim()
+  if (!keyword) throw new Error('검색 키워드를 입력하세요.')
+  const lower = keyword.toLowerCase()
+  if (state.keywords.some((k) => k.keyword.trim().toLowerCase() === lower)) {
+    throw new Error('이미 등록된 검색 키워드입니다.')
+  }
+  const next: TrackerKeyword = {
+    id: `KW-MAN-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    keyword,
+    category: input.category,
+    siteId: input.siteId || 'ALL',
+    enabled: true,
+    source: 'MANUAL',
+    note: input.note?.trim() || '',
+  }
+  return { ...state, keywords: [next, ...state.keywords] }
+}
+
+export function removeTrackerKeyword(state: TrackerState, id: string): TrackerState {
+  return {
+    ...state,
+    keywords: state.keywords.filter((k) => k.id !== id),
+  }
+}
+
+export function toggleTrackerKeyword(state: TrackerState, id: string): TrackerState {
+  return {
+    ...state,
+    keywords: state.keywords.map((k) => (k.id === id ? { ...k, enabled: !k.enabled } : k)),
+  }
+}
+
+export function resetTrackerKeywords(state: TrackerState): TrackerState {
+  const existingIds = new Set(state.keywords.map((k) => k.id))
+  const existingTexts = new Set(state.keywords.map((k) => k.keyword.trim().toLowerCase()))
+  const restored = seedTrackerKeywords
+    .filter((k) => !existingIds.has(k.id) && !existingTexts.has(k.keyword.trim().toLowerCase()))
+    .map((k) => ({ ...k }))
+  if (!restored.length) return state
+  return {
+    ...state,
+    keywords: [...state.keywords, ...restored],
+  }
+}
+
+export function countKeywordMatches(notices: SiteNoticeChange[], kw: TrackerKeyword): number {
+  const q = kw.keyword.trim().toLowerCase()
+  if (!q) return 0
+  return notices.filter((n) => {
+    if (kw.siteId !== 'ALL' && n.siteId !== kw.siteId) return false
+    return [n.title, n.summary, n.siteName, n.category, ...n.impactModules, ...n.actionChecklist]
+      .join(' ')
+      .toLowerCase()
+      .includes(q)
+  }).length
 }
 
 export function loadTrackerState(): TrackerState {
@@ -429,6 +524,7 @@ export function addManualNotice(
 export async function checkLiveNotices(state: TrackerState): Promise<TrackerState> {
   const syncedState = mergeSeedNotices(state)
   const checkedAt = new Date().toISOString()
+  const activeKwCount = syncedState.keywords.filter((k) => k.enabled).length
   if (syncedState.config.mode === 'BRIDGE_JSON' && /^https?:\/\//.test(syncedState.config.bridgeUrl.trim())) {
     try {
       const res = await fetch(syncedState.config.bridgeUrl.trim())
@@ -438,6 +534,7 @@ export async function checkLiveNotices(state: TrackerState): Promise<TrackerStat
       const existingIds = new Set(syncedState.notices.map((n) => n.id))
       const added = incoming.filter((n) => n.id && n.title && !existingIds.has(n.id))
       return {
+        ...syncedState,
         notices: [...added.map((n) => ({ ...n, sourceType: 'LIVE_BRIDGE' as const })), ...syncedState.notices],
         config: {
           ...syncedState.config,
@@ -462,7 +559,7 @@ export async function checkLiveNotices(state: TrackerState): Promise<TrackerStat
     config: {
       ...syncedState.config,
       lastCheckedAt: checkedAt,
-      lastCheckMessage: `로컬 기반 예외 점검 완료 (${syncedState.config.enabledSiteIds.length}개 사이트 기준) · 브라우저 CORS 정책상 공공기관 원문 자동 수집은 GitHub Actions/로컬 RSS 브리지 URL 연결 시 실시간 반영됩니다.`,
+      lastCheckMessage: `로컬 기반 예외 점검 완료 (${syncedState.config.enabledSiteIds.length}개 사이트 · 활성 키워드 ${activeKwCount}개 기준) · 브라우저 CORS 정책상 공공기관 원문 자동 수집은 GitHub Actions/로컬 RSS 브리지 URL 연결 시 실시간 반영됩니다.`,
     },
   }
 }
