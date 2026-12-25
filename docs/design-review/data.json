@@ -5368,7 +5368,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "be41acc48fb83e3c1c97208060710c9138144e3b8ce9c6c7723939d836299516"
+      "sha256": "472298898be49a749e711a29f6b8ca96e45020f9b9d95e8d9e6b5a81611b2c54"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5592,7 +5592,7 @@
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "9e86699c4561465bb62d8857d8cdb805a2357207e4596d415538bdbb0281f6bf"
+      "sha256": "30e0e462ad17fc27ff6cc18b34323b08c6d002af866b2b1bf7883ad5a5163c2b"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -5616,7 +5616,7 @@
     },
     {
       "file": "src/modules/operations/demoWorkCompletion.ts",
-      "sha256": "1e4c1d57b1cd27c9b7f19095fa26b9b7d42a55212dfb3cdac782eb34d2c5c583"
+      "sha256": "34139070a626ae36da7bf4f52225ff2ea58cebd7d8266cc823f3d5aed5f8515e"
     },
     {
       "file": "src/modules/operations/ethicsCode.ts",
@@ -5704,7 +5704,7 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "233d30c99d81820dc4b28ed500115dd28ed799dad6d5724a4a708289be9429b3"
+      "sha256": "d6705cb18e71d57f45bfd61c3e1d9aeace6ca6cd60c08ec78f3f74e4d479c7d3"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",

@@ -1,11 +1,19 @@
 import { demoFile } from '../../domain/attachments'
-import type { EmployeeView } from '../../domain/types'
-import { issueSteps, validateIssueProgress } from '../../app/issueProgress'
+import type {
+  EmployeeView,
+  LeaveCase,
+  PayrollResult,
+  PayrollRun,
+  RetirementSettlement,
+  YearEndTaxCase,
+} from '../../domain/types'
+import { issueSteps, issuesFromLeaves, validateIssueProgress } from '../../app/issueProgress'
+import { defaultYearEndRequirements } from '../payroll/yearEndDocuments'
 import type { CalendarEvent, Issue } from './operations'
 import { addDays, makeTask, smeTemplate, stage, validateWork } from './workSchedule'
 
 export const DEMO_WORK_CUTOFF = '2026-12-18'
-export const DEMO_WORK_META_KEY = 'demoWorkCompleted_20261218'
+export const DEMO_WORK_META_KEY = 'demoOpsCompleted_20261218_v2'
 
 export function buildDemoUrgentEvents(): CalendarEvent[] {
   const at = `${DEMO_WORK_CUTOFF}T18:00:00+09:00`
@@ -76,7 +84,7 @@ export function buildDemoUrgentEvents(): CalendarEvent[] {
   )
   u3.id = 'URGENT-DEMO-20261224'
   u3.important = true
-  u3.note = '12/25 급여 지급 전 최종 계좌 검증 진행'
+  u3.note = '12/24 급여 지급 전 최종 계좌 검증 진행'
   u3.createdAt = '2026-12-18T16:30:00+09:00'
   u3.updatedAt = at
   u3.work!.urgent = true
@@ -155,7 +163,11 @@ export function completeWorkEventThroughCutoff(
       const s = w.stages[idx]
       if (s.status === '취소') continue
       if (s.status === '완료') {
-        if (!s.completedAt || s.checks.some((c) => c.required && !c.done) || (s.evidenceRequired && !s.files.length)) {
+        if (
+          !s.completedAt ||
+          s.checks.some((c) => c.required && !c.done) ||
+          (s.evidenceRequired && !s.files.length)
+        ) {
           completeStage(idx, s.completedAt || s.endDate)
           anyChanged = true
         }
@@ -211,7 +223,7 @@ export function syncIssueProgressThroughCutoff(
   if (
     issue.status === 'CLOSED' ||
     issue.occurredDate > cutoff ||
-    !/산재|요양|임신|출산|육아|중대/.test(issue.category)
+    !/산재|요양|임신|출산|육아|중대|가족돌봄/.test(issue.category)
   ) {
     return { issue, changed: false }
   }
@@ -259,4 +271,225 @@ export function syncIssueProgressThroughCutoff(
     },
     changed: true,
   }
+}
+
+export function buildCompletedLeaveIssues(
+  leaves: LeaveCase[],
+  existingIssues: Issue[],
+  cutoff = DEMO_WORK_CUTOFF,
+): Issue[] {
+  const updated: Issue[] = []
+
+  // Materialize derived leave issues up to cutoff
+  const derived = issuesFromLeaves(leaves, existingIssues, cutoff)
+  const candidates: Issue[] = [...existingIssues, ...derived]
+
+  for (const raw of candidates) {
+    if (raw.id === 'CASE-LC-DEMO-V074-parental') {
+      const steps = issueSteps(raw)
+      const done = steps.map((s, idx) => {
+        if (idx === 0) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '2026-06-15', note: '육아휴직 사전 상담 및 신청서 접수 완료' }
+        }
+        if (idx === 1) {
+          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '임신기 단축 해당 없음' }
+        }
+        if (idx === 2) {
+          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '출산휴가 해당 없음' }
+        }
+        if (idx === 3) {
+          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '출산휴가 급여 해당 없음' }
+        }
+        if (idx === 4) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-25', completedAt: '2026-06-25', note: '육아휴직(2026-07-01~09-30)·연금 납부예외·건강보험 유예 처리 완료' }
+        }
+        if (idx === 5) {
+          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-09-25', completedAt: '', note: '단축근무 미신청·정상 복직' }
+        }
+        return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-10-05', completedAt: '2026-10-05', note: '2026-10-01 정상 복직·보험/급여 원상복구 확인 완료' }
+      })
+      validateIssueProgress(done)
+      updated.push({ ...raw, progress: done, status: 'CLOSED' })
+      continue
+    }
+
+    if (raw.id === 'CASE-LC-DEMO-V074-maternity') {
+      const steps = issueSteps(raw)
+      const prog = steps.map((s, idx) => {
+        if (idx === 0) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-01', completedAt: '2026-07-01', note: '출산전후휴가 사전 상담·진단서 접수 완료' }
+        }
+        if (idx === 1) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-07', completedAt: '2026-07-07', note: '임신기 근로시간 단축 기간 정산 완료' }
+        }
+        if (idx === 2) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-15', completedAt: '2026-07-15', note: '출산전후휴가(2026-07-19~10-16) 승인·근태 반영 완료' }
+        }
+        if (idx === 3) {
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-09-20', completedAt: '2026-09-20', note: '최초 60일 통상임금 지급 및 30일 고용보험 급여 확인 완료' }
+        }
+        if (idx === 4) {
+          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-10-10', completedAt: '', note: '육아휴직 대신 육아기 근로시간 단축 선택' }
+        }
+        if (idx === 5) {
+          return { ...s, status: '진행' as const, owner: '인사 담당', dueDate: '2026-12-31', completedAt: '', note: '육아기 단축(주 30시간, 2026-10-17~12-31) 운영 중' }
+        }
+        return { ...s, status: '대기' as const, owner: '인사 담당', dueDate: '2027-01-04', completedAt: '', note: '단축 종료 후 정상 근무 복원 확인 예정' }
+      })
+      validateIssueProgress(prog)
+      updated.push({ ...raw, progress: prog, status: 'OPEN' })
+      continue
+    }
+
+    if (raw.id === 'CASE-LC-DEMO-V074-family') {
+      const steps = issueSteps(raw)
+      const done = steps.map((s, idx) => ({
+        ...s,
+        status: '완료' as const,
+        owner: '인사 담당',
+        dueDate: addDays('2026-10-01', idx),
+        completedAt: addDays('2026-10-01', idx),
+        note: '가족돌봄휴가(2026-10-02) 무급 반영·종결 완료',
+      }))
+      validateIssueProgress(done)
+      updated.push({ ...raw, progress: done, status: 'CLOSED' })
+      continue
+    }
+
+    const synced = syncIssueProgressThroughCutoff(raw, cutoff)
+    if (synced.changed) {
+      updated.push(synced.issue)
+    }
+  }
+
+  return updated
+}
+
+export function completeYearEndCasesThroughCutoff(
+  existingCases: YearEndTaxCase[],
+  employees: EmployeeView[],
+  paidRuns2026: PayrollRun[],
+  paidResults2026: PayrollResult[],
+  cutoff = DEMO_WORK_CUTOFF,
+): YearEndTaxCase[] {
+  const out: YearEndTaxCase[] = []
+  const now = `${cutoff}T18:00:00+09:00`
+
+  // 1. Confirm all 2025 taxYear cases (already completed in Feb/Mar 2026)
+  for (const raw of existingCases) {
+    if (raw.taxYear !== 2025 || raw.status === 'CONFIRMED') continue
+    const estimatedFinalTax =
+      raw.estimatedFinalTax !== null
+        ? raw.estimatedFinalTax
+        : Math.round((raw.incomeTaxWithheld * 0.9) / 10) * 10
+    const settlementAmount = estimatedFinalTax - raw.incomeTaxWithheld
+    const documentReview = defaultYearEndRequirements.map((req) => ({
+      requirementId: req.id,
+      status: '검토완료' as const,
+      reviewer: 'HR_ADMIN',
+      reviewedAt: '2026-02-05',
+      note: '2025년 귀속 간소화·증빙 검토 완료',
+      files: [],
+    }))
+    out.push({
+      ...raw,
+      status: 'CONFIRMED',
+      estimatedFinalTax,
+      settlementAmount,
+      collection: {
+        requested: '2026-01-15',
+        received: '2026-01-23',
+        supplement: '',
+        excluded: '',
+        owner: '인사 담당',
+      },
+      documentReview,
+      manualEdited: true,
+      editReason: '2025년 귀속 연말정산 정상 확정 처리 (2026-02-20 완료)',
+      updatedAt: now,
+    })
+  }
+
+  // 2. Seed or annotate 2026 taxYear prep cases (12월 사전 안내 단계)
+  const existing2026 = existingCases.filter((c) => c.taxYear === 2026)
+  if (existing2026.length > 0) {
+    for (const raw of existing2026) {
+      if (raw.status === 'CONFIRMED' || raw.collection?.requested) continue
+      out.push({
+        ...raw,
+        collection: {
+          requested: '2026-12-15',
+          received: '',
+          supplement: '',
+          excluded: '',
+          owner: '인사 담당',
+        },
+        editReason: raw.editReason || '2026년 귀속 연말정산 사전 안내 완료 (2027-01-15 간소화 개통 예정)',
+        updatedAt: now,
+      })
+    }
+  } else {
+    const paidRunIds2026 = new Set(
+      paidRuns2026.filter((r) => r.period.startsWith('2026-') && r.status === 'PAID').map((r) => r.id),
+    )
+    const resultsByEmp = new Map<string, PayrollResult[]>()
+    for (const res of paidResults2026) {
+      if (!paidRunIds2026.has(res.runId)) continue
+      const list = resultsByEmp.get(res.employmentId) ?? []
+      list.push(res)
+      resultsByEmp.set(res.employmentId, list)
+    }
+
+    for (const emp of employees) {
+      if (emp.hireDate > '2026-12-31' || (emp.terminationDate && emp.terminationDate < '2026-01-01')) {
+        continue
+      }
+      const empResults = resultsByEmp.get(emp.employmentId) ?? []
+      const grossPay = empResults.reduce((s, r) => s + r.grossPay, 0)
+      const incomeTaxWithheld = empResults.reduce((s, r) => s + r.incomeTax, 0)
+      const localTaxWithheld = empResults.reduce((s, r) => s + r.localIncomeTax, 0)
+      out.push({
+        id: `YE-2026-${emp.employmentId}`,
+        employmentId: emp.employmentId,
+        taxYear: 2026,
+        grossPay,
+        incomeTaxWithheld,
+        localTaxWithheld,
+        basicDeductionCount: 1,
+        childCount: 0,
+        status: 'DRAFT',
+        estimatedFinalTax: null,
+        settlementAmount: null,
+        ruleVersion: 'KR-YE-2026-PREP',
+        collection: {
+          requested: '2026-12-15',
+          received: '',
+          supplement: '',
+          excluded: '',
+          owner: '인사 담당',
+        },
+        editReason: '2026년 귀속 연말정산 사전 안내 완료 (2027-01-15 간소화 개통 예정)',
+        updatedAt: now,
+      })
+    }
+  }
+
+  return out
+}
+
+export function completeRetirementsThroughCutoff(
+  settlements: RetirementSettlement[],
+  cutoff = DEMO_WORK_CUTOFF,
+): RetirementSettlement[] {
+  const maxTermDate = addDays(cutoff, -14)
+  return settlements
+    .filter((s) => s.status === 'DRAFT' && s.terminationDate <= maxTermDate)
+    .map((s) => ({
+      ...s,
+      status: 'CONFIRMED' as const,
+      manualEdited: true,
+      confirmedAt: `${addDays(s.terminationDate, 10)}T17:00:00+09:00`,
+      confirmedBy: 'HR_ADMIN',
+      note: s.note ? `${s.note} · 지급기한 내 정산 확정` : '지급기한 내 정산 확정',
+    }))
 }

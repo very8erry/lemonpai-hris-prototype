@@ -4,7 +4,7 @@ import type {StoredFile} from '../../domain/attachments'
 import type {CalendarEvent} from './operations'
 import type {CompanyInfo} from '../payroll/companyInfo'
 import {defaultCompanyInfo,seoulDate} from '../payroll/companyInfo'
-import {officialHolidays,hrCalendarSeed} from './scheduleData'
+import {officialHolidays,hrCalendarSeed,nextBusinessDay} from './scheduleData'
 export type WorkStatus='예정'|'진행중'|'외부 회신 대기'|'완료'|'취소'
 export type PhaseKind='내부 작업'|'외부 작업'|'회신 대기'|'승인'|'지급'|'신고 접수'|'납부'|'직원 통보'|'수령'|'교육'|'이행'
 export interface WorkRule {kind:'내부 마감'|'외부 합의'|'법정 기한';basis:string;url:string;checkedAt:string;effectiveFrom:string;effectiveTo:string;condition:string;verification:'확인 필요'|'자료 확인';holidayRule:'조정 없음'|'확인 필요'|'국세기본법 제5조'}
@@ -33,7 +33,7 @@ export function payrollTask(period:string,run:PayrollRun|undefined,settings:Work
  const phases=specs.map(([title,a,b,kind,min,max])=>({...stage(title,businessOffset(pay,a,kind==='외부 작업'?[]:events),businessOffset(pay,b,kind==='외부 작업'?[]:events),kind,min,max),offset:[a,b] as [number,number],owner:'인사 담당',externalOwner:settings.externalOwner,approver:settings.approver}));if(validDate(settings.attendanceClose)&&settings.attendanceClose.startsWith(period)){const close=settings.attendanceClose;phases[0].endDate=close;phases[0].startDate=businessOffset(close,-2,events);phases[1].startDate=businessOffset(close,1,events);phases[1].endDate=businessOffset(close,2,events)}phases[3].title=settings.calculator==='외부'?'노무사·급여 수임자 계산·질의·회신':'내부 급여 계산·질의·회신';phases[4].checks=payrollChecklist.map(label=>({id:crypto.randomUUID(),label,required:true,done:false}));phases[2].materials='근태 승인본·수당 공제·인사변동·지급조건';phases[5].todo='내부 재검증 작업과 외부 회신 대기시간을 분리 기록';
  const event=makeTask('PAYROLL',period,period+' 급여 운영','급여',phases);event.work={...event.work!,payrollAnchor:pay,payrollRunId:run?.id,anchorType:run?'급여월':'계획',delegation:settings.calculator,delegationScope:settings.delegationScope,condition:`${run?'저장된 실제 지급일':'당월 25일 계획'} ${raw}${!businessDay(pay,events)&&settings.holidayPayRule==='확인 필요'?' · 휴일 지급 규칙 확인 필요':''} · 외부 사무소 영업일 별도 확인 · 산정기간: ${settings.payPeriodDescription||'확인 필요'} · 근태마감: ${settings.attendanceClose||'확인 필요'}${phases[1].endDate>phases[2].startDate?' · 근태마감과 전달 일정 충돌 확인 필요':''}`};return event}
 export interface WorkTemplate {id:string;title:string;category:string;months:number[];repeat:'월별'|'분기별'|'연간'|'사건';condition:string;stages?:[string,PhaseKind][]}
-const annualTitles=[['연말정산 취합','연봉 변경','연차 부여·전년도 수당 검증','새해 법령·급여 설정','연간 보고 대상 확인'],['연말정산 보완·급여 반영·안내','승진·보상 후속'],['지급명세서 제출 검증','보험 보수총액 검증'],['건강보험 정산 반영','근로시간·휴게·휴일 점검'],['교육 운영','모성보호·휴직자 점검','국민연금 별도 신고 대상 확인'],['상반기 인원·인건비 분석','중간평가·하반기 채용계획','연차 촉진 준비'],['연차 1차 촉진·회신 추적','국민연금 변경 반영'],['휴가철 인력 운영','계약·차별 점검'],['차년도 인력·인건비 초안','교육·검진 미완료 점검'],['연차 2차 촉진','평가·보상 변경안 검토'],['연말 평가·연봉·승진안','차년도 예산','퇴직연금 점검','연말정산 준비'],['평가·보상 확정','연차·퇴직연금 마감','교육 보완','다음 해 급여 설정']]
+const annualTitles=[['전년도 귀속 연말정산 취합 (간소화 개통)','연봉 변경','연차 부여·전년도 수당 검증','새해 법령·급여 설정','연간 보고 대상 확인'],['전년도 귀속 연말정산 정산·2월 급여 반영','승진·보상 후속'],['근로소득 지급명세서·연말정산 원천세 제출','고용·산재 보수총액 신고·건강보험 정산 확인'],['건강보험 정산 반영','근로시간·휴게·휴일 점검'],['교육 운영','모성보호·휴직자 점검','국민연금 별도 신고 대상 확인'],['상반기 인원·인건비 분석','중간평가·하반기 채용계획','연차 촉진 준비'],['연차 1차 촉진·회신 추적','국민연금 변경 반영'],['휴가철 인력 운영','계약·차별 점검'],['차년도 인력·인건비 초안','교육·검진 미완료 점검'],['연차 2차 촉진','평가·보상 변경안 검토'],['연말 평가·연봉·승진안','차년도 예산','퇴직연금 점검'],['평가·보상 확정','연차·퇴직연금 마감','교육 보완','다음 해 급여 설정','연말정산 사전 준비 (당해 귀속)']]
 export const coverageCategories=['근로조건 서면명시·근로자명부·서류 보존','임금·명세서·공제·금품청산·휴업수당·도급 임금책임','근로시간·연장 한도·휴게·유급휴일','연차유급휴가','연소자·모성보호·출산·육아·단축','취업규칙·법령·단체협약','퇴직금·퇴직연금','괴롭힘·성희롱 예방·대응','최저임금·주지','성차별·비정규직 차별','노사협의회·고충처리','채용·온보딩·평가·승진·연봉·예산·복리후생','적용 대상 고용 보고·교육·건강검진']
 // The annual key stays stable even when the company corrects a certificate date.
 // Older manual registrations used the expiry date as their period and keep their own IDs.
@@ -211,9 +211,9 @@ function validateCertificate(w: WorkTask) {
 export const workTemplates:WorkTemplate[]=[smeTemplate,...['근태 마감·승인 확인','보험 자격·보수 처리','직원 문의 후속','인사 보고','법령 확인','교육·복리후생 운영','채용 운영','일용직 지급·근로내용 신고','외주 지급·소득 구분 확인'].map((title,i)=>({id:'MONTH-'+i,title,category:['근태','보험','직원 지원','인사 보고','법령','교육·복지','채용','일용직','외주'][i],months:[],repeat:'월별' as const,condition:'해당 월 대상·회사 운영조건 확인'})),{id:'TAX',title:'원천세·지방소득세 신고·납부',category:'세무',months:[],repeat:'월별',condition:'월별/반기 승인 여부·실제 지급월·세무사 수임 확인',stages:[['최종 지급자료 대사','내부 작업'],['홈택스 신고 접수 확인','신고 접수'],['국세 실제 납부 확인','납부'],['위택스 신고 접수 확인','신고 접수'],['지방소득세 실제 납부 확인','납부']]},{id:'COUNCIL',title:'노사협의회',category:'노사관계',months:[3,6,9,12],repeat:'분기별',condition:'법령상 사업장 단위·상시근로자 산정·설치 대상 확인',stages:[['안건 수집','내부 작업'],['안건 검토','내부 작업'],['개최 통보','직원 통보'],['회의 개최','내부 작업'],['회의록 확정','내부 작업'],['의결사항 이행','이행']]},{id:'RULES',title:'취업규칙 검토·변경',category:'취업규칙',months:[8],repeat:'연간',condition:'검토 후 변경 필요 여부·불이익 변경 판단',stages:[['규정 검토','내부 작업'],['의견청취 또는 필요한 동의','수령'],['신고 접수','신고 접수'],['직원 게시·통보','직원 통보'],['시행·후속 이행','이행']]},{id:'BARGAINING',title:'단체교섭',category:'노사관계',months:[8],repeat:'연간',condition:'노조 유무·실제 교섭 필요·범위 확인',stages:[['교섭 요구·권한 확인','내부 작업'],['교섭·합의 검토','내부 작업'],['직원 통보·이행','이행']]},...coverageCategories.map((title,i)=>({id:'COVERAGE-'+i,title,category:'누락 방지 검토',months:[i%12+1],repeat:'연간' as const,condition:'검토 대상 · 사업장 단위·업종·법령상 인원 산정·적용 시점 확인'})),...annualTitles.flatMap((titles,m)=>titles.map((title,i)=>({id:`ANNUAL-${m+1}-${i}`,title,category:'연간 집중 업무',months:[m+1],repeat:'연간' as const,condition:'수정 가능한 집중 운영 시기 · 법정 기한과 구분'})))]
 
 const annualSteps:Record<string,string>={
- 'ANNUAL-11-3':'대상자·위탁 범위 확인|제출서류·안내문 검토|자료 요청일 확정',
- 'ANNUAL-1-0':'자료 요청 및 제출 접수|미제출·일부 제출 재안내|보완·제외 사유 검증',
- 'ANNUAL-2-0':'공제 증빙·결정세액 대조|분납·환급 급여 반영|개인 결과 안내',
+ 'ANNUAL-12-4':'연말정산 대상자 확정·일괄제공 신청|임직원 사전 안내·비과세·급여대장 점검|12/31 지출·납입 마감 안내·취합 일정 확정',
+ 'ANNUAL-1-0':'국세청 간소화 개통(1/15)·공제자료 접수|미제출·중도입사자 전근무지 영수증 재안내|부양가족·공제증빙 보완·제외 사유 검증',
+ 'ANNUAL-2-0':'공제 증빙·결정세액 최종 대조|환급·분납(10만원 초과) 2월 급여 반영|근로소득 원천징수영수증 개별 교부',
  'ANNUAL-6-2':'발생분·휴직자 대조|개별 만료일 검토|서면 안내 준비',
  'ANNUAL-7-0':'대상자별 잔여 확인|1차 서면·도달 확인|미회신분 집계',
  'ANNUAL-10-0':'미회신·일부회신 검토|시기 지정·서면 통보|실제 사용·귀책 대조',
@@ -221,18 +221,18 @@ const annualSteps:Record<string,string>={
  'ANNUAL-1-3':'시행일·계약 변경 확인|신년도 요율·산출식 반영|급여 모의계산 대조',
  'ANNUAL-1-2':'개근·출근율 및 입사일 대조|이월·미사용 정산 검토|원장 및 첫 지급일 대사',
  'ANNUAL-12-1':'사용기한·퇴사자 구분|정산 증빙 확인|퇴직연금 납입액 대사',
- 'ANNUAL-3-0':'연간 지급액 대사|제출 오류·수정 반영|제출 접수증 확인',
- 'ANNUAL-3-1':'보험별 보수 대사|대상자·예외 검토|신고·정산 고지 대조',
+ 'ANNUAL-3-0':'연간 지급액·연말정산 세액 대사|지급명세서·원천세 오류 수정·최종 검증|국세청 지급명세서·원천세·지방소득세 신고·납부(3/10)',
+ 'ANNUAL-3-1':'전년도 연간 보수총액·간이지급명세서 대사|대상자·휴직자 예외 검토 및 건강보험 생략 확인|근로복지공단 고용·산재 보수총액 신고 접수(3/15)',
  'ANNUAL-9-1':'미이수·미검진 대상 확인|개인 재안내|교육·검진 증빙 확인'
 }
 function specificSteps(t:WorkTemplate):[string,PhaseKind][]|undefined{
  if(t.repeat!=='연간')return
  const names=annualSteps[t.id]?.split('|')??[t.title+' 대상·적용 근거',t.title+' 자료 대조',t.title+' 결과·후속 조치']
- return names.map(n=>[n,/서면|통보|안내/.test(n)?'직원 통보':/승인/.test(n)?'승인':/접수증/.test(n)?'신고 접수':'내부 작업'])
+ return names.map(n=>[n,/서면|통보|안내|교부|개통/.test(n)?'직원 통보':/승인/.test(n)?'승인':/접수증|신고·납부|신고 접수/.test(n)?'신고 접수':'내부 작업'])
 }
 export function adjacentCycles(year:number,settings:WorkSettings){
  return workTemplates.flatMap(t=>{
-  const month=({'ANNUAL-11-3':'11','ANNUAL-12-3':'12','ANNUAL-1-3':'01','ANNUAL-1-0':'01','ANNUAL-2-0':'02'} as Record<string,string>)[t.id]
+  const month=({'ANNUAL-12-4':'12','ANNUAL-12-3':'12','ANNUAL-1-3':'01','ANNUAL-1-0':'01','ANNUAL-2-0':'02','ANNUAL-3-0':'03'} as Record<string,string>)[t.id]
   if(!month)return []
   const row=templateTask(t,(year+(month>='11'?-1:1))+'-'+month,settings)
   return row?[row]:[]
@@ -240,7 +240,34 @@ export function adjacentCycles(year:number,settings:WorkSettings){
 }
 export function templateTask(t:WorkTemplate,period:string,settings:WorkSettings,anchor?:CertificateAnchor){
  if(t.id===smeTemplate.id)return anchor?.expiresOn.slice(0,7)===period?certificateTask(anchor,settings):null
- const o=settings.templateOverrides[t.id];if(o?.enabled===false)return null;const start=period+'-'+String(o?.startDay??5).padStart(2,'0'),last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate(),end=period+'-'+String(Math.min(last,o?.endDay??(t.id==='TAX'?10:20))).padStart(2,'0');const specs=t.stages??specificSteps(t)??[[t.title+' 준비','내부 작업'],[t.title.includes('교육')?'실시 확인':'검토·실행','내부 작업'],[t.title.includes('교육')?'미이수자 보완':'결과·후속 확인','이행']] as [string,PhaseKind][];const stages=specs.map(([title,kind],i)=>stage(title,addDays(start,Math.floor(i*(Number(end.slice(8))-Number(start.slice(8)))/specs.length)),i===specs.length-1?end:addDays(start,Math.floor((i+1)*(Number(end.slice(8))-Number(start.slice(8)))/specs.length)),kind,o?.estimateMin??.5,o?.estimateMax??2));const row=makeTask(t.id,period,o?.title??t.title,t.category,stages,'전체','전 사업장',o?.condition??t.condition);if(t.id.startsWith('COVERAGE-')||['COUNCIL','BARGAINING'].includes(t.id)||t.title.includes('연금')||t.category==='세무')row.work!.applicability='확인 필요';if(t.id==='COUNCIL'&&settings.council==='비대상'||t.id==='BARGAINING'&&settings.union==='없음'){row.work!.applicability='적용 제외';row.work!.exclusionReason='저장된 회사 적용 설정'}
+ const o=settings.templateOverrides[t.id];if(o?.enabled===false)return null
+ const yr=period.slice(0,4),last=new Date(Date.UTC(Number(yr),Number(period.slice(5)),0)).getUTCDate(),lastStr=String(last).padStart(2,'0')
+ const start=period+'-'+String(o?.startDay??5).padStart(2,'0'),end=period+'-'+String(Math.min(last,o?.endDay??(t.id==='TAX'?10:20))).padStart(2,'0')
+ const specs=t.stages??specificSteps(t)??[[t.title+' 준비','내부 작업'],[t.title.includes('교육')?'실시 확인':'검토·실행','내부 작업'],[t.title.includes('교육')?'미이수자 보완':'결과·후속 확인','이행']] as [string,PhaseKind][]
+ const customDates:Record<string,[string,string][]>={
+  'ANNUAL-12-4':[[`${yr}-12-01`,`${yr}-12-10`],[`${yr}-12-11`,`${yr}-12-18`],[`${yr}-12-21`,`${yr}-12-31`]],
+  'ANNUAL-1-0':[[`${yr}-01-15`,`${yr}-01-22`],[`${yr}-01-23`,`${yr}-01-27`],[`${yr}-01-28`,`${yr}-01-31`]],
+  'ANNUAL-2-0':[[`${yr}-02-01`,`${yr}-02-10`],[`${yr}-02-11`,`${yr}-02-25`],[`${yr}-02-26`,`${yr}-02-${lastStr}`]],
+  'ANNUAL-3-0':[[`${yr}-03-02`,`${yr}-03-05`],[`${yr}-03-06`,`${yr}-03-09`],[`${yr}-03-10`,nextBusinessDay(`${yr}-03-10`)]],
+  'ANNUAL-3-1':[[`${yr}-03-02`,`${yr}-03-06`],[`${yr}-03-07`,`${yr}-03-12`],[`${yr}-03-13`,nextBusinessDay(`${yr}-03-15`)]],
+ }
+ const useAgencyWindow=!o?.startDay&&!o?.endDay&&!!customDates[t.id]
+ const stages=specs.map(([title,kind],i)=>{
+  if(useAgencyWindow){
+   const [a,b]=customDates[t.id][i]
+   return stage(title,a,b,kind,o?.estimateMin??.5,o?.estimateMax??2)
+  }
+  return stage(title,addDays(start,Math.floor(i*(Number(end.slice(8))-Number(start.slice(8)))/specs.length)),i===specs.length-1?end:addDays(start,Math.floor((i+1)*(Number(end.slice(8))-Number(start.slice(8)))/specs.length)),kind,o?.estimateMin??.5,o?.estimateMax??2)
+ })
+ const row=makeTask(t.id,period,o?.title??t.title,t.category,stages,'전체','전 사업장',o?.condition??t.condition)
+ if(t.id==='ANNUAL-12-4'||t.id==='ANNUAL-1-0'||t.id==='ANNUAL-2-0'||t.id==='ANNUAL-3-0'){
+  const taxYear=t.id==='ANNUAL-12-4'?Number(yr):Number(yr)-1
+  row.work!.rule={...baseRule(`${taxYear}년 귀속 연말정산 · 국세청 간소화 1/15 개통, 2월 급여 반영, 3/10 지급명세서·원천세 마감`),kind:t.id==='ANNUAL-3-0'?'법정 기한':'내부 마감',basis:'국세청 2026 연말정산 일정 (12월 일괄제공·사전안내 / 1.15 간소화 개통 / 2월 정산·교부 / 3.10 지급명세서)',url:'https://nts.go.kr/nts/ad/taxSchdul/selectList.do?mi=135747',checkedAt:'2026-12-18',effectiveFrom:`${taxYear}-12-01`,effectiveTo:nextBusinessDay(`${taxYear+1}-03-10`),verification:'확인 필요',holidayRule:'국세기본법 제5조'}
+ }
+ if(t.id==='ANNUAL-3-1'){
+  row.work!.rule={...baseRule(`${Number(yr)-1}년 귀속 고용·산재 보수총액 신고 · 건강보험 간이지급명세서 제출 시 생략 확인`),kind:'법정 기한',basis:'근로복지공단·고용노동부 2026 보수총액 신고 일정 (매년 3/15, 휴일 시 익영업일 → 2026-03-16)',url:'https://www.moel.go.kr',checkedAt:'2026-12-18',effectiveFrom:`${yr}-03-01`,effectiveTo:nextBusinessDay(`${yr}-03-15`),verification:'확인 필요',holidayRule:'국세기본법 제5조'}
+ }
+ if(t.id.startsWith('COVERAGE-')||['COUNCIL','BARGAINING'].includes(t.id)||t.title.includes('연금')||t.category==='세무')row.work!.applicability='확인 필요';if(t.id==='COUNCIL'&&settings.council==='비대상'||t.id==='BARGAINING'&&settings.union==='없음'){row.work!.applicability='적용 제외';row.work!.exclusionReason='저장된 회사 적용 설정'}
  if(t.id==='TAX'){row.work!.rule={...baseRule(t.condition),kind:'법정 기한',basis:'국세청 2026.12 세무일정 · 월납 원천세 12/10 확인. 다른 월·지방세·반기 개별 확인',url:'https://nts.go.kr/nts/ad/taxSchdul/selectList.do?mi=135747&taxMonth=12&taxYear=2026',checkedAt:'2026-11-03',effectiveFrom:'2026-12-01',effectiveTo:'2026-12-31',verification:'확인 필요',holidayRule:'국세기본법 제5조'};if(period==='2026-12'&&settings.taxCycle==='매월'){row.endDate='2026-12-10';row.work!.stages=row.work!.stages.map(s=>({...s,endDate:'2026-12-10',startDate:s.startDate>'2026-12-10'?'2026-12-10':s.startDate}));row.work!.applicability='적용'}}return row}
 export function reconcileGenerated(existing:CalendarEvent[],candidates:CalendarEvent[]){const map=new Map(existing.map(e=>[e.id,e]));for(const c of candidates){const old=map.get(c.id);if(!old){map.set(c.id,c);continue}if(!old.work||old.work.deletedAt)continue;if(old.work.templateId==='PAYROLL'&&!old.work.manual&&!['완료','취소'].includes(old.work.status)&&c.work?.payrollRunId&&!old.work.payrollRunId&&c.work.payrollAnchor===old.work.payrollAnchor){map.set(old.id,{...old,work:{...old.work,payrollRunId:c.work.payrollRunId,anchorType:'급여월',condition:old.work.condition===payrollTask(old.work.period,undefined,defaultWorkSettings,[]).work!.condition?c.work.condition:old.work.condition}})}/* existing task edits and completions are never silently regenerated */}return [...map.values()]}
 export interface ScheduleSources {issues?:import('./operations').Issue[];employees:EmployeeView[];runs:PayrollRun[];leaves:LeaveCase[];ledgers:AnnualLeaveLedger[];visas:{id:string;employmentId:string;expiryDate:string}[]}

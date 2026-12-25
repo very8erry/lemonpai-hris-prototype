@@ -31,9 +31,11 @@ export function documentState(row: YearEndTaxCase) {
 }
 const missing = (r: YearEndTaxCase) => ['미제출', '일부 제출', '보완 요청'].includes(documentState(r))
 const cycles: Record<string, string> = {
+  'ANNUAL-12-4': '연말정산',
   'ANNUAL-11-3': '연말정산',
   'ANNUAL-1-0': '연말정산',
   'ANNUAL-2-0': '연말정산',
+  'ANNUAL-3-0': '연말정산',
   'ANNUAL-6-2': '연차 사용촉진',
   'ANNUAL-7-0': '연차 사용촉진',
   'ANNUAL-10-0': '연차 사용촉진',
@@ -45,8 +47,16 @@ export function annualGroup(e: CalendarEvent) {
   const w = e.work!
   const year = +e.startDate.slice(0, 4),
     cycle = cycles[w.templateId]
-  if (cycle)
-    return cycle + ' · ' + (year + (w.templateId === 'ANNUAL-11-3' || w.templateId === 'ANNUAL-12-3' ? 1 : 0))
+  if (cycle === '연말정산') {
+    const taxYear = w.templateId === 'ANNUAL-12-4' || w.templateId === 'ANNUAL-11-3' ? year : year - 1
+    return `${taxYear}년 귀속 연말정산 (${taxYear}.12 사전준비 ~ ${taxYear + 1}.03 신고)`
+  }
+  if (cycle === '신년도 기초자료') {
+    return `${year + (w.templateId === 'ANNUAL-12-3' ? 1 : 0)}년 신년도 기초자료`
+  }
+  if (cycle === '연차 사용촉진') {
+    return `${year}년 연차 사용촉진`
+  }
   return e.title
 }
 export const annualEvent = (e: CalendarEvent) =>
@@ -77,7 +87,9 @@ function todayStage(e: CalendarEvent, today: string) {
     .sort((a, b) => a.endDate.localeCompare(b.endDate))[0]
 }
 const collectsDocuments = (e: CalendarEvent) =>
-  e.work?.templateId === 'ANNUAL-1-0' || e.work?.templateId === 'ANNUAL-11-3'
+  e.work?.templateId === 'ANNUAL-12-4' ||
+  e.work?.templateId === 'ANNUAL-1-0' ||
+  e.work?.templateId === 'ANNUAL-11-3'
 
 export function alertsFor(events: CalendarEvent[], today: string, cases: YearEndTaxCase[]) {
   return events
@@ -491,7 +503,9 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
         자료수집 귀속연도
         <select value={tax} onChange={(e) => taxYear(+e.target.value)}>
           {[year, year - 1].map((y) => (
-            <option key={y}>{y}</option>
+            <option key={y} value={y}>
+              {y}년 귀속 ({y}.12 사전준비 · {y + 1}.01~03 정산)
+            </option>
           ))}
         </select>
       </div>

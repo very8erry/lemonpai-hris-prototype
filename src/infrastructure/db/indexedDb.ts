@@ -22,8 +22,10 @@ import {validateDocumentReview} from '../../modules/payroll/yearEndDocuments'
 import {documentTasks,projectWork,stripWorkflowState} from '../../modules/operations/planningReview'
 import {proposeYear,proposeEvent,proposeSettings,proposePayDate,reviewChange,recordDelivery} from './planningRepository'
 import {archivePolicy} from '../../modules/operations/policyReading'
-import {adjacentCycles,generateWorkYear,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,type ScheduleSources} from '../../modules/operations/workSchedule'
-import {DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,completeWorkEventThroughCutoff,syncIssueProgressThroughCutoff} from '../../modules/operations/demoWorkCompletion'
+import {adjacentCycles,generateWorkYear,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,templateTask,workTemplates,type ScheduleSources} from '../../modules/operations/workSchedule'
+import {DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,buildCompletedLeaveIssues,completeWorkEventThroughCutoff,completeYearEndCasesThroughCutoff,completeRetirementsThroughCutoff} from '../../modules/operations/demoWorkCompletion'
+import {initialWithholding} from '../../modules/payroll/withholdingForm'
+import {nextBusinessDay} from '../../modules/operations/scheduleData'
 import {seedStaffNotices} from './staffNoticesSeed'
 import {seedEthicsCode} from './ethicsSeed'
 import {seedWorkRules} from './workRulesSeed'
@@ -1240,46 +1242,222 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   }
   private async ensureDemoWorkCompleted(){
     if(await this.getOne(STORES.meta,DEMO_WORK_META_KEY)||await this.getOne(STORES.meta,'importedData'))return
-    const company=await this.getCompany()
-    if(!company.id.startsWith('DEMO')){
+    const company0=await this.getCompany()
+    if(!company0.id.startsWith('DEMO')){
       await this.put(STORES.meta,{id:DEMO_WORK_META_KEY,value:DEMO_WORK_CUTOFF})
       return
     }
-    await this.populateWorkYear(2026)
-    const [events,issues,employments]=await Promise.all([
+    const now=new Date().toISOString()
+
+    // 1. 일용직 2026-11 근무내역 생성 + 2025-01~2026-11 확정·마감 (12월분은 익년 1/15 기한으로 미확정 유지)
+    const [workers,rawDailyRecords,calendar0]=await Promise.all([
+      this.listDailyWorkers(),
+      this.listDailyWorkRecords(),
       this.getAll<CalendarEvent>(STORES.calendarEvents),
-      this.getAll<import('../../modules/operations/operations').Issue>(STORES.issues),
-      this.getAll<Employment>(STORES.employments),
     ])
+    const generatedDailyRecords:DailyWorkRecord[]=[]
+    if(company0.demoHistoryVersion&&!company0.dailyClosed?.['2026-11']){
+      const demoWorkers=workers.filter(w=>/^DW-\d{4}$/.test(w.id)&&w.startDate<='2026-11-30'&&(!w.endDate||w.endDate>='2026-11-01'))
+      const bizDays=Array.from({length:30},(_,i)=>`2026-11-${String(i+1).padStart(2,'0')}`).filter(d=>!dayPolicy(d,calendar0).off)
+      for(let wi=0;wi<demoWorkers.length;wi++){
+        const w=demoWorkers[wi]
+        if(rawDailyRecords.some(r=>r.dailyWorkerId===w.id&&r.workDate.startsWith('2026-11')))continue
+        const picks=bizDays.filter((_,i)=>i%5===wi%5).slice(0,2+(wi%3))
+        for(const workDate of picks){
+          if(workDate<w.startDate||(w.endDate&&workDate>w.endDate))continue
+          generatedDailyRecords.push(calculateDailyWorkRecord(w,workDate,8,'가상 IT 이벤트 운영지원',{otherAllowance:20000}))
+        }
+      }
+    }
+    const allDailyRecords=[...rawDailyRecords,...generatedDailyRecords]
+    const dailyToConfirm=allDailyRecords.filter(r=>r.workDate<='2026-11-30'&&!r.confirmedAt&&!r.insuranceErrors?.length&&!!r.insuranceQualificationSnapshot).map(r=>({
+      ...r,
+      confirmedAt:`${nextBusinessDay(r.workDate.slice(0,7)==='2026-11'?'2026-12-15':`${Number(r.workDate.slice(0,4))+Math.floor(Number(r.workDate.slice(5,7))/12)}-${String(Number(r.workDate.slice(5,7))%12+1).padStart(2,'0')}-15`)}T15:00:00+09:00`,
+      confirmedBy:'HR_ADMIN',
+    }))
+    const dailyClosedUpdate={...company0.dailyClosed}
+    const dailyPeriodsToClose=new Set(allDailyRecords.filter(r=>r.workDate<='2026-11-30').map(r=>r.workDate.slice(0,7)))
+    for(const period of dailyPeriodsToClose){
+      if(dailyClosedUpdate[period])continue
+      const rows=allDailyRecords.filter(r=>r.workDate.startsWith(period))
+      if(rows.length&&rows.every(r=>!r.insuranceErrors?.length&&!!r.insuranceQualificationSnapshot)){
+        const y=Number(period.slice(0,4)),m=Number(period.slice(5,7))
+        const nextPeriod=`${y+Math.floor(m/12)}-${String(m%12+1).padStart(2,'0')}`
+        dailyClosedUpdate[period]=`${nextBusinessDay(nextPeriod+'-15')}T17:00:00+09:00`
+      }
+    }
+    if(generatedDailyRecords.length||dailyToConfirm.length||JSON.stringify(dailyClosedUpdate)!==JSON.stringify(company0.dailyClosed)){
+      const txD=this.requireDb().transaction([STORES.dailyWorkRecords,STORES.company],'readwrite'),doneD=txDone(txD)
+      generatedDailyRecords.forEach(r=>txD.objectStore(STORES.dailyWorkRecords).put(r))
+      dailyToConfirm.forEach(r=>txD.objectStore(STORES.dailyWorkRecords).put(r))
+      txD.objectStore(STORES.company).put({...company0,dailyClosed:dailyClosedUpdate})
+      await doneD
+    }
+
+    // 2. 정규직 2026-10 / 2026-11 급여 지급완료(PAID) + 2026-12 급여 계산(CALCULATED) + 원천세 신고서(withholdingDrafts)
+    const [employments,summaries0,runs0,items0,leaves0,dependents0]=await Promise.all([
+      this.getAll<Employment>(STORES.employments),
+      this.listAttendanceMonthlySummaries(),
+      this.listPayrollRuns(),
+      this.listPayrollItemMasters(),
+      this.listLeaveCases(),
+      this.getAll<Dependent>(STORES.dependents),
+    ])
+    const demoEmps=employments.filter(e=>/^EMPLOY-\d{5}$/.test(e.id))
+    const canCreateDemoRun=(period:string)=>{
+      if(runs0.some(r=>r.period===period))return false
+      const active=demoEmps.filter(e=>e.hireDate<=monthEnd(period)&&(!e.terminationDate||e.terminationDate>=monthStart(period)))
+      if(!active.length)return false
+      const summarySet=new Set(summaries0.filter(s=>s.period===period).map(s=>s.employmentId))
+      return active.every(e=>summarySet.has(e.id))
+    }
+    const createdPaidPeriods:string[]=[]
+    for(const [period,payDate] of [['2026-10','2026-10-23'],['2026-11','2026-11-25']] as const){
+      if(!canCreateDemoRun(period))continue
+      const run=await this.createPayrollRun({period,payDate,note:'가상 월별 실습 급여'},true)
+      const entries=await this.listPayrollEntries(run.id)
+      const enriched:PayrollEntry[]=[]
+      for(const entry of entries){
+        if(entry.memo||entry.incomeTaxManual!==0||entry.taxableAllowance||entry.bonus||entry.overtimePay||entry.otherEarnings)continue
+        enriched.push(this.demoEntry(entry,run,items0,leaves0,dependents0).entry)
+      }
+      if(enriched.length){
+        const txE=this.requireDb().transaction(STORES.payrollEntries,'readwrite'),doneE=txDone(txE)
+        enriched.forEach(e=>txE.objectStore(STORES.payrollEntries).put(e))
+        await doneE
+      }
+      const validation=await this.validatePayrollRun(run.id)
+      if(validation.errors>0)continue
+      const liveRun=(await this.getPayrollRun(run.id))!
+      const cNow=await this.getCompany()
+      const periodSummaries=(await this.listAttendanceMonthlySummaries()).filter(s=>s.period===period)
+      const txP=this.requireDb().transaction([STORES.payrollRuns,STORES.payrollEntries,STORES.payrollResults,STORES.socialInsuranceProfiles,STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.attendanceSettings,STORES.workSchedules,STORES.calendarEvents,STORES.policyDocuments,STORES.employments,STORES.assignments,STORES.company,STORES.leaveCases,STORES.auditLogs],'readwrite'),doneP=txDone(txP)
+      try{
+        await this.assertPayrollConfirmationSources(txP,liveRun)
+        const paidAt=`${payDate}T09:00:00+09:00`
+        txP.objectStore(STORES.payrollRuns).put({...liveRun,status:'PAID',validatedAt:liveRun.validatedAt??now,confirmedAt:now,closedAt:now,paidAt})
+        periodSummaries.filter(s=>!s.confirmedAt).forEach(s=>txP.objectStore(STORES.attendanceMonthlySummaries).put({...s,confirmedAt:now,confirmedBy:'HR_ADMIN'}))
+        txP.objectStore(STORES.company).put({...cNow,attendanceClosed:{...cNow.attendanceClosed,[period]:now}})
+        txP.objectStore(STORES.auditLogs).put({id:`AUD-DEMO-PAID-${period}`,occurredAt:now,actor:'HR_ADMIN',action:'COMPLETE_DEMO_PAYROLL_PAID',entityType:'PAYROLL_RUN',entityId:run.id,detail:JSON.stringify({period,payDate,status:'PAID'})})
+        await doneP
+        createdPaidPeriods.push(period)
+      }catch(error){try{txP.abort()}catch{}await doneP.catch(()=>{});throw error}
+    }
+    if(canCreateDemoRun('2026-12')){
+      const run=await this.createPayrollRun({period:'2026-12',payDate:'2026-12-24',note:'가상 월별 실습 급여'},true)
+      const entries=await this.listPayrollEntries(run.id)
+      const enriched:PayrollEntry[]=[]
+      for(const entry of entries){
+        if(entry.memo||entry.incomeTaxManual!==0||entry.taxableAllowance||entry.bonus||entry.overtimePay||entry.otherEarnings)continue
+        enriched.push(this.demoEntry(entry,run,items0,leaves0,dependents0).entry)
+      }
+      if(enriched.length){
+        const txE=this.requireDb().transaction(STORES.payrollEntries,'readwrite'),doneE=txDone(txE)
+        enriched.forEach(e=>txE.objectStore(STORES.payrollEntries).put(e))
+        await doneE
+      }
+      await this.calculatePayrollRun(run.id,undefined,false)
+    }
+
+    // 2b. 원천징수이행상황신고서 검토완료 draft 저장 (PAID 급여월 <= 2026-11)
+    const [allRunsNow,allResultsNow,allEntriesNow,allDailyNow,company1]=await Promise.all([
+      this.listPayrollRuns(),
+      this.getAll<PayrollResult>(STORES.payrollResults),
+      this.getAll<PayrollEntry>(STORES.payrollEntries),
+      this.listDailyWorkRecords(),
+      this.getCompany(),
+    ])
+    const paidRunsThroughNov=allRunsNow.filter(r=>r.status==='PAID'&&r.period<='2026-11'&&!!r.payDate)
+    const infoNow={...defaultCompanyInfo,name:company1.name,...company1.reportingInfo}
+    const nextWithholdingDrafts={...company1.withholdingDrafts}
+    let withholdingAdded=0
+    for(const run of paidRunsThroughNov){
+      if(nextWithholdingDrafts[run.id])continue
+      const runResults=allResultsNow.filter(r=>r.runId===run.id)
+      const runEntries=allEntriesNow.filter(e=>e.runId===run.id)
+      const draft=initialWithholding(run,runResults,runEntries,allDailyNow)
+      nextWithholdingDrafts[run.id]={...draft,taxOffice:'강남세무서',email:infoNow.email??'',reviewed:true,note:`${run.period} 귀속 원천세·지방소득세 신고 완료 (기준일 ${DEMO_WORK_CUTOFF})`}
+      withholdingAdded++
+    }
+
+    // 3. 수시업무 (7월·10월 장기 이슈 생성 및 12/18 기준 정상 처리)
+    const [issues0,employeesNow,yeCases0,retirements0]=await Promise.all([
+      this.getAll<import('../../modules/operations/operations').Issue>(STORES.issues),
+      this.listEmployees(),
+      this.listYearEndTaxCases(),
+      this.listRetirementSettlements(),
+    ])
+    const updatedIssues=buildCompletedLeaveIssues(leaves0,issues0,DEMO_WORK_CUTOFF)
+
+    // 4. 연말정산 (2025년 귀속 확정 + 2026년 귀속 12월 사전준비) & 퇴직정산 (지급기한 경과분 확정)
+    const paidRuns2026=allRunsNow.filter(r=>r.period.startsWith('2026-')&&r.status==='PAID')
+    const paidResults2026=allResultsNow.filter(r=>paidRuns2026.some(run=>run.id===r.runId))
+    const updatedYearEnd=completeYearEndCasesThroughCutoff(yeCases0,employeesNow,paidRuns2026,paidResults2026,DEMO_WORK_CUTOFF)
+    const updatedRetirements=completeRetirementsThroughCutoff(retirements0,DEMO_WORK_CUTOFF)
+
+    // 5. 업무일정 2026 국세청·공단 일정 재동기화 (ANNUAL-11-3 제거 → ANNUAL-12-4, 1/15·3/10·3/16 반영)
+    const eventsBefore=await this.getAll<CalendarEvent>(STORES.calendarEvents)
+    const settingsNow={...defaultWorkSettings,...infoNow.workPlanning}
+    const refreshTargets=new Map([
+      ['ANNUAL-1-0','2026-01'],
+      ['ANNUAL-2-0','2026-02'],
+      ['ANNUAL-3-0','2026-03'],
+      ['ANNUAL-3-1','2026-03'],
+    ])
+    const eventMigrations:CalendarEvent[]=[]
+    for(const ev of eventsBefore){
+      if(!ev.work||ev.work.manual||ev.work.deletedAt)continue
+      if(ev.work.templateId==='ANNUAL-11-3'&&(ev.work.period==='2025-11'||ev.work.period==='2026-11')&&ev.work.status!=='완료'){
+        eventMigrations.push({...ev,note:'12월 연말정산 사전 준비(ANNUAL-12-4)로 일정 개편',work:{...ev.work,deletedAt:now}})
+        continue
+      }
+      const targetPeriod=refreshTargets.get(ev.work.templateId)
+      if(targetPeriod&&ev.work.period===targetPeriod&&ev.work.status!=='완료'){
+        const tpl=workTemplates.find(t=>t.id===ev.work!.templateId)
+        const refreshed=tpl?templateTask(tpl,targetPeriod,settingsNow):null
+        if(refreshed){
+          refreshed.work!.approval=ev.work.approval??{approvedAt:now,approvedBy:'SYSTEM',proposalId:'MIGRATE-2026-NTS'}
+          eventMigrations.push(stripWorkflowState(refreshed))
+        }
+      }
+    }
+    if(eventMigrations.length){
+      const txM=this.requireDb().transaction(STORES.calendarEvents,'readwrite'),doneM=txDone(txM)
+      eventMigrations.forEach(ev=>txM.objectStore(STORES.calendarEvents).put(ev))
+      await doneM
+    }
+    await this.populateWorkYear(2026)
+    const eventsNow=await this.getAll<CalendarEvent>(STORES.calendarEvents)
     const empRefs=employments.map(e=>({employmentId:e.id}))
     const updatedEvents:CalendarEvent[]=[]
-    for(const ev of events){
+    for(const ev of eventsNow){
       if(!ev.work)continue
-      if(!ev.startDate.startsWith('2026-')&&!ev.work.period.startsWith('2026'))continue
+      if(!ev.startDate.startsWith('2026-')&&!ev.work.period.startsWith('2026')&&!ev.work.period.startsWith('2025-12'))continue
       const {event:next,changed}=completeWorkEventThroughCutoff(ev,DEMO_WORK_CUTOFF,empRefs)
       if(changed)updatedEvents.push(stripWorkflowState(next))
     }
-    const existingIds=new Set(events.map(e=>e.id))
+    const existingIds=new Set(eventsNow.map(e=>e.id))
     const urgentToAdd=buildDemoUrgentEvents().filter(u=>!existingIds.has(u.id))
-    const updatedIssues:import('../../modules/operations/operations').Issue[]=[]
-    for(const issue of issues){
-      const {issue:next,changed}=syncIssueProgressThroughCutoff(issue,DEMO_WORK_CUTOFF)
-      if(changed)updatedIssues.push(next)
-    }
-    const now=new Date().toISOString()
-    const tx=this.requireDb().transaction([STORES.calendarEvents,STORES.issues,STORES.meta,STORES.auditLogs],'readwrite'),done=txDone(tx)
+
+    const tx=this.requireDb().transaction([STORES.calendarEvents,STORES.issues,STORES.yearEndTaxCases,STORES.retirementSettlements,STORES.company,STORES.meta,STORES.auditLogs],'readwrite'),done=txDone(tx)
     updatedEvents.forEach(ev=>tx.objectStore(STORES.calendarEvents).put(ev))
     urgentToAdd.forEach(ev=>tx.objectStore(STORES.calendarEvents).put(ev))
     updatedIssues.forEach(iss=>tx.objectStore(STORES.issues).put(iss))
+    updatedYearEnd.forEach(y=>tx.objectStore(STORES.yearEndTaxCases).put(y))
+    updatedRetirements.forEach(r=>tx.objectStore(STORES.retirementSettlements).put(r))
+    if(withholdingAdded>0){
+      const liveCompany=await requestToPromise<Company>(tx.objectStore(STORES.company).get(company1.id))
+      tx.objectStore(STORES.company).put({...liveCompany,withholdingDrafts:nextWithholdingDrafts})
+    }
     tx.objectStore(STORES.meta).put({id:DEMO_WORK_META_KEY,value:DEMO_WORK_CUTOFF})
     tx.objectStore(STORES.auditLogs).put({
-      id:`AUD-DEMO-WORK-${DEMO_WORK_CUTOFF}`,
+      id:`AUD-DEMO-OPS-${DEMO_WORK_CUTOFF}-V2`,
       occurredAt:now,
       actor:'SYSTEM',
-      action:'COMPLETE_DEMO_WORK_THROUGH_CUTOFF',
-      entityType:'calendarEvents',
-      entityId:DEMO_WORK_CUTOFF,
-      detail:JSON.stringify({cutoff:DEMO_WORK_CUTOFF,completedOrProgressedEvents:updatedEvents.length,addedUrgentEvents:urgentToAdd.length,updatedIssues:updatedIssues.length}),
+      action:'COMPLETE_DEMO_OPERATIONS_THROUGH_CUTOFF',
+      entityType:'COMPANY',
+      entityId:company1.id,
+      detail:JSON.stringify({cutoff:DEMO_WORK_CUTOFF,paidPeriods:createdPaidPeriods,withholdingAdded,dailyGenerated:generatedDailyRecords.length,dailyConfirmed:dailyToConfirm.length,eventsUpdated:updatedEvents.length,urgentAdded:urgentToAdd.length,issuesUpdated:updatedIssues.length,yearEndUpdated:updatedYearEnd.length,retirementsConfirmed:updatedRetirements.length}),
     })
     await done
   }
