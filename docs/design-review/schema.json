@@ -5754,7 +5754,7 @@
       {
         "name": "kind",
         "optional": false,
-        "type": "'ACQUISITION'|'LOSS'|'REMUNERATION'|'SEPARATION'|'SIMPLIFIED'",
+        "type": "'ACQUISITION'|'LOSS'|'REMUNERATION'|'SEPARATION'|'SIMPLIFIED'|'NHIS_WEB_FORM'",
         "line": 13
       },
       {

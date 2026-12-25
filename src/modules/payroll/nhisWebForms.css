@@ -1,0 +1,180 @@
+.nhisWorkspace {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.nhisSidebar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nhisSidebar h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--foreground);
+}
+
+.nhisGroupLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  padding: 6px 4px 2px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.nhisMenuBtn {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 7px;
+  padding: 7px 9px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.nhisMenuBtn:hover {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.nhisMenuBtn.active {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  font-weight: 650;
+}
+
+.nhisMenuBtn small {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 400;
+}
+
+.nhisEditorCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.nhisEditorHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.nhisEditorHead h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.nhisFormCode {
+  font-size: 11.5px;
+  color: #475569;
+  margin-top: 3px;
+}
+
+.nhisRevBanner {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #115e59;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.nhisAgencyChecks {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12.5px;
+}
+
+.nhisSectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nhisSectionBlock h5 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: #1e293b;
+  padding-left: 7px;
+  border-left: 3px solid #2563eb;
+}
+
+.nhisFieldGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nhisFieldGrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.nhisFieldGrid label.wide {
+  grid-column: span 2;
+}
+
+.nhisConsentBox {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+@media (max-width: 960px) {
+  .nhisWorkspace {
+    grid-template-columns: 1fr;
+  }
+  .nhisFieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .nhisFieldGrid {
+    grid-template-columns: 1fr;
+  }
+  .nhisFieldGrid label.wide {
+    grid-column: span 1;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Upload, FileDown, UserRoundPlus, Plus, Save, Trash2, House, Search, History, FileEdit } from 'lucide-react'
-import type { EmployeeView, PayrollEntry, PayrollRun } from '../../domain/types'
+import { Download, Upload, FileDown, UserRoundPlus, Plus, Save, Trash2, House, Search, History, FileEdit, Printer } from 'lucide-react'
+import type { EmployeeView, PayrollEntry, PayrollResult, PayrollRun } from '../../domain/types'
 import type { PayrollService } from './payrollService'
 import type { FilingDraft } from '../operations/operations'
 import { Button } from '../../components/ui/button'
@@ -11,6 +11,7 @@ import { ScrollTable } from '../../components/ScrollTable'
 import { seoulDate } from './companyInfo'
 import { ediFields, emptyEdi, exportEdi, readEdi, type EdiKind, type EdiRow } from './ediFiling'
 import { nextCalendarDay } from './filingWorksheet'
+import { buildEdiPrintableHtml } from './nhisWebForms'
 
 interface ReportedRecord {
   key: string
@@ -49,22 +50,56 @@ export function EdiInsuranceWorksheet({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'SAVED' | 'EXISTING' | 'PERIOD_TARGET'>('ALL')
   const [query, setQuery] = useState('')
   const [allEntries, setAllEntries] = useState<PayrollEntry[]>([])
-  const [companyMeta, setCompanyMeta] = useState<{ name: string; telephone: string; occupationCode: string }>({
+  const [companyMeta, setCompanyMeta] = useState<{
+    name: string
+    managementNumber: string
+    address: string
+    representative: string
+    telephone: string
+    occupationCode: string
+    nationalityCode: string
+    impositionCode: string
+    impositionReasonCode: string
+  }>({
     name: '',
+    managementNumber: '',
+    address: '',
+    representative: '',
     telephone: '',
     occupationCode: '',
+    nationalityCode: '100',
+    impositionCode: '',
+    impositionReasonCode: '',
   })
   const upload = useRef<HTMLInputElement>(null)
   const fields = ediFields(kind)
   const title = kind === 'ACQUISITION' ? '자격취득신고서' : '자격상실신고서'
   const dateLabel = kind === 'ACQUISITION' ? '취득일(입사일)' : '상실일(퇴사익일)'
+  const formCodeText =
+    kind === 'ACQUISITION'
+      ? '국민건강보험법 시행규칙 [별지 제6호서식] · 2024.8.1 이후 공통서식 정비 반영'
+      : '국민건강보험법 시행규칙 [별지 제8호서식] · 2024.8.1 이후 공통서식 정비 반영'
+  const officialFormUrl =
+    kind === 'ACQUISITION'
+      ? 'https://www.nhis.or.kr/static/html/wbdb/f/wbdbf0101.html'
+      : 'https://www.nhis.or.kr/static/html/wbdb/f/wbdbf0201.html'
 
   useEffect(() => {
     void service.operations().then((o) =>
       setDrafts(o.filingDrafts.filter((d) => d.kind === kind && d.ruleVersion === 'NHIS-EDI-v078')),
     )
     void service.companyInfo().then((c) =>
-      setCompanyMeta({ name: c.name, telephone: c.telephone, occupationCode: c.occupationCode }),
+      setCompanyMeta({
+        name: c.name,
+        managementNumber: c.managementNumber,
+        address: c.address,
+        representative: c.representative,
+        telephone: c.telephone,
+        occupationCode: c.occupationCode,
+        nationalityCode: c.nationalityCode ?? '100',
+        impositionCode: c.impositionCode ?? '',
+        impositionReasonCode: c.impositionReasonCode ?? '',
+      }),
     )
   }, [kind, service])
 
@@ -93,7 +128,6 @@ export function EdiInsuranceWorksheet({
     const empById = new Map(employees.map((e) => [e.employmentId, e]))
     const empByName = new Map(employees.map((e) => [e.name, e]))
 
-    // 1. Saved EDI drafts (actual filed history in this workspace)
     for (const draft of [...drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
       for (const raw of draft.rows) {
         const empId = String(raw.employeeId ?? '')
@@ -129,14 +163,12 @@ export function EdiInsuranceWorksheet({
       }
     }
 
-    // 2. Existing employees in HR Master who already acquired or lost eligibility
     const periodEnd = `${period}-31`
     for (const e of employees) {
       if (map.has(e.employmentId)) continue
       const isPeriodTarget =
         kind === 'ACQUISITION' ? e.hireDate.startsWith(period) : !!e.terminationDate?.startsWith(period)
-      const isExisting =
-        kind === 'ACQUISITION' ? e.hireDate <= periodEnd : !!e.terminationDate
+      const isExisting = kind === 'ACQUISITION' ? e.hireDate <= periodEnd : !!e.terminationDate
       if (!isPeriodTarget && !isExisting) continue
       const entry = entryByEmp.get(e.employmentId)
       const eventDate =
@@ -167,7 +199,9 @@ export function EdiInsuranceWorksheet({
       })
     }
 
-    return [...map.values()].sort((a, b) => b.eventDate.localeCompare(a.eventDate) || a.employeeNumber.localeCompare(b.employeeNumber))
+    return [...map.values()].sort(
+      (a, b) => b.eventDate.localeCompare(a.eventDate) || a.employeeNumber.localeCompare(b.employeeNumber),
+    )
   }, [companyMeta.occupationCode, drafts, employees, entryByEmp, kind, period])
 
   const filteredReported = useMemo(() => {
@@ -195,13 +229,18 @@ export function EdiInsuranceWorksheet({
     }
   }
 
-  const buildRowFromEmployee = (e: EmployeeView, entry?: PayrollEntry): EdiRow => {
+  const buildRowFromEmployee = (
+    e: EmployeeView,
+    entry?: PayrollEntry,
+    lossTotals?: { currTotal: number; currMonths: number; prevTotal: number; prevMonths: number },
+  ): EdiRow => {
     const r = emptyEdi(kind)
     const date = (kind === 'ACQUISITION' ? e.hireDate : nextCalendarDay(e.terminationDate!)).replaceAll('-', '')
     r.employeeId = e.employmentId
     r.c0 = 'YYYY'
     r.c1 = e.name
     if (kind === 'ACQUISITION') {
+      r.c3 = e.domesticForeignType === 'DOMESTIC' ? '100' : (companyMeta.nationalityCode || '100')
       r.c5 = '2'
       r.c6 = entry?.pensionBaseMonthly ?? ''
       r.c7 = '2'
@@ -216,13 +255,28 @@ export function EdiInsuranceWorksheet({
       r.c18 = '2'
       for (const k of [21, 30]) r['c' + k] = date
       for (const k of [22, 31]) r['c' + k] = e.occupationCode ?? companyMeta.occupationCode
+      for (const k of [23, 32]) r['c' + k] = '40'
       for (const k of [26, 35]) r['c' + k] = entry?.employmentInsuranceBaseMonthly ?? ''
       for (const k of [24, 33]) r['c' + k] = e.employmentType === 'CONTRACT' ? '1' : '2'
+      for (const k of [28, 37]) r['c' + k] = companyMeta.impositionCode
+      for (const k of [29, 38]) r['c' + k] = companyMeta.impositionReasonCode
     } else {
       r.c3 = companyMeta.telephone
       for (const k of [4, 7, 16, 19]) r['c' + k] = date
       r.c6 = '2'
-      r.c11 = '0'
+      if (lossTotals) {
+        r.c9 = lossTotals.currTotal
+        r.c10 = lossTotals.currMonths
+        r.c11 = lossTotals.prevTotal > 0 ? '1' : '0'
+        r.c12 = lossTotals.prevTotal
+        r.c13 = lossTotals.prevMonths
+        r.c17 = lossTotals.currTotal
+        r.c18 = lossTotals.prevTotal
+        r.c20 = lossTotals.currTotal
+        r.c21 = lossTotals.prevTotal
+      } else {
+        r.c11 = '0'
+      }
       r.c14 = e.departureReasonCode ?? ''
       r.c15 = e.departureReason ?? ''
     }
@@ -234,19 +288,84 @@ export function EdiInsuranceWorksheet({
     const selected = employees.filter((e) =>
       kind === 'ACQUISITION' ? e.hireDate.startsWith(period) : e.terminationDate?.startsWith(period),
     )
-    const entries = (await Promise.all(runs.filter((r) => r.period === period).map((r) => service.entries(r.id)))).flat()
+    const entries = (
+      await Promise.all(runs.filter((r) => r.period === period).map((r) => service.entries(r.id)))
+    ).flat()
+
+    // For LOSS forms, automatically aggregate current-year & previous-year taxable pay from PAID runs
+    const lossYear = period.slice(0, 4)
+    const prevYear = String(Number(lossYear) - 1)
+    const lossAgg = new Map<string, { currTotal: number; currMonths: number; prevTotal: number; prevMonths: number }>()
+    if (kind === 'LOSS') {
+      const relevantRuns = runs.filter(
+        (r) => r.status === 'PAID' && (r.period.startsWith(`${lossYear}-`) || r.period.startsWith(`${prevYear}-`)),
+      )
+      const resultsList: Array<{ period: string; results: PayrollResult[] }> = await Promise.all(
+        relevantRuns.map(async (run) => ({ period: run.period, results: await service.results(run.id) })),
+      )
+      for (const item of resultsList) {
+        const isCurr = item.period.startsWith(`${lossYear}-`)
+        for (const res of item.results) {
+          const prev = lossAgg.get(res.employmentId) ?? { currTotal: 0, currMonths: 0, prevTotal: 0, prevMonths: 0 }
+          const taxable = Math.max(0, Math.round(res.grossPay - res.nonTaxableEarnings))
+          if (isCurr) {
+            prev.currTotal += taxable
+            prev.currMonths += 1
+          } else {
+            prev.prevTotal += taxable
+            prev.prevMonths += 1
+          }
+          lossAgg.set(res.employmentId, prev)
+        }
+      }
+    }
+
     const existing = rows.filter((r) => r.c1)
     const additions = selected
       .filter((e) => !existing.some((r) => r.employeeId === e.employmentId))
       .map((e) => {
         const entry = entries.find((x) => x.employmentId === e.employmentId)
-        const r = buildRowFromEmployee(e, entry)
+        const r = buildRowFromEmployee(e, entry, lossAgg.get(e.employmentId))
         if (kind === 'ACQUISITION') r.c13 = company.name
         else r.c3 = company.telephone
         return r
       })
     setRows([...existing, ...additions].length ? [...existing, ...additions] : [emptyEdi(kind)])
-    setMessage(`${period} ${additions.length}명 불러옴 · 미확인 식별번호·신고부호·보수총액은 직접 입력`)
+    setMessage(
+      kind === 'LOSS'
+        ? `${period} ${additions.length}명 불러옴 · 급여대장 기준 당해/전년도 보수총액·산정월수 자동 집계 완료`
+        : `${period} ${additions.length}명 불러옴 · 국적·직종·소정근로시간(40h)·부과구분 자동 반영 (식별번호·취득부호는 직접 확인)`,
+    )
+  }
+
+  const downloadOfficialPrintHtml = () => {
+    const filled = rows.filter((r) => r.c1)
+    const html = buildEdiPrintableHtml({
+      kind,
+      companyInfo: {
+        name: companyMeta.name,
+        businessNumber: '',
+        managementNumber: companyMeta.managementNumber,
+        address: companyMeta.address,
+        representative: companyMeta.representative,
+        telephone: companyMeta.telephone,
+        occupationCode: companyMeta.occupationCode,
+        insuranceCode: 5,
+        departureCode: 1,
+        leavePolicy: 'FAVORABLE',
+      },
+      headers: fields.map((c) => c.label),
+      rows: (filled.length ? filled : rows).map((r) => fields.map((c) => String(r[c.key] ?? ''))),
+      today: seoulDate(),
+    })
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${kind === 'ACQUISITION' ? '별지제6호_자격취득신고서' : '별지제8호_자격상실신고서'}_${period}.html`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setMessage(`${kind === 'ACQUISITION' ? '별지 제6호' : '별지 제8호'} 인쇄용 HTML 서식을 다운로드했습니다.`)
   }
 
   const loadReportedToEditor = (rec: ReportedRecord) => {
@@ -271,7 +390,10 @@ export function EdiInsuranceWorksheet({
   return (
     <section>
       <div className="dashboardHeading">
-        <h3>{title}</h3>
+        <div>
+          <h3 style={{ marginBottom: 2 }}>{title}</h3>
+          <small style={{ color: '#64748b', fontSize: 12 }}>{formCodeText}</small>
+        </div>
         <div className="toolbar">
           <Button
             variant={viewMode === 'EDIT' ? 'default' : 'outline'}
@@ -319,7 +441,7 @@ export function EdiInsuranceWorksheet({
 
       {viewMode === 'EDIT' ? (
         <>
-          <div className="toolbar">
+          <div className="toolbar" style={{ flexWrap: 'wrap' }}>
             <Button disabled={busy} onClick={() => void act(() => exportEdi(kind, rows.filter((r) => r.c1)))}>
               <Download />
               목록 다운로드
@@ -331,6 +453,10 @@ export function EdiInsuranceWorksheet({
             <Button disabled={busy} onClick={() => void act(() => exportEdi(kind, [], true))}>
               <FileDown />
               샘플 다운로드
+            </Button>
+            <Button onClick={downloadOfficialPrintHtml}>
+              <Printer size={14} />
+              공식 서식 인쇄 ({kind === 'ACQUISITION' ? '별지 제6호' : '별지 제8호'})
             </Button>
             <Button
               disabled={busy}
@@ -365,11 +491,11 @@ export function EdiInsuranceWorksheet({
             </Button>
             <a
               className="siteIcon"
-              href="https://edi.nhis.or.kr/"
+              href={officialFormUrl}
               target="_blank"
               rel="noreferrer"
-              aria-label="건강보험 EDI 홈페이지"
-              title="건강보험 EDI 홈페이지 열기 (인터넷 연결 필요)"
+              aria-label="건강보험 공단 공식 웹서식"
+              title="건강보험공단 공식 웹서식 열기"
             >
               <House />
             </a>
@@ -534,11 +660,7 @@ export function EdiInsuranceWorksheet({
                       </td>
                       <td>{rec.occupationCode || '—'}</td>
                       <td>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => loadReportedToEditor(rec)}
-                        >
+                        <Button size="sm" variant="outline" onClick={() => loadReportedToEditor(rec)}>
                           신고서에 불러오기
                         </Button>
                       </td>

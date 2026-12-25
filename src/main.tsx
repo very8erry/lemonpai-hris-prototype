@@ -8,5 +8,6 @@ import './modules/payroll/remuneration.css'
 import './modules/operations/regulatoryTracker.css'
 import './modules/operations/welfare.css'
 import './modules/recruiting/enterpriseAts.css'
+import './modules/payroll/nhisWebForms.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

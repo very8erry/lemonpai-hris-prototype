@@ -5428,7 +5428,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "0da27e2d5edb1f4ec812483c8be327b2cdbae37582ea79b856240e1aff8ab442"
+      "sha256": "43ad1e59aeeb4b794b160685e92a784004d0e17bc9e65751bc20969f9d09597b"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5644,7 +5644,7 @@
     },
     {
       "file": "src/modules/operations/operations.ts",
-      "sha256": "7b322841cd33b3e45ded8597e2adcd953fce238d0cea4cf7ec61ff7798e6ab1f"
+      "sha256": "dcac1b8c9f13cf83cc264ca2c8a25eb990596f798e53bbe30f5c25eb037a03b6"
     },
     {
       "file": "src/modules/operations/OperationsPanels.tsx",
@@ -5764,7 +5764,7 @@
     },
     {
       "file": "src/modules/payroll/EdiInsuranceWorksheet.tsx",
-      "sha256": "906b1b5a4092310faeb5840eff93b2ae17f685f66b08857f8b6bdb2c10646672"
+      "sha256": "d5981721dcf11692d1127034cc212df08d14f5a5a8cc5d5baa4fb8cdbbaadb73"
     },
     {
       "file": "src/modules/payroll/FilingPanel.tsx",
@@ -5776,7 +5776,7 @@
     },
     {
       "file": "src/modules/payroll/InsuranceFilingPanel.tsx",
-      "sha256": "b6cc6385ebf30ff6014cddc6b526eef8f679ff6a0ed91eaae3215c8a464bc5b3"
+      "sha256": "311d336dc366469d7b5ea64c93595480aa0359934a2e4c5a2b35a507e91f3a2a"
     },
     {
       "file": "src/modules/payroll/insuranceQualification.ts",
@@ -5788,7 +5788,7 @@
     },
     {
       "file": "src/modules/payroll/InsuranceWorksheet.tsx",
-      "sha256": "fe3baec38000950868956baa1bfbe0f73bb222c6407b7cccdc64e20555518027"
+      "sha256": "1e9fe576efc5c9c20f5db66290ce9bfcf8909a4edd4cb78850fdff58227c3b1f"
     },
     {
       "file": "src/modules/payroll/itemCalculation.ts",
@@ -5805,6 +5805,14 @@
     {
       "file": "src/modules/payroll/multiPagePdf.ts",
       "sha256": "7ca04c50f8222c9b2560d997607ab7bcd89c6b74684519c7415ea9fe82f81a76"
+    },
+    {
+      "file": "src/modules/payroll/nhisWebForms.ts",
+      "sha256": "96d05967fb7fc343162a2d8b730b96e203e5fc138634a8a05397deaa3e3e809e"
+    },
+    {
+      "file": "src/modules/payroll/NhisWebFormsPanel.tsx",
+      "sha256": "4afeff94c0fb75cf8e3fd7115a346372b0acdb9c0987bb5f5b7c413d9d901805"
     },
     {
       "file": "src/modules/payroll/nonTaxRules.ts",
