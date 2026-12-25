@@ -36,10 +36,14 @@ import {
 } from '../src/modules/recruiting/enterpriseAtsData'
 import { EnterpriseAtsPage } from '../src/modules/recruiting/EnterpriseAtsPage'
 import {
+  collectIndicatorEvidence,
   getCompetencyRubric,
+  getLevelEvidenceSpec,
+  getToolEvidenceSpec,
   opmLevels,
   recommendLevelFromChecklist,
 } from '../src/modules/performance/rubrics'
+import type { Round } from '../src/modules/performance/model'
 import { createCatalog } from '../src/modules/performance/structure'
 import type { PayrollEntry, PayrollResult, PayrollRun } from '../src/domain/types'
 
@@ -323,10 +327,80 @@ assert(jobRubric.psychometricTools.some((t) => t.includes('NCS')))
 const rec = recommendLevelFromChecklist(['c3', 'c4'], coreRubric.checklist, coreRubric.psychometricTools)
 assert(rec && rec.level === 4 && rec.summaryReason.includes('OPM 4단계'))
 
+// 9-2. Clickable competency indicator evidence spec & live HRIS evidence collector
+const leadSkill = catalog.skills.find((s) => s.code === 'LEAD')!
+const mlqSpec = getToolEvidenceSpec('MLQ (변혁적 리더십 진단)')
+assert(mlqSpec.howMeasured.length > 10 && mlqSpec.passingCriteria.length > 10 && mlqSpec.verificationQuestions.length >= 2)
+const lv2Spec = getLevelEvidenceSpec(leadSkill, 2)
+assert(lv2Spec.title.includes('2단계') && lv2Spec.howMeasured.length > 10 && lv2Spec.verificationQuestions.length >= 2)
+const mockRound = {
+  policy: {
+    cap: 120,
+    scale: 100,
+    zero: '일치 시 만점',
+    bands: [],
+  },
+  subjects: [
+    {
+      excluded: '',
+      person: {
+        id: 'EMP-TEST-1',
+        number: 'E00002',
+        name: '오지훈',
+        org: 'ORG-1',
+        orgName: '피플팀',
+        job: '고객 경험',
+        grade: '대리',
+      },
+      goals: [
+        {
+          id: 'G-1',
+          method: 'KPI',
+          name: '채용 기한 내 처리',
+          metric: '기한 내 완료 건수',
+          unit: '건',
+          direction: '상향',
+          target: 100,
+          actual: 93,
+          weight: 100,
+          approved: true,
+          evidence: '반기 업무대장 93건',
+          check: '중간 실적과 지연 사유 검토',
+        },
+      ],
+      reviews: [
+        {
+          role: '1차',
+          by: 'EMP-MGR',
+          submitted: true,
+          goals: {},
+          skills: {
+            LEAD: { state: '평가', value: 3, reason: '주간 우선순위 자발 수립 및 마감 준수 확인' },
+          },
+        },
+      ],
+    },
+  ],
+} as unknown as Round
+const evReport = collectIndicatorEvidence({
+  round: mockRound,
+  skillCode: 'LEAD',
+  job: '고객 경험',
+  grade: '공통',
+})
+assert.equal(evReport.subjectCount, 1)
+assert.equal(evReport.avgAchievement, 93)
+assert.equal(evReport.midpointCheckRate, 100)
+assert.equal(evReport.avgRatedLevel, 3)
+assert.equal(evReport.goalRows.length, 1)
+assert.equal(evReport.reviewRows.length, 1)
+
 const reviewSrc = await fs.readFile('src/modules/performance/ReviewForms.tsx', 'utf8')
 assert(reviewSrc.includes('ev-goal-hero') && reviewSrc.includes('ev-goal-card') && reviewSrc.includes('ev-goal-progress'))
+assert(reviewSrc.includes('EvidenceInspectorModal') && reviewSrc.includes('ev-rubric-tag-btn') && reviewSrc.includes('ev-evidence-link-btn'))
 const setupSrc = await fs.readFile('src/modules/performance/Setup.tsx', 'utf8')
 assert(setupSrc.includes('1~5단계 지표 기준 메뉴판') && setupSrc.includes('ev-req-rubric-card'))
+assert(setupSrc.includes('EvidenceInspectorModal') && setupSrc.includes('ev-rubric-tag-btn') && setupSrc.includes('ev-evidence-link-btn'))
 
 // 10. Confirm December attendance scenario file was NOT touched by checking key formula stays intact
 const scenarioSrc = await fs.readFile('src/fixtures/scenarios.ts', 'utf8')

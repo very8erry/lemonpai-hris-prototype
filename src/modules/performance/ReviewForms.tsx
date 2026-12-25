@@ -9,10 +9,12 @@ import {
   type Subject,
   type Mark,
   type Review,
+  type Competency,
 } from './model'
 import { inScope, flags, newGoal } from './structure'
 import { previous, achievement, goalPoints } from './scoring'
 import { getCompetencyRubric, qualitativeGoalChecklist, recommendLevelFromChecklist } from './rubrics'
+import { EvidenceInspectorModal } from './EvidenceInspectorModal'
 import { template, parseSheet, download } from './workbook'
 import { FileDown, Upload } from 'lucide-react'
 
@@ -709,6 +711,7 @@ function MarkLine({
   bars,
   rubric,
   disabled,
+  onInspect,
 }: {
   m: Mark
   on: (m: Mark) => void
@@ -717,6 +720,7 @@ function MarkLine({
   bars?: string[]
   rubric?: ReturnType<typeof getCompetencyRubric>
   disabled: boolean
+  onInspect?: (target: { level?: number; toolName?: string }) => void
 }) {
   const [checkedIds, setCheckedIds] = useState<string[]>([])
   const checklist = rubric ? rubric.checklist : auto === undefined && !bars ? qualitativeGoalChecklist : null
@@ -767,11 +771,23 @@ function MarkLine({
           <div className="ev-rubric-head">
             <strong>{rubric ? '지표 기준 메뉴판 (행동·발화·심리/직무 진단 체크)' : '정성 성과 STAR 기준 메뉴판'}</strong>
             <div className="ev-rubric-tags">
-              {tools.map((t) => (
-                <span key={t} className="ev-rubric-tag">
-                  {t}
-                </span>
-              ))}
+              {tools.map((t) =>
+                onInspect ? (
+                  <button
+                    type="button"
+                    key={t}
+                    className="ev-rubric-tag-btn"
+                    title={`${t} 측정 기준 및 실제 데이터 근거 확인`}
+                    onClick={() => onInspect({ toolName: t })}
+                  >
+                    {t} ↗
+                  </button>
+                ) : (
+                  <span key={t} className="ev-rubric-tag">
+                    {t}
+                  </span>
+                ),
+              )}
             </div>
           </div>
           <div className="ev-rubric-checklist">
@@ -834,6 +850,17 @@ function MarkLine({
                     </span>
                   )}
                 </button>
+                {detail && onInspect && (
+                  <div style={{ padding: '0 10px 8px' }}>
+                    <button
+                      type="button"
+                      className="ev-evidence-link-btn"
+                      onClick={() => onInspect({ level: i + 1 })}
+                    >
+                      {i + 1}단계 지표 근거 확인 ↗
+                    </button>
+                  </div>
+                )}
               </li>
             )
           })}
@@ -856,74 +883,92 @@ function Rate({
   const { r, send } = ctx,
     { d, change } = useDraft(review),
     lock = d.submitted || r.phase !== 2 || ctx.committee
+  const [inspector, setInspector] = useState<{
+    skill: Competency
+    level?: number
+    toolName?: string
+  } | null>(null)
   const save = (submit: boolean) =>
     send({ kind: submit ? '평가 제출' : '평가 저장', rows: [{ id: s.person.id, review: d }] }, close)
   return (
-    <Panel
-      title={label(s.person) + ' · ' + d.role + '평가'}
-      close={close}
-      footer={
-        lock ? undefined : (
-          <>
-            <Btn onClick={() => save(false)}>임시 저장</Btn>
-            <Btn primary onClick={() => save(true)}>
-              평가 제출
-            </Btn>
-          </>
-        )
-      }
-    >
-      {s.goals.map((g) => {
-        const a = achievement(g, r.policy)
-        return (
-          <section key={g.id}>
-            <h4>
-              성과 · {g.method} · {g.name} ({g.weight}%)
-            </h4>
-            <p>
-              {[
-                g.extra,
-                g.metric,
-                g.direction,
-                g.direction === '정성' ? '' : (g.actual ?? '미등록') + ' / ' + g.target + g.unit,
-                a === null ? '수기 평가' : '달성률 ' + a + '%',
-                g.evidence,
-                g.check,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-            <MarkLine
-              m={d.goals[g.id] ?? blank()}
-              disabled={lock}
-              on={(m) => change((v) => (v.goals[g.id] = m))}
-              max={r.policy.scale}
-              auto={a === null ? undefined : goalPoints(g, r.policy, null)}
-            />
-          </section>
-        )
-      })}
-      {s.checks.map((q) => {
-        const skill = r.catalog.skills.find((c) => c.code === q.code)!
-        const rubric = getCompetencyRubric(skill)
-        return (
-          <section key={q.code}>
-            <h4>
-              {skill.kind} · {skill.name} · 요구 {q.level}단계
-            </h4>
-            <p>{skill.definition}</p>
-            <MarkLine
-              disabled={lock}
-              max={5}
-              m={d.skills[q.code] ?? blank()}
-              bars={skill.bars}
-              rubric={rubric}
-              on={(m) => change((v) => (v.skills[q.code] = m))}
-            />
-          </section>
-        )
-      })}
-    </Panel>
+    <>
+      <Panel
+        title={label(s.person) + ' · ' + d.role + '평가'}
+        close={close}
+        footer={
+          lock ? undefined : (
+            <>
+              <Btn onClick={() => save(false)}>임시 저장</Btn>
+              <Btn primary onClick={() => save(true)}>
+                평가 제출
+              </Btn>
+            </>
+          )
+        }
+      >
+        {s.goals.map((g) => {
+          const a = achievement(g, r.policy)
+          return (
+            <section key={g.id}>
+              <h4>
+                성과 · {g.method} · {g.name} ({g.weight}%)
+              </h4>
+              <p>
+                {[
+                  g.extra,
+                  g.metric,
+                  g.direction,
+                  g.direction === '정성' ? '' : (g.actual ?? '미등록') + ' / ' + g.target + g.unit,
+                  a === null ? '수기 평가' : '달성률 ' + a + '%',
+                  g.evidence,
+                  g.check,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <MarkLine
+                m={d.goals[g.id] ?? blank()}
+                disabled={lock}
+                on={(m) => change((v) => (v.goals[g.id] = m))}
+                max={r.policy.scale}
+                auto={a === null ? undefined : goalPoints(g, r.policy, null)}
+              />
+            </section>
+          )
+        })}
+        {s.checks.map((q) => {
+          const skill = r.catalog.skills.find((c) => c.code === q.code)!
+          const rubric = getCompetencyRubric(skill)
+          return (
+            <section key={q.code}>
+              <h4>
+                {skill.kind} · {skill.name} · 요구 {q.level}단계
+              </h4>
+              <p>{skill.definition}</p>
+              <MarkLine
+                disabled={lock}
+                max={5}
+                m={d.skills[q.code] ?? blank()}
+                bars={skill.bars}
+                rubric={rubric}
+                on={(m) => change((v) => (v.skills[q.code] = m))}
+                onInspect={(target) => setInspector({ skill, ...target })}
+              />
+            </section>
+          )
+        })}
+      </Panel>
+      {inspector && (
+        <EvidenceInspectorModal
+          ctx={ctx}
+          skill={inspector.skill}
+          level={inspector.level}
+          toolName={inspector.toolName}
+          subjectId={s.person.id}
+          close={() => setInspector(null)}
+        />
+      )}
+    </>
   )
 }
 export function Forms(ctx: Context) {

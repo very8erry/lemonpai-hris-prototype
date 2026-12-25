@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Btn, Field, Num, Table, Tick, opts, Panel, useDraft, type Context } from './ui'
-import { phases, roles, scopes, type Policy, type Catalog, type Round } from './model'
+import { phases, roles, scopes, type Policy, type Catalog, type Round, type Competency } from './model'
 import { emptyRound, match, targets, withNewJobs } from './structure'
 import { getCompetencyRubric, opmLevels } from './rubrics'
+import { EvidenceInspectorModal } from './EvidenceInspectorModal'
 import { seoulDate } from '../payroll/companyInfo'
 
 export function RoundForm({
@@ -377,13 +378,19 @@ export function PolicyView({ r }: Context) {
   )
 }
 
-export function Dictionary({ st, send, src }: Context) {
+export function Dictionary(ctx: Context) {
+  const { st, send, src } = ctx
   const { d, change } = useDraft<Catalog>(withNewJobs(st.catalog, src))
   const [i, job] = useState(0),
     [n, ability] = useState(0),
     [g, setGrade] = useState('공통'),
     [page, tab] = useState('직무기술서'),
-    [expandedSkillCode, setExpandedSkillCode] = useState<string | null>(null)
+    [expandedSkillCode, setExpandedSkillCode] = useState<string | null>(null),
+    [inspector, setInspector] = useState<{
+      skill: Competency
+      level?: number
+      toolName?: string
+    } | null>(null)
   const j = d.jobs[i],
     v = d.skills[n]
   const save = () => send({ kind: '직무·역량 저장', catalog: d })
@@ -495,7 +502,7 @@ export function Dictionary({ st, send, src }: Context) {
                   </Btn>
                   <Btn onClick={() => change((c) => c.jobs[i].requirements.splice(k, 1))}>행 빼기</Btn>
                 </div>
-                {rubric && lv && (
+                {rubric && lv && skill && (
                   <div className="ev-req-rubric-card">
                     <div className="ev-rubric-head">
                       <span>
@@ -503,14 +510,27 @@ export function Dictionary({ st, send, src }: Context) {
                       </span>
                       <div className="ev-rubric-tags">
                         {rubric.psychometricTools.map((t) => (
-                          <span key={t} className="ev-rubric-tag">
-                            {t}
-                          </span>
+                          <button
+                            type="button"
+                            key={t}
+                            className="ev-rubric-tag-btn"
+                            title={`${t} 측정 기준 및 실제 데이터 근거 확인`}
+                            onClick={() => setInspector({ skill, toolName: t })}
+                          >
+                            {t} ↗
+                          </button>
                         ))}
                       </div>
                     </div>
                     <small>
-                      관찰 행동·발화 예: {lv.behaviors.join(' / ')} · 검증 수단: {lv.verificationMethod}
+                      관찰 행동·발화 예: {lv.behaviors.join(' / ')} · 검증 수단: {lv.verificationMethod}{' '}
+                      <button
+                        type="button"
+                        className="ev-evidence-link-btn"
+                        onClick={() => setInspector({ skill, level: lv.level })}
+                      >
+                        지표 근거 확인 ↗
+                      </button>
                     </small>
                     {isOpen && (
                       <div className="ev-req-matrix">
@@ -522,7 +542,14 @@ export function Dictionary({ st, send, src }: Context) {
                             <strong>{item.opmTitle}</strong>
                             <span>{item.anchor}</span>
                             <small>
-                              행동 예: {item.behaviors.join(' / ')} · 진단: {item.verificationMethod}
+                              행동 예: {item.behaviors.join(' / ')} · 진단: {item.verificationMethod}{' '}
+                              <button
+                                type="button"
+                                className="ev-evidence-link-btn"
+                                onClick={() => setInspector({ skill, level: item.level })}
+                              >
+                                지표 근거 확인 ↗
+                              </button>
                             </small>
                           </div>
                         ))}
@@ -630,9 +657,25 @@ export function Dictionary({ st, send, src }: Context) {
           <h4>수준별 행동지표 (BARS · OPM 5단계 · Spencer &amp; Spencer)</h4>
           <div className="ev-rubric-tags" style={{ marginBottom: 6 }}>
             {getCompetencyRubric(v).psychometricTools.map((t) => (
-              <span key={t} className="ev-rubric-tag">
-                {t}
-              </span>
+              <button
+                type="button"
+                key={t}
+                className="ev-rubric-tag-btn"
+                title={`${t} 측정 기준 및 실제 데이터 근거 확인`}
+                onClick={() => setInspector({ skill: v, toolName: t })}
+              >
+                {t} ↗
+              </button>
+            ))}
+            {[1, 2, 3, 4, 5].map((lvNum) => (
+              <button
+                type="button"
+                key={`lv-${lvNum}`}
+                className="ev-evidence-link-btn"
+                onClick={() => setInspector({ skill: v, level: lvNum })}
+              >
+                {lvNum}단계 진단 근거 ↗
+              </button>
             ))}
           </div>
           {v.bars.map((b, k) => (
@@ -663,6 +706,17 @@ export function Dictionary({ st, send, src }: Context) {
           ))}
           <Btn onClick={() => change((x) => x.types.push('신규 유형'))}>+ 유형</Btn>
         </>
+      )}
+      {inspector && (
+        <EvidenceInspectorModal
+          ctx={ctx}
+          skill={inspector.skill}
+          level={inspector.level}
+          toolName={inspector.toolName}
+          job={page === '요구역량' ? j.job : undefined}
+          grade={page === '요구역량' ? g : undefined}
+          close={() => setInspector(null)}
+        />
       )}
     </>
   )
