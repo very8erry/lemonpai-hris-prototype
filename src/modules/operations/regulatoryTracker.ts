@@ -64,6 +64,122 @@ const STORAGE_KEY = 'lemonpai_site_tracker_v1'
 
 export const seedTrackerNotices: SiteNoticeChange[] = [
   {
+    id: 'TRK-2027-001',
+    siteId: 'hometax',
+    siteName: '국세청 홈택스',
+    title: '인적용역 사업소득(프리랜서) 원천징수세율 3.3% → 2.2% 인하 시행',
+    summary:
+      "2027년 1월 1일 이후 지급분부터 일반 인적용역 사업소득 원천징수세율이 소득세 2% + 지방소득세 0.2%(합계 2.2%)로 인하됩니다. 용역 수행일이 아닌 '실제 지급일' 기준 적용이며, 보험모집인·방문판매원·음료품 계약배달 판매원·의료보건용역·기타소득은 기존 세율이 유지됩니다.",
+    category: '원천세·연말정산',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-23',
+    effectiveDate: '2027-01-01',
+    impactModules: ['회사정보 > 프로젝트 외부 계약', '급여 > 원천세 신고'],
+    actionChecklist: [
+      '2027년 1월 지급분(2026년 12월 용역분 포함) 프리랜서 사업소득 원천징수율 2.2%(소득세 2%·지방소득세 0.2%) 설정 전환',
+      '예외 직종(연말정산 대상 인적용역·의료보건용역·기타소득) 기존 세율 유지 여부 분리 점검',
+      "프리랜서 대상 '총세금 인하가 아닌 기납부세액 감소(5월 종소세 정산 주의)' 안내",
+    ],
+    sourceUrl: 'https://www.hometax.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2027-002',
+    siteId: 'comwel',
+    siteName: '근로복지공단 고용·산재보험',
+    title: '고용·산재보험 연 1회 보수총액신고 폐지 및 월별 보수신고(국세청 연계) 전환',
+    summary:
+      '고용산재보험료징수법 개정에 따라 2027년 1월 지급분부터 연 1회 보수총액신고가 폐지되고 매월 국세청 소득자료(간이지급명세서) 연계 기반 실보수 산정·신고 체계로 전환됩니다. 단, 2026년 귀속분(2027년 3월 15일 마감)이 마지막 연 1회 보수총액신고이며, 구직급여 산정 기준도 이직 전 1년 보수로 개편됩니다.',
+    category: '4대보험',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-22',
+    effectiveDate: '2027-01-01',
+    impactModules: ['급여 > 4대보험 신고 > 보수총액', '급여 > 원천세 신고', '연간업무관리'],
+    actionChecklist: [
+      '2026년 귀속 마지막 보수총액신고(2027-03-15 마감) 일정·급여대장 대사 준비',
+      '2027년 1월부터 매월 급여 과세·비과세 구분 및 국세청 월별 소득자료 정합성 즉시 검증 체계 적용',
+      '퇴사자 구직급여 산정 기준(이직 전 1년 보수) 변경사항 이직확인서 업무에 반영',
+    ],
+    sourceUrl: 'https://total.comwel.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2027-003',
+    siteId: 'moel',
+    siteName: '고용노동부',
+    title: '2027년 최저임금 시간급 10,700원(월 2,236,300원) 적용 시행',
+    summary:
+      '2027년 1월 1일부터 시간급 10,700원(전년 10,320원 대비 3.7% 인상, 209시간 기준 월 2,236,300원)이 전 업종 동일 적용됩니다.',
+    category: '급여',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-20',
+    effectiveDate: '2027-01-01',
+    impactModules: ['급여 > 급여 입력', '계약서 작성', '일용직'],
+    actionChecklist: [
+      '2027년 1월 급여 및 단시간·수습·일용직 시급 최저임금(10,700원) 준수 여부 점검',
+      '연봉·근로계약서 갱신 및 통상시급 산정식 업데이트',
+    ],
+    sourceUrl: 'https://www.moel.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2027-004',
+    siteId: 'nps',
+    siteName: '국민연금공단 / EDI',
+    title: '2027년 국민연금 보험료율 9.5% → 10.0%(근로자·사업주 각 5.0%) 인상',
+    summary:
+      '연금개혁 단계적 인상에 따라 2027년 1월부터 국민연금 보험료율이 10.0%(직장가입자 본인 5.0%·사업주 5.0%)로 상향됩니다.',
+    category: '4대보험',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-19',
+    effectiveDate: '2027-01-01',
+    impactModules: ['급여 > 급여 입력', '급여 > 4대보험 신고'],
+    actionChecklist: [
+      '2027년 1월 급여 계산 전 국민연금 요율 5.0% 반영 여부 확인',
+      '임직원 대상 1월 실수령액 변동 사전 공지',
+    ],
+    sourceUrl: 'https://edi.nps.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2027-005',
+    siteId: 'nhis',
+    siteName: '국민건강보험공단 / EDI',
+    title: '2027년 건강보험료율 7.19% 동결 · 장기요양보험료율 0.9994%(건보료 대비 13.90%) 인상',
+    summary:
+      '2027년 직장가입자 건강보험료율은 7.19%로 동결되나, 장기요양보험료율이 소득 대비 0.9994%(건강보험료 대비 13.14% → 13.90%)로 인상됩니다.',
+    category: '4대보험',
+    severity: 'MEDIUM',
+    status: 'UNREAD',
+    publishedAt: '2026-12-18',
+    effectiveDate: '2027-01-01',
+    impactModules: ['급여 > 급여 입력', '급여 > 4대보험 신고'],
+    actionChecklist: ['2027년 1월 급여 장기요양보험 요율(13.90%) 반영 점검'],
+    sourceUrl: 'https://edi.nhis.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2027-006',
+    siteId: 'hometax',
+    siteName: '국세청 홈택스',
+    title: '2027년 세법개정 · 월세 세액공제 한도 확대(연 1,000만 → 1,400만 원)',
+    summary:
+      '무주택 근로자의 월세 세액공제 한도가 연 1,400만 원으로 확대(총급여 5,500만 원 이하 최대 공제 238만 원)됩니다.',
+    category: '원천세·연말정산',
+    severity: 'MEDIUM',
+    status: 'UNREAD',
+    publishedAt: '2026-12-17',
+    effectiveDate: '2027-01-01',
+    impactModules: ['급여 > 연말정산', '연간업무관리'],
+    actionChecklist: ['임직원 연말정산 안내문에 월세 세액공제 확대 기준 반영'],
+    sourceUrl: 'https://www.hometax.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
     id: 'TRK-2026-001',
     siteId: 'hometax',
     siteName: '국세청 홈택스',
@@ -218,6 +334,22 @@ export function defaultTrackerState(): TrackerState {
   }
 }
 
+export function mergeSeedNotices(state: TrackerState): TrackerState {
+  const existingIds = new Set(state.notices.map((n) => n.id))
+  const missing = seedTrackerNotices
+    .filter((n) => !existingIds.has(n.id))
+    .map((n) => ({
+      ...n,
+      impactModules: [...n.impactModules],
+      actionChecklist: [...n.actionChecklist],
+    }))
+  if (!missing.length) return state
+  return {
+    ...state,
+    notices: [...missing, ...state.notices],
+  }
+}
+
 export function loadTrackerState(): TrackerState {
   if (typeof window === 'undefined' || !window.localStorage) return defaultTrackerState()
   try {
@@ -225,7 +357,7 @@ export function loadTrackerState(): TrackerState {
     if (!raw) return defaultTrackerState()
     const parsed = JSON.parse(raw) as TrackerState
     if (!Array.isArray(parsed.notices) || !parsed.config) return defaultTrackerState()
-    return parsed
+    return mergeSeedNotices(parsed)
   } catch {
     return defaultTrackerState()
   }
@@ -295,28 +427,29 @@ export function addManualNotice(
 }
 
 export async function checkLiveNotices(state: TrackerState): Promise<TrackerState> {
+  const syncedState = mergeSeedNotices(state)
   const checkedAt = new Date().toISOString()
-  if (state.config.mode === 'BRIDGE_JSON' && /^https?:\/\//.test(state.config.bridgeUrl.trim())) {
+  if (syncedState.config.mode === 'BRIDGE_JSON' && /^https?:\/\//.test(syncedState.config.bridgeUrl.trim())) {
     try {
-      const res = await fetch(state.config.bridgeUrl.trim())
+      const res = await fetch(syncedState.config.bridgeUrl.trim())
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const payload = (await res.json()) as { notices?: SiteNoticeChange[] }
       const incoming = Array.isArray(payload.notices) ? payload.notices : []
-      const existingIds = new Set(state.notices.map((n) => n.id))
+      const existingIds = new Set(syncedState.notices.map((n) => n.id))
       const added = incoming.filter((n) => n.id && n.title && !existingIds.has(n.id))
       return {
-        notices: [...added.map((n) => ({ ...n, sourceType: 'LIVE_BRIDGE' as const })), ...state.notices],
+        notices: [...added.map((n) => ({ ...n, sourceType: 'LIVE_BRIDGE' as const })), ...syncedState.notices],
         config: {
-          ...state.config,
+          ...syncedState.config,
           lastCheckedAt: checkedAt,
           lastCheckMessage: `로컬 브리지 점검 완료 · 신규 공지 ${added.length}건 반영`,
         },
       }
     } catch (e) {
       return {
-        ...state,
+        ...syncedState,
         config: {
-          ...state.config,
+          ...syncedState.config,
           lastCheckedAt: checkedAt,
           lastCheckMessage: `브리지 연결 실패 (${(e as Error).message}) · 기존 로컬 피드 유지`,
         },
@@ -325,11 +458,11 @@ export async function checkLiveNotices(state: TrackerState): Promise<TrackerStat
   }
 
   return {
-    ...state,
+    ...syncedState,
     config: {
-      ...state.config,
+      ...syncedState.config,
       lastCheckedAt: checkedAt,
-      lastCheckMessage: `로컬 기반 예외 점검 완료 (${state.config.enabledSiteIds.length}개 사이트 기준) · 브라우저 CORS 정책상 공공기관 원문 자동 수집은 GitHub Actions/로컬 RSS 브리지 URL 연결 시 실시간 반영됩니다.`,
+      lastCheckMessage: `로컬 기반 예외 점검 완료 (${syncedState.config.enabledSiteIds.length}개 사이트 기준) · 브라우저 CORS 정책상 공공기관 원문 자동 수집은 GitHub Actions/로컬 RSS 브리지 URL 연결 시 실시간 반영됩니다.`,
     },
   }
 }

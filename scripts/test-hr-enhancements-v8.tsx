@@ -16,6 +16,7 @@ import {
   addManualNotice,
   defaultTrackerState,
   hrWorkSites,
+  mergeSeedNotices,
   unreadTrackerNotices,
   updateNoticeStatus,
 } from '../src/modules/operations/regulatoryTracker'
@@ -234,10 +235,36 @@ assert(chartMarkup.includes('월 누적 발생 급여'))
 assert(chartMarkup.includes('평일 일평균 급여'))
 assert(chartMarkup.includes('변동·일용 수당만 확대'))
 
-// 6. Regulatory tracker state, alerts, and 15 official sites
+// 6. Regulatory tracker state, alerts, 2027 statutory notices, auto-merge, and 15 official sites
 assert.equal(hrWorkSites.length, 15)
 let tState = defaultTrackerState()
 assert(unreadTrackerNotices(tState).length >= 3)
+for (const [id, keyword] of [
+  ['TRK-2027-001', '3.3% → 2.2%'],
+  ['TRK-2027-002', '보수총액신고 폐지'],
+  ['TRK-2027-003', '10,700원'],
+  ['TRK-2027-004', '10.0%'],
+  ['TRK-2027-005', '13.90%'],
+  ['TRK-2027-006', '1,400만 원'],
+] as const) {
+  const found = tState.notices.find((n) => n.id === id)
+  assert(found && found.effectiveDate === '2027-01-01' && found.title.includes(keyword), `${id} (${keyword}) 누락`)
+}
+// Existing browser cached state containing only TRK-2026-* auto-merges TRK-2027-* while keeping user edits
+const legacyCache = {
+  ...tState,
+  notices: tState.notices
+    .filter((n) => n.id.startsWith('TRK-2026-'))
+    .map((n) => (n.id === 'TRK-2026-001' ? { ...n, status: 'APPLIED' as const } : n)),
+}
+const mergedCache = mergeSeedNotices(legacyCache)
+assert(mergedCache.notices.some((n) => n.id === 'TRK-2027-001'), '기존 캐시에 TRK-2027-001 자동 병합되어야 함')
+assert(mergedCache.notices.some((n) => n.id === 'TRK-2027-002'), '기존 캐시에 TRK-2027-002 자동 병합되어야 함')
+assert.equal(
+  mergedCache.notices.find((n) => n.id === 'TRK-2026-001')?.status,
+  'APPLIED',
+  '기존 사용자의 공지 처리 상태는 보존되어야 함',
+)
 tState = addManualNotice(tState, {
   siteId: 'moel',
   title: '테스트 개정 공지',
