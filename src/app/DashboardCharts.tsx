@@ -55,9 +55,9 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
   const ticks = [0, 1, 2, 3, 4].map((i) => stepUnit * i)
 
   const slotW = 752 / Math.max(1, rows.length)
-  const barW = Math.max(8, Math.min(20, slotW * 0.68))
-  const x = (i: number) => 62 + slotW * i + slotW / 2
-  const y = (n: number) => 256 - Math.min(1, Math.max(0, n / axisMax)) * 216
+  const barW = Math.min(16, Math.max(8, slotW * 0.64))
+  const x = (i: number) => 60 + i * (740 / Math.max(1, rows.length - 1))
+  const y = (n: number) => 260 - Math.min(1, Math.max(0, n / axisMax)) * 230
   const selected = hover === null ? null : rows[hover]
   const selFixed = selected ? Math.max(0, Math.round(selected.pay - selected.allowance)) : 0
   const selDeltaPct =
@@ -78,7 +78,7 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
             <strong>{avgWorkdayPay.toLocaleString()}원</strong>
           </div>
           <div className="dailyPayrollStat">
-            <span>월 누적 변동·일용 수당</span>
+            <span>변동·일용 수당</span>
             <strong>
               {totalAllowance.toLocaleString()}원 <small>({allowanceShare}%)</small>
             </strong>
@@ -90,7 +90,7 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
             className={mode === 'TOTAL' ? 'active' : ''}
             onClick={() => setMode('TOTAL')}
           >
-            전체 발생 급여 (고정+수당)
+            전체 발생 급여
           </button>
           <button
             type="button"
@@ -104,34 +104,22 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
 
       <p className="chartNote">
         {mode === 'TOTAL'
-          ? '회색 배경 열은 주말·공휴일이며, 파란 막대는 고정급 배분액·주황 상단은 변동·일용 수당입니다. 점선은 평일 평균 발생 급여입니다.'
-          : '연장·야간·휴일 수당 및 일용직 급여만 확대해 표시합니다. 평일 고정급에 묻혔던 수당 집중일을 바로 확인할 수 있습니다.'}
+          ? '날짜별 고정급 배분·변동수당 누적 막대 · 주말·공휴일은 날짜 원형 표시, 점선은 평일 일평균 발생 급여입니다.'
+          : '연장·야간·휴일 수당 및 일용직 급여만 확대해 표시합니다. 평일 고정급에 묻힌 수당 집중일을 바로 확인할 수 있습니다.'}
       </p>
 
       <div className="interactiveChart" onMouseLeave={() => setHover(null)}>
         <div className="stackedChartViewport">
           <svg
-            className="dashboardChart dailyPayrollSvg"
+            className="dashboardChart stackedStatusChart"
             viewBox="0 0 840 306"
             role="img"
             aria-label={mode === 'TOTAL' ? '일별 발생 급여 고정·수당 누적 막대 그래프' : '일별 변동·일용 수당 확대 막대 그래프'}
           >
-            {rows.map((r, i) =>
-              r.off ? (
-                <rect
-                  key={`bg-${r.date}`}
-                  x={x(i) - slotW / 2}
-                  y="32"
-                  width={slotW}
-                  height="224"
-                  fill="#f1f5f9"
-                />
-              ) : null,
-            )}
             {ticks.map((n) => (
               <g key={n}>
-                <line x1="56" x2="824" y1={y(n)} y2={y(n)} stroke="#e2e8f0" />
-                <text x="50" y={y(n) + 4} textAnchor="end" fontSize="11" fill="#64748b">
+                <line x1="52" x2="820" y1={y(n)} y2={y(n)} stroke="#e2e8f0" />
+                <text x="45" y={y(n) + 4} textAnchor="end">
                   {formatAxisWon(n)}
                 </text>
               </g>
@@ -139,21 +127,19 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
             {mode === 'TOTAL' && avgWorkdayPay > 0 && (
               <g>
                 <line
-                  x1="56"
-                  x2="824"
+                  x1="52"
+                  x2="820"
                   y1={y(avgWorkdayPay)}
                   y2={y(avgWorkdayPay)}
-                  stroke="#0f766e"
-                  strokeWidth="1.5"
-                  strokeDasharray="5 4"
+                  stroke="#94a3b8"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
                 />
                 <text
-                  x="822"
-                  y={Math.max(24, y(avgWorkdayPay) - 5)}
+                  x="818"
+                  y={Math.max(22, y(avgWorkdayPay) - 5)}
                   textAnchor="end"
-                  fontSize="10.5"
-                  fontWeight="600"
-                  fill="#0f766e"
+                  style={{ fill: '#71717a', fontSize: 10 }}
                 >
                   평일 평균 {formatAxisWon(avgWorkdayPay)}
                 </text>
@@ -163,16 +149,21 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
               const cx = x(i)
               if (!r.observed) {
                 return (
-                  <text key={r.date} x={cx} y="284" textAnchor="middle" fontSize="11" fill="#94a3b8">
-                    {Number(r.label)}
-                  </text>
+                  <g key={r.date}>
+                    <text x={cx} y="252" textAnchor="middle">
+                      —
+                    </text>
+                    {r.off && <circle cx={cx} cy="283" r="10" fill="#edf0fa" />}
+                    <text x={cx} y="287" textAnchor="middle">
+                      {Number(r.label)}
+                    </text>
+                  </g>
                 )
               }
-              const fixed = Math.max(0, r.pay - r.allowance)
               const allow = Math.max(0, r.allowance)
               if (mode === 'TOTAL') {
-                const totalH = 256 - y(r.pay)
-                const rawAllowH = allow > 0 ? 256 - y(allow) : 0
+                const totalH = 260 - y(r.pay)
+                const rawAllowH = allow > 0 ? 260 - y(allow) : 0
                 const allowH = allow > 0 ? Math.max(3, Math.min(totalH, rawAllowH)) : 0
                 const fixedH = Math.max(0, totalH - allowH)
                 return (
@@ -180,56 +171,42 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
                     {fixedH > 0 && (
                       <rect
                         x={cx - barW / 2}
-                        y={256 - fixedH}
+                        y={260 - fixedH}
                         width={barW}
                         height={fixedH}
-                        rx={allowH > 0 ? 0 : 3}
-                        fill={hover === i ? '#2563eb' : '#3b82f6'}
+                        fill={hover === i ? '#3267ff' : '#3b82f6'}
                       />
                     )}
                     {allowH > 0 && (
                       <rect
                         x={cx - barW / 2}
-                        y={256 - fixedH - allowH}
+                        y={260 - fixedH - allowH}
                         width={barW}
                         height={allowH}
-                        rx={3}
                         fill={hover === i ? '#d97706' : '#f59e0b'}
                       />
                     )}
-                    <text
-                      x={cx}
-                      y="284"
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight={r.off ? 500 : 600}
-                      fill={r.off ? '#94a3b8' : '#334155'}
-                    >
+                    {r.off && <circle cx={cx} cy="283" r="10" fill="#edf0fa" />}
+                    <text x={cx} y="287" textAnchor="middle">
                       {Number(r.label)}
                     </text>
                   </g>
                 )
               }
-              const allowH = allow > 0 ? Math.max(3, 256 - y(allow)) : 0
+              const allowH = allow > 0 ? Math.max(3, 260 - y(allow)) : 0
               return (
                 <g key={r.date}>
                   {allowH > 0 && (
                     <rect
                       x={cx - barW / 2}
-                      y={256 - allowH}
+                      y={260 - allowH}
                       width={barW}
                       height={allowH}
-                      rx={3}
                       fill={hover === i ? '#d97706' : '#f59e0b'}
                     />
                   )}
-                  <text
-                    x={cx}
-                    y="284"
-                    textAnchor="middle"
-                    fontSize="11"
-                    fill={r.off ? '#94a3b8' : '#334155'}
-                  >
+                  {r.off && <circle cx={cx} cy="283" r="10" fill="#edf0fa" />}
+                  <text x={cx} y="287" textAnchor="middle">
                     {Number(r.label)}
                   </text>
                 </g>
@@ -237,13 +214,13 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
             })}
             {hover !== null && (
               <line
+                className="chartGuide"
                 x1={x(hover)}
                 x2={x(hover)}
-                y1="32"
-                y2="256"
-                stroke="#1d4ed8"
-                strokeWidth="1"
-                strokeDasharray="3 3"
+                y1="30"
+                y2="260"
+                stroke="#3267ff"
+                strokeDasharray="4 4"
               />
             )}
             {rows.map((r, i) => (
@@ -252,10 +229,10 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
                 role="button"
                 tabIndex={0}
                 aria-label={`${r.date} 발생 급여 ${Math.round(r.pay).toLocaleString()}원 수당 ${Math.round(r.allowance).toLocaleString()}원`}
-                x={x(i) - slotW / 2}
-                y="28"
-                width={slotW}
-                height="268"
+                x={x(i) - 12}
+                y="25"
+                width="24"
+                height="270"
                 fill="transparent"
                 onMouseEnter={() => setHover(i)}
                 onFocus={() => setHover(i)}
@@ -272,21 +249,23 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
           <div
             className="chartTooltip"
             role="tooltip"
-            style={{ left: `${Math.min(64, Math.max(6, (x(hover!) / 840) * 100))}%` }}
+            style={{ left: `${Math.min(66, Math.max(5, (x(hover!) / 840) * 100))}%` }}
           >
             <strong>
               {selected.date}
               {selected.off ? ` · ${selected.offLabel || '휴무일'}` : ''}
+              {selDeltaPct !== null && (
+                <span className={selDeltaPct < 0 ? 'down' : 'up'}>
+                  {selDeltaPct < 0 ? `▼ ${Math.abs(selDeltaPct)}%` : `▲ ${selDeltaPct}%`}
+                </span>
+              )}
             </strong>
             {selected.observed ? (
               <>
                 <p>총 발생 급여: {Math.round(selected.pay).toLocaleString()}원</p>
-                <p>고정 배분: {selFixed.toLocaleString()}원 · 수당: {Math.round(selected.allowance).toLocaleString()}원</p>
-                {selDeltaPct !== null && (
-                  <small>
-                    평일 평균 대비 {selDeltaPct >= 0 ? `+${selDeltaPct}%` : `${selDeltaPct}%`}
-                  </small>
-                )}
+                <small>
+                  고정 {selFixed.toLocaleString()}원 · 수당 {Math.round(selected.allowance).toLocaleString()}원
+                </small>
               </>
             ) : (
               <p>미래 날짜 (미발생)</p>
@@ -300,13 +279,13 @@ export function DailyPayrollChart({ rows }: { rows: DailyPayrollPoint[] }) {
           <>
             <span style={{ color: '#3b82f6' }}>■ 고정급 배분</span>
             <span style={{ color: '#f59e0b' }}>■ 변동·일용 수당</span>
-            <span style={{ color: '#0f766e' }}>┄ 평일 일평균</span>
-            <span style={{ color: '#94a3b8' }}>▮ 주말·공휴일</span>
+            <span style={{ color: '#94a3b8' }}>┄ 평일 일평균</span>
+            <span style={{ color: '#94a3b8' }}>○ 주말·공휴일</span>
           </>
         ) : (
           <>
             <span style={{ color: '#f59e0b' }}>■ 변동·일용 수당 (확대)</span>
-            <span style={{ color: '#94a3b8' }}>▮ 주말·공휴일</span>
+            <span style={{ color: '#94a3b8' }}>○ 주말·공휴일</span>
           </>
         )}
       </div>
