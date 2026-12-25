@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Btn, Field, Num, Table, Tick, opts, Panel, useDraft, type Context } from './ui'
 import { phases, roles, scopes, type Policy, type Catalog, type Round } from './model'
 import { emptyRound, match, targets, withNewJobs } from './structure'
+import { getCompetencyRubric, opmLevels } from './rubrics'
 import { seoulDate } from '../payroll/companyInfo'
 
 export function RoundForm({
@@ -381,7 +382,8 @@ export function Dictionary({ st, send, src }: Context) {
   const [i, job] = useState(0),
     [n, ability] = useState(0),
     [g, setGrade] = useState('공통'),
-    [page, tab] = useState('직무기술서')
+    [page, tab] = useState('직무기술서'),
+    [expandedSkillCode, setExpandedSkillCode] = useState<string | null>(null)
   const j = d.jobs[i],
     v = d.skills[n]
   const save = () => send({ kind: '직무·역량 저장', catalog: d })
@@ -463,28 +465,74 @@ export function Dictionary({ st, send, src }: Context) {
               + 요구역량
             </Btn>
           </div>
-          {visible.map(({ x, k }) => (
-            <div className="ev-line" key={k}>
-              <Field
-                name="행동 역량"
-                width={260}
-                options={d.skills.map((v) => [v.code, v.name + ' · ' + v.kind] as [string, string])}
-                value={x.code}
-                on={(v) => change((c) => (c.jobs[i].requirements[k].code = v))}
-              />
-              <Num
-                name="수준 (1~5)"
-                n={x.level}
-                on={(v) => change((c) => (c.jobs[i].requirements[k].level = v))}
-              />
-              <Num
-                name="유형 내 비율 (%)"
-                n={x.weight}
-                on={(v) => change((c) => (c.jobs[i].requirements[k].weight = v))}
-              />
-              <Btn onClick={() => change((c) => c.jobs[i].requirements.splice(k, 1))}>행 빼기</Btn>
-            </div>
-          ))}
+          {visible.map(({ x, k }) => {
+            const skill = d.skills.find((s) => s.code === x.code)
+            const rubric = skill ? getCompetencyRubric(skill) : null
+            const lv = rubric?.levels[Math.max(0, Math.min(4, (x.level || 1) - 1))]
+            const isOpen = expandedSkillCode === `${k}-${x.code}`
+            return (
+              <div className="ev-req-block" key={k}>
+                <div className="ev-line">
+                  <Field
+                    name="행동 역량"
+                    width={260}
+                    options={d.skills.map((v) => [v.code, v.name + ' · ' + v.kind] as [string, string])}
+                    value={x.code}
+                    on={(v) => change((c) => (c.jobs[i].requirements[k].code = v))}
+                  />
+                  <Num
+                    name="수준 (1~5)"
+                    n={x.level}
+                    on={(v) => change((c) => (c.jobs[i].requirements[k].level = v))}
+                  />
+                  <Num
+                    name="유형 내 비율 (%)"
+                    n={x.weight}
+                    on={(v) => change((c) => (c.jobs[i].requirements[k].weight = v))}
+                  />
+                  <Btn onClick={() => setExpandedSkillCode(isOpen ? null : `${k}-${x.code}`)}>
+                    {isOpen ? '메뉴판 접기' : '1~5단계 지표 기준 메뉴판'}
+                  </Btn>
+                  <Btn onClick={() => change((c) => c.jobs[i].requirements.splice(k, 1))}>행 빼기</Btn>
+                </div>
+                {rubric && lv && (
+                  <div className="ev-req-rubric-card">
+                    <div className="ev-rubric-head">
+                      <span>
+                        <strong>{lv.opmTitle}</strong> · {lv.anchor}
+                      </span>
+                      <div className="ev-rubric-tags">
+                        {rubric.psychometricTools.map((t) => (
+                          <span key={t} className="ev-rubric-tag">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <small>
+                      관찰 행동·발화 예: {lv.behaviors.join(' / ')} · 검증 수단: {lv.verificationMethod}
+                    </small>
+                    {isOpen && (
+                      <div className="ev-req-matrix">
+                        {rubric.levels.map((item) => (
+                          <div
+                            key={item.level}
+                            className={`ev-req-matrix-row${item.level === x.level ? ' active' : ''}`}
+                          >
+                            <strong>{item.opmTitle}</strong>
+                            <span>{item.anchor}</span>
+                            <small>
+                              행동 예: {item.behaviors.join(' / ')} · 진단: {item.verificationMethod}
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
           <p>
             직급별 행이 없으면 공통 기준을 적용합니다. 현재 유효한 항목{' '}
             {match(d, j.job, g, seoulDate()).length}개
@@ -579,10 +627,17 @@ export function Dictionary({ st, send, src }: Context) {
               on={(t) => change((x) => (x.skills[n].to = t))}
             />
           </div>
-          <h4>수준별 행동지표 (BARS)</h4>
+          <h4>수준별 행동지표 (BARS · OPM 5단계 · Spencer &amp; Spencer)</h4>
+          <div className="ev-rubric-tags" style={{ marginBottom: 6 }}>
+            {getCompetencyRubric(v).psychometricTools.map((t) => (
+              <span key={t} className="ev-rubric-tag">
+                {t}
+              </span>
+            ))}
+          </div>
           {v.bars.map((b, k) => (
             <Field
-              name={k + 1 + '단계'}
+              name={`${opmLevels[k]?.title ?? `${k + 1}단계`} (${opmLevels[k]?.autonomy ?? ''})`}
               key={k}
               value={b}
               on={(t) => change((x) => (x.skills[n].bars[k] = t))}

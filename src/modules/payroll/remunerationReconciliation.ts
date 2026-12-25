@@ -37,6 +37,24 @@ export type RemunerationFieldKey = (typeof remunerationFields)[number]
 export type ReconciliationStatus = '일치' | '차액 발생' | '휴직 검토' | '공단값 미입력'
 export type AgencySource = 'AUTO_BASE' | 'FILE' | 'MANUAL' | 'NONE'
 
+export interface MonthlyRemunerationItem {
+  period: string
+  runStatus: PayrollRun['status']
+  payDate: string
+  grossPay: number
+  nonTaxable: number
+  ledgerTaxable: number
+  reportedBase: number
+  baseDiff: number
+  bonus: number
+  overtimePay: number
+  taxableAllowance: number
+  nationalPension: number
+  healthInsurance: number
+  longTermCare: number
+  employmentInsurance: number
+}
+
 export interface RemunerationRow extends Record<RemunerationFieldKey, string | number | null> {
   id: string
   employmentId: string
@@ -51,6 +69,7 @@ export interface RemunerationRow extends Record<RemunerationFieldKey, string | n
   agencyIndustrialTotal: number | null
   agencyEmploymentTotal: number | null
   agencySource: AgencySource
+  monthlyBreakdown: MonthlyRemunerationItem[]
 }
 
 export interface RemunerationDataset {
@@ -125,6 +144,7 @@ export function createBlankRemunerationRow(): RemunerationRow {
     agencyIndustrialTotal: null,
     agencyEmploymentTotal: null,
     agencySource: 'NONE',
+    monthlyBreakdown: [],
     '성명': '',
     '주민(외국인)등록번호': '',
     '① 보험료 부과구분': '',
@@ -195,6 +215,7 @@ export function buildRemunerationDataset(input: {
     ledgerNonTaxTotal: number
     ledgerTaxableTotal: number
     reportedBaseSum: number
+    monthlyBreakdown: MonthlyRemunerationItem[]
   }
 
   const aggs = new Map<string, Agg>()
@@ -217,14 +238,36 @@ export function buildRemunerationDataset(input: {
         ledgerNonTaxTotal: 0,
         ledgerTaxableTotal: 0,
         reportedBaseSum: 0,
+        monthlyBreakdown: [],
       }
+      const grossPay = Math.round(res.grossPay)
+      const nonTaxable = Math.round(res.nonTaxableEarnings)
+      const ledgerTaxable = Math.max(0, grossPay - nonTaxable)
+      const monthlyReported = Math.round(
+        entry?.employmentInsuranceBaseMonthly || entry?.healthBaseMonthly || entry?.monthlyBasePay || 0,
+      )
       prev.paidMonths += 1
-      prev.ledgerGrossTotal += Math.round(res.grossPay)
-      prev.ledgerNonTaxTotal += Math.round(res.nonTaxableEarnings)
-      prev.ledgerTaxableTotal += Math.max(0, Math.round(res.grossPay - res.nonTaxableEarnings))
-      const monthlyReported =
-        entry?.employmentInsuranceBaseMonthly || entry?.healthBaseMonthly || entry?.monthlyBasePay || 0
-      prev.reportedBaseSum += Math.round(monthlyReported)
+      prev.ledgerGrossTotal += grossPay
+      prev.ledgerNonTaxTotal += nonTaxable
+      prev.ledgerTaxableTotal += ledgerTaxable
+      prev.reportedBaseSum += monthlyReported
+      prev.monthlyBreakdown.push({
+        period: run.period,
+        runStatus: run.status,
+        payDate: run.payDate,
+        grossPay,
+        nonTaxable,
+        ledgerTaxable,
+        reportedBase: monthlyReported,
+        baseDiff: ledgerTaxable - monthlyReported,
+        bonus: Math.round(entry?.bonus ?? 0),
+        overtimePay: Math.round(entry?.overtimePay ?? 0),
+        taxableAllowance: Math.round(entry?.taxableAllowance ?? 0),
+        nationalPension: Math.round(res.nationalPension ?? 0),
+        healthInsurance: Math.round(res.healthInsurance ?? 0),
+        longTermCare: Math.round(res.longTermCareInsurance ?? 0),
+        employmentInsurance: Math.round(res.employmentInsurance ?? 0),
+      })
       if (!prev.nameSnapshot && entry?.employeeNameSnapshot) prev.nameSnapshot = entry.employeeNameSnapshot
       if (!prev.employeeNumberSnapshot && entry?.employeeNumberSnapshot) {
         prev.employeeNumberSnapshot = entry.employeeNumberSnapshot
@@ -276,6 +319,7 @@ export function buildRemunerationDataset(input: {
         agencyIndustrialTotal: reportedSum,
         agencyEmploymentTotal: reportedSum,
         agencySource: reportedSum !== null ? 'AUTO_BASE' : 'NONE',
+        monthlyBreakdown: agg.monthlyBreakdown,
         '성명': emp?.name ?? agg.nameSnapshot ?? '',
         '주민(외국인)등록번호': emp?.syntheticIdentifier ?? '',
         '① 보험료 부과구분': impositionCode,
@@ -529,4 +573,28 @@ export function formatSignedWon(value: number | null): string {
   if (value === null) return '-'
   if (value === 0) return '0원'
   return `${value > 0 ? '+' : ''}${value.toLocaleString()}원`
+}
+
+export function summarizeMonthlyDiffCauses(items: MonthlyRemunerationItem[]) {
+  const diffMonths = items.filter((m) => m.baseDiff !== 0)
+  const totalBonus = diffMonths.reduce((s, m) => s + m.bonus, 0)
+  const totalOvertime = diffMonths.reduce((s, m) => s + m.overtimePay, 0)
+  const totalAllowance = diffMonths.reduce((s, m) => s + m.taxableAllowance, 0)
+  const parts: string[] = []
+  if (totalBonus > 0) parts.push(`상여금 ${totalBonus.toLocaleString()}원`)
+  if (totalOvertime > 0) parts.push(`연장·야간·휴일수당 ${totalOvertime.toLocaleString()}원`)
+  if (totalAllowance > 0) parts.push(`과세수당 ${totalAllowance.toLocaleString()}원`)
+  const causeText =
+    diffMonths.length === 0
+      ? '모든 지급월이 공단 기신고 보수월액과 일치합니다.'
+      : parts.length > 0
+        ? `차액 발생 ${diffMonths.length}개월 · 주요 변동 요인: ${parts.join(', ')}`
+        : `차액 발생 ${diffMonths.length}개월 (일할계산·보수월액 변경 또는 소급분 확인 필요)`
+  return {
+    diffMonths,
+    totalBonus,
+    totalOvertime,
+    totalAllowance,
+    causeText,
+  }
 }

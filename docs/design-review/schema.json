@@ -5646,7 +5646,7 @@
       {
         "name": "evaluationCriteria",
         "optional": false,
-        "type": "{name:string;weight:number;score:number}[]",
+        "type": "{name:string;weight:number;score:number;checkedIds?:string[];evidenceNote?:string}[]",
         "line": 11
       },
       {

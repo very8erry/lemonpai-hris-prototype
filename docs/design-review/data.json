@@ -5208,7 +5208,7 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "b14a40b126ea41c7665e7ce3ed8d74033cd5037bf8765d78158c56c400cbdac5"
+      "sha256": "c82fcdffc06c9fb38b34f50e99ee37899c6134c239e32d6b93fa5b4d73d12ae7"
     },
     {
       "file": "src/app/auditDescription.ts",
@@ -5216,7 +5216,7 @@
     },
     {
       "file": "src/app/DashboardCharts.tsx",
-      "sha256": "5a8a2ab8330437e241921ca0547b719fbe4906516c24b8c3ae827c739cc30027"
+      "sha256": "da92d050a28ffe7199a306960ae3d9ebfd0718e7b9fe1b4c5668c289693e011e"
     },
     {
       "file": "src/app/dashboardPayroll.ts",
@@ -5240,7 +5240,7 @@
     },
     {
       "file": "src/app/OperationsDashboard.tsx",
-      "sha256": "49023ebd052ec13131ffdad24858afee96243fbf518fa57bab858da8e3196415"
+      "sha256": "41533ec9aae223f35e09b6cf3d2bc2a43a798f6853c4c3edede36da79483c033"
     },
     {
       "file": "src/app/ResetScopeDialog.tsx",
@@ -5428,7 +5428,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "f0fabbe5f8e8c75c04f207d477e010df877d91661b78a45e2dfdbe1916a6dc8a"
+      "sha256": "0da27e2d5edb1f4ec812483c8be327b2cdbae37582ea79b856240e1aff8ab442"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5624,7 +5624,7 @@
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "a47368a33fe506627b3f581527161866390b3d727f18d1f52a4af8167c99a5a2"
+      "sha256": "6489194bce40c8804f5abd74eed205c9082de4b0fd2ffc7aca4fcde1b83cf110"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5644,11 +5644,11 @@
     },
     {
       "file": "src/modules/operations/operations.ts",
-      "sha256": "cd93fb802f0a3a38e2b1060dd06cfb246c156e4b7ad8edfdd54efc53a804aace"
+      "sha256": "7b322841cd33b3e45ded8597e2adcd953fce238d0cea4cf7ec61ff7798e6ab1f"
     },
     {
       "file": "src/modules/operations/OperationsPanels.tsx",
-      "sha256": "6640f6e8ccc3ae42febc4e48411d92ca80509ec3fc81f66254e205d467303bff"
+      "sha256": "8aa56c4bb72c6d110aacb466ea43998ae7decd312e1a4c5482e1f6dc257d2a1b"
     },
     {
       "file": "src/modules/operations/PeriodCalendar.tsx",
@@ -5679,6 +5679,14 @@
       "sha256": "6322e42b48a76c6f8c7801c9a5170f43d56129f48aab1bce9fe9de487066d9f0"
     },
     {
+      "file": "src/modules/operations/regulatoryTracker.ts",
+      "sha256": "9c90a32922031f1cc2d2aaece9aa61dae02bb3f41793a7783355a5746ff16a22"
+    },
+    {
+      "file": "src/modules/operations/RegulatoryTrackerPage.tsx",
+      "sha256": "f8582be5bac588313d4e758c6fe003a4bba2318f41369ebf0220c84cb183ca3c"
+    },
+    {
       "file": "src/modules/operations/scheduleData.ts",
       "sha256": "33f3c4b9e28f921cfac7be3c87c6cbd1b64537d5606ab597b0b914d621096b6a"
     },
@@ -5695,6 +5703,14 @@
       "sha256": "3bfab6d189e637f055390755ac05beec4e21438279232afdcc072081d08947fc"
     },
     {
+      "file": "src/modules/operations/WelfarePanel.tsx",
+      "sha256": "57f7ead250eb9fb393aaab055bf22ca8d238f30e07f2262bd795c90e9b91b7b9"
+    },
+    {
+      "file": "src/modules/operations/welfareRubric.ts",
+      "sha256": "d086c93ab3b2ff2822d697141437c028e17b9cdec35c4d777cbf22ff8d5ff8a7"
+    },
+    {
       "file": "src/modules/operations/WorkDetail.tsx",
       "sha256": "fabba034d7cbdff137293839d6a2233e955d25dbfd3c0bee040f3dca46649888"
     },
@@ -5708,7 +5724,7 @@
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "a939bee572e2f0184dfc6219188f66fad43a0fa5630cb798a11bbb5cafd7dfb5"
+      "sha256": "ecd3aa744bfcb66f2e80cf29a0ca841709012c8dbdd25bcaf2ff07259e777bb8"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
@@ -5748,11 +5764,11 @@
     },
     {
       "file": "src/modules/payroll/EdiInsuranceWorksheet.tsx",
-      "sha256": "ed24caf55d385b03d011b5abba9cb4466da886530a47c1e74b7876835bba8a7b"
+      "sha256": "906b1b5a4092310faeb5840eff93b2ae17f685f66b08857f8b6bdb2c10646672"
     },
     {
       "file": "src/modules/payroll/FilingPanel.tsx",
-      "sha256": "fe89b6acd3ffa98ac92020762ee46023c7e96d9d5ef0a2b9bdd7dc5e0940a9b0"
+      "sha256": "61be49ee5be5ce3cea9081fbd58b470ff06f91dc79354c706831bd63ba949c98"
     },
     {
       "file": "src/modules/payroll/filingWorksheet.ts",
@@ -5868,11 +5884,11 @@
     },
     {
       "file": "src/modules/payroll/remunerationReconciliation.ts",
-      "sha256": "2fedb456c9e5a4359aba31fcb00e0791c5b88c21d9905f9c877b8f1c837bcb22"
+      "sha256": "575f9921478f1d89d726d790b45aacf0bfce1be4f3932a0aaeba5cc8e1b40be3"
     },
     {
       "file": "src/modules/payroll/RemunerationWorksheet.tsx",
-      "sha256": "9e5dab4431c9f96b5ba643a0908ee89a49793d1969e4e810123bc029b9c416a0"
+      "sha256": "5bfa8a4ba2240404493654e25d94f6701d5600bfb155323a9a17dec0d402701f"
     },
     {
       "file": "src/modules/payroll/retirementCalculation.ts",
@@ -6000,7 +6016,11 @@
     },
     {
       "file": "src/modules/performance/ReviewForms.tsx",
-      "sha256": "a5e1c6b22afbfc5cdf6bcc2e3388a889e94be4cc62f514d326eb17af997107b4"
+      "sha256": "ad4e0f4a0037a0c823e4ff7efa97ea0f1404276fa07a0419c1a7a68eecdbfde3"
+    },
+    {
+      "file": "src/modules/performance/rubrics.ts",
+      "sha256": "8ae767da2643e4d9337da8e8336d24178599449b6c4f694b979e58dfe4d02e37"
     },
     {
       "file": "src/modules/performance/scoring.ts",
@@ -6008,7 +6028,7 @@
     },
     {
       "file": "src/modules/performance/Setup.tsx",
-      "sha256": "46c2832dbd5d896e82fd2b9e9acc7d94b47559a88b58b3826384031006d820c6"
+      "sha256": "f0f7941e811c748953d8bb8c8d8f50ac012025dce4550a3cc9e7ff765b7fbca7"
     },
     {
       "file": "src/modules/performance/structure.ts",
@@ -6039,6 +6059,14 @@
       "sha256": "adac236bb2174c3d0715ec422fa7f9b369d19d81320c2fac96c4e377388b5ef3"
     },
     {
+      "file": "src/modules/recruiting/enterpriseAtsData.ts",
+      "sha256": "ea03419aa7d12ca6308b89b88332e8c34a0fb9700a306160549f5889cf64925e"
+    },
+    {
+      "file": "src/modules/recruiting/EnterpriseAtsPage.tsx",
+      "sha256": "0cf7a79e4b8b181c922c2bca6cd121c912ab97a302bc3fafd8f6115bdc41ad2e"
+    },
+    {
       "file": "src/modules/recruiting/EvaluationPanel.tsx",
       "sha256": "a45e21f725a64b07b8b97dd538d48267ccd7a8a12560ebb756eedd3f034a6cc2"
     },
@@ -6064,7 +6092,7 @@
     },
     {
       "file": "src/modules/recruiting/RecruitingPage.tsx",
-      "sha256": "02e47c0ae2bb2d1a34ab6c179ba0defdd1440d18ecc91297a274ed7d56967442"
+      "sha256": "c1ae26270aee91577f856816a304a1cdc6ddb025aca6eefd3549e505c759582d"
     },
     {
       "file": "src/modules/recruiting/scoring.ts",

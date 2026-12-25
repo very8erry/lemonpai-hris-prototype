@@ -1,0 +1,335 @@
+export interface HrWorkSite {
+  id: string
+  name: string
+  work: string
+  example: string
+  url: string
+  rssHint?: string
+}
+
+export const hrWorkSites: HrWorkSite[] = [
+  { id: 'moel', name: '고용노동부', work: '근로기준·노무관리', example: '취업규칙·근로시간', url: 'https://www.moel.go.kr/', rssHint: '고용노동부 정책뉴스·보도자료 RSS (무료)' },
+  { id: 'work24', name: '고용24 기업서비스', work: '고용보험·기업지원', example: '이직확인서·고용지원', url: 'https://www.work24.go.kr/' },
+  { id: 'law', name: '국가법령정보센터', work: '현행 법령', example: '근로기준·신고서 서식', url: 'https://www.law.go.kr/', rssHint: '국가법령정보센터 오픈API (무료)' },
+  { id: '4insure', name: '4대사회보험 정보연계센터', work: '사회보험 통합신고', example: '자격취득·상실', url: 'https://www.4insure.or.kr/' },
+  { id: 'nps', name: '국민연금공단 / EDI', work: '국민연금', example: '기준소득월액·자격변동', url: 'https://edi.nps.or.kr/' },
+  { id: 'nhis', name: '국민건강보험공단 / EDI', work: '건강보험', example: '보수월액·보험료·자격', url: 'https://edi.nhis.or.kr/' },
+  { id: 'comwel', name: '근로복지공단 고용·산재보험', work: '고용·산재', example: '월평균보수·보험관계', url: 'https://total.comwel.or.kr/' },
+  { id: 'hometax', name: '국세청 홈택스', work: '원천세', example: '원천징수이행상황신고·지급명세', url: 'https://www.hometax.go.kr/', rssHint: '국세청 보도자료 RSS (무료)' },
+  { id: 'wetax', name: '위택스', work: '지방소득세', example: '특별징수 지방소득세', url: 'https://www.wetax.go.kr/' },
+  { id: 'kead', name: '한국장애인고용공단', work: '장애인고용', example: '고용계획·부담금', url: 'https://www.kead.or.kr/' },
+  { id: 'kosha', name: '안전보건공단', work: '산업안전보건', example: '위험성평가·교육', url: 'https://www.kosha.or.kr/' },
+  { id: 'gov24', name: '정부24', work: '민원·증명', example: '공공 민원 및 증명 발급', url: 'https://www.gov.kr/' },
+  { id: 'ftc', name: '공정거래위원회', work: '계약·거래', example: '표준계약서·거래 안내', url: 'https://www.ftc.go.kr/' },
+  { id: 'mss', name: '중소벤처기업부', work: '기업 지원', example: '정책·사업 공고', url: 'https://www.mss.go.kr/' },
+  { id: 'boho', name: 'KISA 보호나라', work: '정보보안', example: '보안 공지·침해 대응', url: 'https://www.boho.or.kr/' },
+]
+
+export type NoticeSeverity = 'HIGH' | 'MEDIUM' | 'LOW'
+export type NoticeStatus = 'UNREAD' | 'REVIEWING' | 'APPLIED' | 'DISMISSED'
+export type NoticeCategory = '급여' | '4대보험' | '근태·근로기준' | '원천세·연말정산' | '보안·기타'
+
+export interface SiteNoticeChange {
+  id: string
+  siteId: string
+  siteName: string
+  title: string
+  summary: string
+  category: NoticeCategory
+  severity: NoticeSeverity
+  status: NoticeStatus
+  publishedAt: string
+  effectiveDate: string
+  impactModules: string[]
+  actionChecklist: string[]
+  sourceUrl: string
+  sourceType: 'SEED' | 'MANUAL' | 'LIVE_BRIDGE'
+  reviewNote?: string
+}
+
+export interface TrackerConfig {
+  mode: 'LOCAL_ONLY' | 'BRIDGE_JSON'
+  bridgeUrl: string
+  enabledSiteIds: string[]
+  lastCheckedAt: string | null
+  lastCheckMessage: string
+}
+
+export interface TrackerState {
+  notices: SiteNoticeChange[]
+  config: TrackerConfig
+}
+
+const STORAGE_KEY = 'lemonpai_site_tracker_v1'
+
+export const seedTrackerNotices: SiteNoticeChange[] = [
+  {
+    id: 'TRK-2026-001',
+    siteId: 'hometax',
+    siteName: '국세청 홈택스',
+    title: '2026년 귀속 연말정산 간소화 자료 제공 일정 및 부양가족 소득요건 검증 강화',
+    summary: '연말정산 간소화 서비스 오픈(1/15) 및 부양가족 소득금액 초과자 사전 차단·검증 절차가 강화되었습니다.',
+    category: '원천세·연말정산',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-16',
+    effectiveDate: '2027-01-15',
+    impactModules: ['급여 > 연말정산', '연간업무관리', '원천세 신고'],
+    actionChecklist: [
+      '임직원 간소화 자료 제출 안내 및 부양가족 소득요건 재확인 요청',
+      '2026년 귀속 연말정산 대상자·중도퇴사자 누락 점검',
+    ],
+    sourceUrl: 'https://www.hometax.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-002',
+    siteId: 'comwel',
+    siteName: '근로복지공단 고용·산재보험',
+    title: '보수총액신고(2025년 귀속) 2025.7.1 개정 별지 제22호의4 서식 적용 안내',
+    summary: '상용근로자·예술인 보수총액신고 시 개정 서식 항목 및 휴직자 산재보험 제외보수 검토가 필수입니다.',
+    category: '4대보험',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-12',
+    effectiveDate: '2026-03-16',
+    impactModules: ['급여 > 4대보험 신고 > 보수총액'],
+    actionChecklist: [
+      '급여대장 실질 보수총액과 공단 기재 보수총액 월별 차액 대사',
+      '육아휴직·산재휴직 대상자 산재 제외보수 분리 확인',
+    ],
+    sourceUrl: 'https://total.comwel.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-003',
+    siteId: 'moel',
+    siteName: '고용노동부',
+    title: '2026년 적용 최저임금 시간급 10,320원 고시 및 통상임금·급여명세서 점검 안내',
+    summary: '최저임금 인상 및 통상임금 산입범위 대법원 판례 취지에 맞춘 급여항목·명세서 산정식 점검이 필요합니다.',
+    category: '급여',
+    severity: 'HIGH',
+    status: 'UNREAD',
+    publishedAt: '2026-12-08',
+    effectiveDate: '2026-01-01',
+    impactModules: ['급여 > 급여 입력', '계약서 작성', '일용직'],
+    actionChecklist: [
+      '단시간·수습·일용직 최저임금 미달 여부 확인',
+      '고정성 수당 통상임금 포함 여부 및 명세서 산출근거 점검',
+    ],
+    sourceUrl: 'https://www.moel.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-004',
+    siteId: 'moel',
+    siteName: '고용노동부',
+    title: '육아지원 3법(육아휴직 기간 확대·배우자출산휴가 20일·육아기단축) 시행 지침',
+    summary: '배우자 출산전후휴가 유급 20일, 난임치료휴가 연 6일(유급 2일), 육아기 근로시간 단축 대상 확대가 적용됩니다.',
+    category: '근태·근로기준',
+    severity: 'MEDIUM',
+    status: 'UNREAD',
+    publishedAt: '2026-12-02',
+    effectiveDate: '2025-02-23',
+    impactModules: ['근태', '수시업무관리', '회사정보 > 취업규칙'],
+    actionChecklist: [
+      '취업규칙·복리후생 규정 모성보호 조항 개정 반영 확인',
+      '육아기 단축근무자 계약서·급여 일할 산정 기준 점검',
+    ],
+    sourceUrl: 'https://www.moel.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-005',
+    siteId: 'nps',
+    siteName: '국민연금공단 / EDI',
+    title: '2026년 7월 적용 기준소득월액 상·하한액 정기 조정 예고',
+    summary: '매년 7월 전체 가입자 평균소득 변동률에 따라 국민연금 기준소득월액 상·하한액이 정기 갱신됩니다.',
+    category: '4대보험',
+    severity: 'MEDIUM',
+    status: 'REVIEWING',
+    publishedAt: '2026-11-28',
+    effectiveDate: '2026-07-01',
+    impactModules: ['급여 > 급여 입력', '4대보험 신고'],
+    actionChecklist: ['7월 급여 계산 전 고시된 상·하한액 반영 확인'],
+    sourceUrl: 'https://edi.nps.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-006',
+    siteId: 'nhis',
+    siteName: '국민건강보험공단 / EDI',
+    title: '2026년도 건강보험료율 및 장기요양보험료율 적용 안내',
+    summary: '연초 급여 산정부터 변경된 건강·장기요양보험료율과 4월 연말정산 분납 기준을 점검하세요.',
+    category: '4대보험',
+    severity: 'MEDIUM',
+    status: 'APPLIED',
+    publishedAt: '2026-11-18',
+    effectiveDate: '2026-01-01',
+    impactModules: ['급여 > 급여 입력', '4대보험 신고'],
+    actionChecklist: ['급여 기준표 보험요율 및 4월 건보 정산 설정 확인 완료'],
+    sourceUrl: 'https://edi.nhis.or.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-007',
+    siteId: 'work24',
+    siteName: '고용24 기업서비스',
+    title: '일용근로내용확인신고(국적·체류자격·직종코드) 전자신고 검증 항목 안내',
+    summary: '외국인 일용근로자 국적코드(3자리)·체류자격코드 누락 및 직종코드 불일치 시 접수가 반려될 수 있습니다.',
+    category: '4대보험',
+    severity: 'MEDIUM',
+    status: 'REVIEWING',
+    publishedAt: '2026-11-10',
+    effectiveDate: '2026-01-01',
+    impactModules: ['일용직', '회사정보 > 공단코드'],
+    actionChecklist: ['회사정보 > 공단코드 기본값 및 외국인 일용직 코드 누락 점검'],
+    sourceUrl: 'https://www.work24.go.kr/',
+    sourceType: 'SEED',
+  },
+  {
+    id: 'TRK-2026-008',
+    siteId: 'law',
+    siteName: '국가법령정보센터',
+    title: '근로기준법 시행령 및 표준 취업규칙 개정 공포 현황 확인',
+    summary: '상시 10인 이상 사업장 취업규칙 변경 신고 의무 및 전자근로계약 교부 규정을 상시 점검하세요.',
+    category: '근태·근로기준',
+    severity: 'LOW',
+    status: 'APPLIED',
+    publishedAt: '2026-10-25',
+    effectiveDate: '2026-01-01',
+    impactModules: ['회사정보 > 취업규칙', '계약서 작성'],
+    actionChecklist: ['표준 취업규칙 조항 및 변경 이력 정기 점검 완료'],
+    sourceUrl: 'https://www.law.go.kr/',
+    sourceType: 'SEED',
+  },
+]
+
+export function defaultTrackerState(): TrackerState {
+  return {
+    notices: seedTrackerNotices.map((n) => ({ ...n, impactModules: [...n.impactModules], actionChecklist: [...n.actionChecklist] })),
+    config: {
+      mode: 'LOCAL_ONLY',
+      bridgeUrl: '',
+      enabledSiteIds: hrWorkSites.map((s) => s.id),
+      lastCheckedAt: null,
+      lastCheckMessage: '로컬 기반 예외 모드 · 공공 RSS·법령API는 무료(0원)이며 AI 요약 API 연결 시에만 요금이 발생합니다.',
+    },
+  }
+}
+
+export function loadTrackerState(): TrackerState {
+  if (typeof window === 'undefined' || !window.localStorage) return defaultTrackerState()
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return defaultTrackerState()
+    const parsed = JSON.parse(raw) as TrackerState
+    if (!Array.isArray(parsed.notices) || !parsed.config) return defaultTrackerState()
+    return parsed
+  } catch {
+    return defaultTrackerState()
+  }
+}
+
+export function saveTrackerState(state: TrackerState): void {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    window.dispatchEvent(new Event('regulatory-tracker-changed'))
+  } catch {
+    // Ignore storage quota errors in prototype mode
+  }
+}
+
+export function unreadTrackerNotices(state: TrackerState): SiteNoticeChange[] {
+  return state.notices.filter((n) => n.status === 'UNREAD')
+}
+
+export function updateNoticeStatus(
+  state: TrackerState,
+  id: string,
+  status: NoticeStatus,
+  reviewNote?: string,
+): TrackerState {
+  return {
+    ...state,
+    notices: state.notices.map((n) =>
+      n.id === id ? { ...n, status, ...(reviewNote !== undefined ? { reviewNote } : {}) } : n,
+    ),
+  }
+}
+
+export function addManualNotice(
+  state: TrackerState,
+  input: {
+    siteId: string
+    title: string
+    summary: string
+    category: NoticeCategory
+    severity: NoticeSeverity
+    effectiveDate: string
+    impactModules: string[]
+    sourceUrl?: string
+  },
+): TrackerState {
+  if (!input.title.trim()) throw new Error('공지 제목을 입력하세요.')
+  const site = hrWorkSites.find((s) => s.id === input.siteId) ?? hrWorkSites[0]
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
+  const notice: SiteNoticeChange = {
+    id: `TRK-MAN-${Date.now()}`,
+    siteId: site.id,
+    siteName: site.name,
+    title: input.title.trim(),
+    summary: input.summary.trim() || `${site.name} 등록 공지 사항`,
+    category: input.category,
+    severity: input.severity,
+    status: 'UNREAD',
+    publishedAt: today,
+    effectiveDate: input.effectiveDate || today,
+    impactModules: input.impactModules.length ? input.impactModules : [input.category],
+    actionChecklist: ['원문 공지사항 확인 후 관련 HR 규정·시스템 반영 여부 검토'],
+    sourceUrl: input.sourceUrl?.trim() || site.url,
+    sourceType: 'MANUAL',
+  }
+  return { ...state, notices: [notice, ...state.notices] }
+}
+
+export async function checkLiveNotices(state: TrackerState): Promise<TrackerState> {
+  const checkedAt = new Date().toISOString()
+  if (state.config.mode === 'BRIDGE_JSON' && /^https?:\/\//.test(state.config.bridgeUrl.trim())) {
+    try {
+      const res = await fetch(state.config.bridgeUrl.trim())
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const payload = (await res.json()) as { notices?: SiteNoticeChange[] }
+      const incoming = Array.isArray(payload.notices) ? payload.notices : []
+      const existingIds = new Set(state.notices.map((n) => n.id))
+      const added = incoming.filter((n) => n.id && n.title && !existingIds.has(n.id))
+      return {
+        notices: [...added.map((n) => ({ ...n, sourceType: 'LIVE_BRIDGE' as const })), ...state.notices],
+        config: {
+          ...state.config,
+          lastCheckedAt: checkedAt,
+          lastCheckMessage: `로컬 브리지 점검 완료 · 신규 공지 ${added.length}건 반영`,
+        },
+      }
+    } catch (e) {
+      return {
+        ...state,
+        config: {
+          ...state.config,
+          lastCheckedAt: checkedAt,
+          lastCheckMessage: `브리지 연결 실패 (${(e as Error).message}) · 기존 로컬 피드 유지`,
+        },
+      }
+    }
+  }
+
+  return {
+    ...state,
+    config: {
+      ...state.config,
+      lastCheckedAt: checkedAt,
+      lastCheckMessage: `로컬 기반 예외 점검 완료 (${state.config.enabledSiteIds.length}개 사이트 기준) · 브라우저 CORS 정책상 공공기관 원문 자동 수집은 GitHub Actions/로컬 RSS 브리지 URL 연결 시 실시간 반영됩니다.`,
+    },
+  }
+}

@@ -565,3 +565,402 @@
     row-gap: 10px;
   }
 }
+
+/* Redesigned Goal Panel & HR/Psychometric Competency Rubric Styles */
+.ev-dialog section > .ev-field,
+.ev-goal-form > .ev-field {
+  flex: 0 0 auto !important;
+  flex-basis: auto !important;
+  width: 100%;
+}
+
+.ev-goal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  border: 1px solid #dbeafe;
+}
+
+.ev-goal-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ev-goal-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #106455;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ev-goal-badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.ev-goal-badges span {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.ev-goal-hero-kpis {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ev-goal-hero-kpis > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  min-width: 82px;
+}
+
+.ev-goal-hero-kpis small {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.ev-goal-hero-kpis strong {
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.ev-goal-card {
+  gap: 14px !important;
+  border-radius: 12px !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.ev-goal-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ev-goal-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ev-goal-card-title h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ev-goal-index {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.ev-goal-method {
+  font-size: 11px;
+  font-weight: 700;
+  color: #106455;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.ev-goal-card-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ev-goal-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.ev-goal-pill.ok {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.ev-goal-pill.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ev-goal-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.ev-goal-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ev-goal-meta small {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ev-goal-meta span {
+  font-size: 12.5px;
+  color: #1e293b;
+}
+
+.ev-goal-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.ev-goal-progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.ev-goal-ach {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.ev-goal-ach.ok {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.ev-goal-ach.good {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.ev-goal-ach.warn {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ev-goal-bar {
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ev-goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.ev-goal-bar i.ok {
+  background: #10b981;
+}
+
+.ev-goal-bar i.good {
+  background: #3b82f6;
+}
+
+.ev-goal-bar i.warn {
+  background: #f59e0b;
+}
+
+.ev-goal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ev-goal-actual-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ev-goal-actual-hint {
+  font-size: 12px;
+  color: #475569;
+  padding-bottom: 8px;
+  font-weight: 600;
+}
+
+.ev-rubric-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ev-rubric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.ev-rubric-tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ev-rubric-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+}
+
+.ev-rubric-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 6px;
+}
+
+.ev-rubric-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  font-size: 11.5px;
+}
+
+.ev-rubric-check.checked {
+  border-color: #106455;
+  background: #ecfdf5;
+}
+
+.ev-rubric-check small {
+  display: block;
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.ev-rubric-apply {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 12px;
+}
+
+.ev-bar-sub {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.ev-req-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.ev-req-rubric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.ev-req-matrix {
+  display: grid;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.ev-req-matrix-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.ev-req-matrix-row.active {
+  border-color: #106455;
+  background: #ecfdf5;
+}
+
+@media (max-width: 720px) {
+  .ev-goal-meta {
+    grid-template-columns: 1fr;
+  }
+}

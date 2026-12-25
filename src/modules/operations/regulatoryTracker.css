@@ -1,0 +1,343 @@
+.trackerPage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trackerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.trackerTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.trackerTitleGroup h2 {
+  margin: 0;
+}
+
+.trackerModePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+}
+
+.trackerCostBox {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.trackerKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.trackerKpiCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.trackerKpiCard span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.trackerKpiCard strong {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.trackerKpiCard.alert {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.trackerKpiCard.alert strong {
+  color: #b45309;
+}
+
+.trackerFilters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trackerList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 12px;
+}
+
+.trackerCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.trackerCard.unread {
+  border-left: 4px solid #f59e0b;
+}
+
+.trackerCard.high.unread {
+  border-left-color: #dc2626;
+}
+
+.trackerCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trackerBadges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.trackerBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.trackerBadge.sev-HIGH {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.trackerBadge.sev-MEDIUM {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.trackerBadge.sev-LOW {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.trackerBadge.st-UNREAD {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.trackerBadge.st-REVIEWING {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.trackerBadge.st-APPLIED {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.trackerCard h4 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.trackerSummary {
+  margin: 0;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.trackerMetaRow {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.trackerChecklist {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #334155;
+  display: grid;
+  gap: 3px;
+}
+
+.trackerCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.trackerBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+}
+
+.trackerBannerLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.trackerBannerTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.trackerBannerPills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.trackerBannerPill {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+}
+
+.dailyPayrollWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dailyPayrollHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dailyPayrollSummary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dailyPayrollStat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dailyPayrollStat span {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.dailyPayrollStat strong {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.dailyPayrollStat small {
+  font-weight: 500;
+  color: #b45309;
+}
+
+.dailyPayrollToggle {
+  display: inline-flex;
+  padding: 3px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  gap: 3px;
+}
+
+.dailyPayrollToggle button {
+  border: 0;
+  background: transparent;
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+}
+
+.dailyPayrollToggle button.active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 900px) {
+  .trackerKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trackerList {
+    grid-template-columns: 1fr;
+  }
+}

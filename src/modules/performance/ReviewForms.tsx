@@ -12,6 +12,7 @@ import {
 } from './model'
 import { inScope, flags, newGoal } from './structure'
 import { previous, achievement, goalPoints } from './scoring'
+import { getCompetencyRubric, qualitativeGoalChecklist, recommendLevelFromChecklist } from './rubrics'
 import { template, parseSheet, download } from './workbook'
 import { FileDown, Upload } from 'lucide-react'
 
@@ -320,6 +321,31 @@ function GoalPanel({ ctx, s, close }: { ctx: Context; s: Subject; close: () => v
   const plan = hr && r.phase === 1,
     actual = hr && r.phase === 2 && !s.reviews.some((x) => x.submitted)
   const edit = (i: number, fn: (g: Goal) => void) => change((x) => fn(x[i]))
+  const totalWeight = d.reduce((sum, g) => sum + (Number.isFinite(g.weight) ? g.weight : 0), 0)
+  const approvedCount = d.filter((g) => g.approved).length
+  const weightedScore = totalWeight
+    ? Math.round(
+        (d.reduce((sum, g) => {
+          const pts = achievement(g, r.policy) === null ? null : goalPoints(g, r.policy, null)
+          return sum + (pts ?? 0) * g.weight
+        }, 0) /
+          totalWeight) *
+          10,
+      ) / 10
+    : null
+  const avgAch = (() => {
+    const measured = d.map((g) => ({ g, ach: achievement(g, r.policy) })).filter((x) => x.ach !== null)
+    if (!measured.length) return null
+    const w = measured.reduce((sum, x) => sum + x.g.weight, 0) || measured.length
+    return (
+      Math.round(
+        (measured.reduce((sum, x) => sum + (x.ach ?? 0) * (measured.reduce((a, b) => a + b.g.weight, 0) ? x.g.weight : 1), 0) /
+          w) *
+          10,
+      ) / 10
+    )
+  })()
+
   return (
     <Panel
       close={close}
@@ -340,160 +366,255 @@ function GoalPanel({ ctx, s, close }: { ctx: Context; s: Subject; close: () => v
         ) : undefined
       }
     >
-      {d.map((g, i) => (
-        <section key={g.id}>
-          <div className="ev-line">
-            <h4>
-              {i + 1}. {g.method} · {g.approved ? '승인' : '작성'}
-            </h4>
-            {plan && d.length > 1 && (
-              <Btn
-                onClick={() => {
-                  if (confirm('이 목표를 삭제하시겠습니까?')) change((x) => x.splice(i, 1))
-                }}
-              >
-                삭제
-              </Btn>
-            )}
+      <div className="ev-goal-hero">
+        <div className="ev-goal-profile">
+          <div className="ev-goal-avatar">{s.person.name.slice(0, 1)}</div>
+          <div>
+            <strong>{label(s.person)}</strong>
+            <div className="ev-goal-badges">
+              <span>{s.person.orgName}</span>
+              <span>{s.person.job}</span>
+              <span>{s.person.grade}</span>
+            </div>
           </div>
-          {plan ? (
-            <>
-              <div className="ev-line">
-                <Field
-                  name="목표 방식"
-                  options={['KPI', 'MBO', 'OKR', 'BSC']}
-                  value={g.method}
-                  on={(v) =>
-                    edit(i, (x) => {
-                      x.method = v as Goal['method']
-                      x.extra = ''
-                      x.direction = v === 'MBO' ? '정성' : '상향'
-                    })
-                  }
-                />
-                <Field
-                  name="상위 조직 목표"
-                  required
-                  value={g.parent}
-                  options={choices(r.objectives.filter((o) => o.org === s.person.org))}
-                  on={(v) => edit(i, (x) => (x.parent = v))}
-                />
-                <Num name="가중치 (%)" n={g.weight} on={(v) => edit(i, (x) => (x.weight = v))} />
-              </div>
-              <div className="ev-line">
-                <Field
-                  width={270}
-                  name={g.method === 'OKR' ? '목표 (Objective)' : '목표명'}
-                  required
-                  value={g.name}
-                  on={(v) => edit(i, (x) => (x.name = v))}
-                />
-                {g.method !== 'KPI' && (
-                  <Field
-                    name={extra[g.method]}
-                    required
-                    value={g.extra}
-                    options={
-                      g.method === 'BSC'
-                        ? opts(['재무', '고객', '내부 프로세스', '학습과 성장'])
-                        : undefined
-                    }
-                    on={(v) => edit(i, (x) => (x.extra = v))}
-                  />
-                )}
-              </div>
-              <Field
-                name="설정 근거"
-                required
-                value={g.basis}
-                on={(v) => edit(i, (x) => (x.basis = v))}
-              />
-              <div className="ev-line">
-                <Field
-                  name="지표"
-                  required
-                  value={g.metric}
-                  on={(v) => edit(i, (x) => (x.metric = v))}
-                />
-                <Field name="단위" width={75} value={g.unit} on={(v) => edit(i, (x) => (x.unit = v))} />
-                <Field
-                  name="방향"
-                  value={g.direction}
-                  options={['상향', '하향', '정성']}
-                  on={(v) => edit(i, (x) => (x.direction = v as Goal['direction']))}
-                />
-                {g.direction !== '정성' && (
-                  <Field
-                    type="number"
-                    width={85}
-                    name="목표값"
-                    required
-                    value={g.target}
-                    on={(v) => edit(i, (x) => (x.target = v === '' ? null : +v))}
-                  />
-                )}
-              </div>
-              <div className="ev-line">
-                <Field
-                  name="측정 시작"
-                  type="date"
-                  value={g.from}
-                  on={(v) => edit(i, (x) => (x.from = v))}
-                />
-                <Field
-                  name="측정 종료"
-                  type="date"
-                  value={g.to}
-                  on={(v) => edit(i, (x) => (x.to = v))}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <strong>
-                {g.name} · {g.weight}%
-              </strong>
-              <p>
-                {[
-                  r.objectives.find((o) => o.id === g.parent)?.name,
-                  g.basis,
-                  g.extra,
-                  g.metric,
-                  g.direction,
-                  g.direction === '정성' ? '' : String(g.target) + g.unit,
-                  g.from + ' ~ ' + g.to,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-              {g.direction !== '정성' && (
-                <Field
-                  name="실적값"
-                  type="number"
-                  value={g.actual}
-                  disabled={!actual}
-                  on={(v) => edit(i, (x) => (x.actual = v === '' ? null : +v))}
-                />
-              )}
-              <Field
-                name="실적 근거"
-                required
-                disabled={!actual}
-                type="area"
-                value={g.evidence}
-                on={(v) => edit(i, (x) => (x.evidence = v))}
-              />
-              <Field
-                name="중간점검 의견"
-                required={r.policy.checkpoint}
-                disabled={!actual}
-                value={g.check}
-                on={(v) => edit(i, (x) => (x.check = v))}
-              />
-            </>
+        </div>
+        <div className="ev-goal-hero-kpis">
+          <div>
+            <small>가중치 합계</small>
+            <strong>{totalWeight}%</strong>
+          </div>
+          <div>
+            <small>승인 현황</small>
+            <strong>
+              {approvedCount} / {d.length}
+            </strong>
+          </div>
+          <div>
+            <small>가중 달성률</small>
+            <strong>{avgAch === null ? '정성' : `${avgAch}%`}</strong>
+          </div>
+          {weightedScore !== null && !plan && (
+            <div>
+              <small>예상 환산 점수</small>
+              <strong>{weightedScore}점</strong>
+            </div>
           )}
-        </section>
-      ))}
+        </div>
+      </div>
+
+      {d.map((g, i) => {
+        const ach = achievement(g, r.policy)
+        const pts = ach === null ? null : goalPoints(g, r.policy, null)
+        const progressPct = ach === null ? 0 : Math.min(100, Math.max(0, ach))
+        const progressTone =
+          ach === null ? 'muted' : ach >= 100 ? 'ok' : ach >= 80 ? 'good' : 'warn'
+        const parentName = r.objectives.find((o) => o.id === g.parent)?.name
+        return (
+          <section key={g.id} className="ev-goal-card">
+            <div className="ev-goal-card-head">
+              <div className="ev-goal-card-title">
+                <span className="ev-goal-index">#{i + 1}</span>
+                <span className="ev-goal-method">{g.method}</span>
+                <h4>{g.name || '새 목표'}</h4>
+              </div>
+              <div className="ev-goal-card-pills">
+                <span className="ev-goal-pill">가중치 {g.weight}%</span>
+                <span className={`ev-goal-pill ${g.approved ? 'ok' : 'pending'}`}>
+                  {g.approved ? '승인 완료' : '작성 중'}
+                </span>
+                {plan && d.length > 1 && (
+                  <Btn
+                    onClick={() => {
+                      if (confirm('이 목표를 삭제하시겠습니까?')) change((x) => x.splice(i, 1))
+                    }}
+                  >
+                    삭제
+                  </Btn>
+                )}
+              </div>
+            </div>
+
+            {plan ? (
+              <div className="ev-goal-form">
+                <div className="ev-line">
+                  <Field
+                    name="목표 방식"
+                    options={['KPI', 'MBO', 'OKR', 'BSC']}
+                    value={g.method}
+                    on={(v) =>
+                      edit(i, (x) => {
+                        x.method = v as Goal['method']
+                        x.extra = ''
+                        x.direction = v === 'MBO' ? '정성' : '상향'
+                      })
+                    }
+                  />
+                  <Field
+                    name="상위 조직 목표"
+                    required
+                    value={g.parent}
+                    options={choices(r.objectives.filter((o) => o.org === s.person.org))}
+                    on={(v) => edit(i, (x) => (x.parent = v))}
+                  />
+                  <Num name="가중치 (%)" n={g.weight} on={(v) => edit(i, (x) => (x.weight = v))} />
+                </div>
+                <div className="ev-line">
+                  <Field
+                    width={270}
+                    name={g.method === 'OKR' ? '목표 (Objective)' : '목표명'}
+                    required
+                    value={g.name}
+                    on={(v) => edit(i, (x) => (x.name = v))}
+                  />
+                  {g.method !== 'KPI' && (
+                    <Field
+                      name={extra[g.method]}
+                      required
+                      value={g.extra}
+                      options={
+                        g.method === 'BSC'
+                          ? opts(['재무', '고객', '내부 프로세스', '학습과 성장'])
+                          : undefined
+                      }
+                      on={(v) => edit(i, (x) => (x.extra = v))}
+                    />
+                  )}
+                </div>
+                <Field
+                  name="설정 근거"
+                  required
+                  value={g.basis}
+                  on={(v) => edit(i, (x) => (x.basis = v))}
+                />
+                <div className="ev-line">
+                  <Field
+                    name="지표"
+                    required
+                    value={g.metric}
+                    on={(v) => edit(i, (x) => (x.metric = v))}
+                  />
+                  <Field name="단위" width={75} value={g.unit} on={(v) => edit(i, (x) => (x.unit = v))} />
+                  <Field
+                    name="방향"
+                    value={g.direction}
+                    options={['상향', '하향', '정성']}
+                    on={(v) => edit(i, (x) => (x.direction = v as Goal['direction']))}
+                  />
+                  {g.direction !== '정성' && (
+                    <Field
+                      type="number"
+                      width={85}
+                      name="목표값"
+                      required
+                      value={g.target}
+                      on={(v) => edit(i, (x) => (x.target = v === '' ? null : +v))}
+                    />
+                  )}
+                </div>
+                <div className="ev-line">
+                  <Field
+                    name="측정 시작"
+                    type="date"
+                    value={g.from}
+                    on={(v) => edit(i, (x) => (x.from = v))}
+                  />
+                  <Field
+                    name="측정 종료"
+                    type="date"
+                    value={g.to}
+                    on={(v) => edit(i, (x) => (x.to = v))}
+                  />
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="ev-goal-meta">
+                  <div>
+                    <small>상위 조직 목표</small>
+                    <span>{parentName || '—'}</span>
+                  </div>
+                  <div>
+                    <small>측정 지표 · 기준</small>
+                    <span>
+                      {[g.metric, g.direction, g.direction === '정성' ? '정성평가' : `${g.target}${g.unit}`]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                  <div>
+                    <small>설정 근거</small>
+                    <span>{g.basis || '—'}</span>
+                  </div>
+                  <div>
+                    <small>측정 기간</small>
+                    <span>
+                      {g.from} ~ {g.to}
+                    </span>
+                  </div>
+                </div>
+
+                {g.direction !== '정성' && (
+                  <div className="ev-goal-progress">
+                    <div className="ev-goal-progress-top">
+                      <span>
+                        실적 <strong>{g.actual ?? '미입력'}</strong> / 목표{' '}
+                        <strong>
+                          {g.target}
+                          {g.unit}
+                        </strong>{' '}
+                        ({g.direction})
+                      </span>
+                      <span className={`ev-goal-ach ${progressTone}`}>
+                        {ach === null ? '달성률 대기' : `달성률 ${ach}%`}
+                        {pts !== null ? ` · 환산 ${pts}점` : ''}
+                      </span>
+                    </div>
+                    <div className="ev-goal-bar">
+                      <i className={progressTone} style={{ width: `${progressPct}%` }} />
+                    </div>
+                  </div>
+                )}
+
+                <div className="ev-goal-form">
+                  {g.direction !== '정성' && (
+                    <div className="ev-goal-actual-row">
+                      <Field
+                        width={180}
+                        name={`실적값${g.unit ? ` (${g.unit})` : ''}`}
+                        type="number"
+                        value={g.actual}
+                        disabled={!actual}
+                        on={(v) => edit(i, (x) => (x.actual = v === '' ? null : +v))}
+                      />
+                      <span className="ev-goal-actual-hint">
+                        목표 대비 {ach === null ? '—' : `${ach}%`}
+                        {g.actual !== null && g.target !== null
+                          ? ` (${g.actual - g.target >= 0 ? '+' : ''}${(g.actual - g.target).toLocaleString()}${g.unit})`
+                          : ''}
+                      </span>
+                    </div>
+                  )}
+                  <Field
+                    name="실적 근거"
+                    required
+                    disabled={!actual}
+                    type="area"
+                    value={g.evidence}
+                    on={(v) => edit(i, (x) => (x.evidence = v))}
+                  />
+                  <Field
+                    name="중간점검 의견"
+                    required={r.policy.checkpoint}
+                    disabled={!actual}
+                    value={g.check}
+                    on={(v) => edit(i, (x) => (x.check = v))}
+                  />
+                </div>
+              </>
+            )}
+          </section>
+        )
+      })}
       {plan && <Btn onClick={() => change((x) => x.push(newGoal(r, s.person.org)))}>+ 개인 목표</Btn>}
     </Panel>
   )
@@ -586,6 +707,7 @@ function MarkLine({
   max,
   auto,
   bars,
+  rubric,
   disabled,
 }: {
   m: Mark
@@ -593,8 +715,14 @@ function MarkLine({
   max: number
   auto?: number
   bars?: string[]
+  rubric?: ReturnType<typeof getCompetencyRubric>
   disabled: boolean
 }) {
+  const [checkedIds, setCheckedIds] = useState<string[]>([])
+  const checklist = rubric ? rubric.checklist : auto === undefined && !bars ? qualitativeGoalChecklist : null
+  const tools = rubric ? rubric.psychometricTools : ['STAR 행동근거', '기대성과 체크리스트']
+  const rec = checklist ? recommendLevelFromChecklist(checkedIds, checklist, tools) : null
+
   return (
     <>
       <div className="ev-line">
@@ -633,15 +761,82 @@ function MarkLine({
           on={(v) => on({ ...m, reason: v })}
         />
       </div>
+
+      {checklist && (
+        <div className="ev-rubric-box">
+          <div className="ev-rubric-head">
+            <strong>{rubric ? '지표 기준 메뉴판 (행동·발화·심리/직무 진단 체크)' : '정성 성과 STAR 기준 메뉴판'}</strong>
+            <div className="ev-rubric-tags">
+              {tools.map((t) => (
+                <span key={t} className="ev-rubric-tag">
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="ev-rubric-checklist">
+            {checklist.map((item) => {
+              const checked = checkedIds.includes(item.id)
+              return (
+                <label key={item.id} className={`ev-rubric-check${checked ? ' checked' : ''}`}>
+                  <input
+                    type="checkbox"
+                    disabled={disabled}
+                    checked={checked}
+                    onChange={() =>
+                      setCheckedIds((prev) =>
+                        prev.includes(item.id) ? prev.filter((x) => x !== item.id) : [...prev, item.id],
+                      )
+                    }
+                  />
+                  <span>
+                    <b>[{item.category} · {item.indicatorLevel}단계]</b> {item.label}
+                    <small>{item.evidenceHint}</small>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          {!disabled && rec && (
+            <div className="ev-rubric-apply">
+              <span>
+                체크 기준 추천: <strong>{Math.min(bars ? 5 : max, rec.level)}{bars ? '단계' : '점'}</strong>
+              </span>
+              <Btn
+                primary
+                onClick={() =>
+                  on({
+                    ...m,
+                    state: '평가',
+                    value: Math.min(bars ? 5 : max, rec.level),
+                    reason: rec.summaryReason,
+                  })
+                }
+              >
+                체크 기준으로 점수·근거 자동 반영
+              </Btn>
+            </div>
+          )}
+        </div>
+      )}
+
       {bars && (
         <ol className="ev-bars">
-          {bars.map((b, i) => (
-            <li key={i} className={m.value === i + 1 ? 'selected' : ''}>
-              <button disabled={disabled} onClick={() => on({ ...m, value: i + 1, state: '평가' })}>
-                {i + 1} · {b}
-              </button>
-            </li>
-          ))}
+          {bars.map((b, i) => {
+            const detail = rubric?.levels[i]
+            return (
+              <li key={i} className={m.value === i + 1 ? 'selected' : ''}>
+                <button disabled={disabled} onClick={() => on({ ...m, value: i + 1, state: '평가' })}>
+                  <strong>{detail ? detail.opmTitle : `${i + 1}단계`}</strong> · {b}
+                  {detail && (
+                    <span className="ev-bar-sub">
+                      행동·발화 예: {detail.behaviors.join(' / ')} · 검증: {detail.verificationMethod}
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
         </ol>
       )}
     </>
@@ -710,6 +905,7 @@ function Rate({
       })}
       {s.checks.map((q) => {
         const skill = r.catalog.skills.find((c) => c.code === q.code)!
+        const rubric = getCompetencyRubric(skill)
         return (
           <section key={q.code}>
             <h4>
@@ -721,6 +917,7 @@ function Rate({
               max={5}
               m={d.skills[q.code] ?? blank()}
               bars={skill.bars}
+              rubric={rubric}
               on={(m) => change((v) => (v.skills[q.code] = m))}
             />
           </section>

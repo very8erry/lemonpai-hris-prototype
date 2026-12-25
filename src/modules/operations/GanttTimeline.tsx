@@ -122,7 +122,7 @@ export function GanttTimeline({
   if (!rows.length) return null
 
   return (
-    <section className="ganttPanel" aria-label={`${month} PM 간트차트`}>
+    <section className="ganttPanel" aria-label={`${month} 간트차트`}>
       <div className="ganttHeader">
         <div className="ganttTitle">
           <GanttChart size={16} />

@@ -1,5 +1,8 @@
 import {lazy,Suspense} from 'react'
-import {ClipboardCheck, FileSignature} from 'lucide-react'
+import {ClipboardCheck, FileSignature, Radar} from 'lucide-react'
+import {RegulatoryTrackerPage} from '../modules/operations/RegulatoryTrackerPage'
+import {loadTrackerState,unreadTrackerNotices} from '../modules/operations/regulatoryTracker'
+import {EnterpriseAtsPage} from '../modules/recruiting/EnterpriseAtsPage'
 import {ResetScopeDialog} from './ResetScopeDialog'
 import {EmployeeIssueBoard} from './EmployeeIssueBoard'
 import {AnnualBoard} from '../modules/entitlements/AnnualBoard'
@@ -41,7 +44,7 @@ const repository = new IndexedDbHrRepository()
 const service = new HrService(repository)
 const payrollService = new PayrollService(repository)
 
-type View = 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'recruiting' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
+type View = 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'regulatoryTracker' | 'recruiting' | 'recruitingLocal' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
 
 export default function App() {
   const [leaveCases,setLeaveCases]=useState<LeaveCase[]>([])
@@ -62,6 +65,8 @@ export default function App() {
   const [notice,setNotice]=useState('')
   const [dataRevision,setDataRevision]=useState(0)
   const [resetOpen,setResetOpen]=useState(false)
+  const [trackerUnread,setTrackerUnread]=useState(()=>unreadTrackerNotices(loadTrackerState()).length)
+  useEffect(()=>{const sync=()=>setTrackerUnread(unreadTrackerNotices(loadTrackerState()).length);window.addEventListener('regulatory-tracker-changed',sync);return()=>window.removeEventListener('regulatory-tracker-changed',sync)},[])
 
   const refresh=async()=>{
     const [c,e,o,al]=await Promise.all([service.company(),service.employees(),service.organizations(),service.auditLogs()])
@@ -100,10 +105,12 @@ export default function App() {
         <Nav active={view==='payroll'} onClick={()=>setView('payroll')}>급여</Nav>
         <Nav active={view==='daily'} onClick={()=>setView('daily')}>일용직</Nav>
         <Nav active={view==='company'} onClick={()=>setView('company')}>회사정보</Nav>
+        <Nav active={view==='regulatoryTracker'} onClick={()=>setView('regulatoryTracker')} badge={trackerUnread>0?String(trackerUnread):undefined}>업무 변동 추적</Nav>
         <Nav active={view==='audit'} onClick={()=>{setView('audit');void refresh()}}>로그</Nav>
         <Nav active={view==='welfare'} onClick={()=>setView('welfare')}>복지</Nav>
         <div className="navGroup">확장 모듈</div>
-        <Nav active={view==='recruiting'} onClick={()=>setView('recruiting')} badge="구조화중">채용</Nav>
+        <Nav active={view==='recruiting'} onClick={()=>setView('recruiting')} badge="연계형">채용</Nav>
+        <Nav active={view==='recruitingLocal'} onClick={()=>setView('recruitingLocal')} badge="로컬">채용 (로컬)</Nav>
         <Nav active={view==='performance'} onClick={()=>setView('performance')} badge="구조화중">인사평가</Nav>
         {['인공지능 실습','인재개발','시뮬레이션'].map(label=><Button key={label} className="nav disabled" disabled title="다음 개발 단계에서 연결됩니다."><FlaskConical aria-hidden="true"/><span className="navLabel">{label}<span>추후</span></span></Button>)}
       </nav><div className="sidebarFooter"><div><span className="adminAvatar"><CircleUserRound size={18} aria-hidden="true"/></span><div><strong>인사 관리자 모드</strong><small>가상 워크스페이스</small></div><ChevronRight size={14} aria-hidden="true"/></div></div>
@@ -113,7 +120,8 @@ export default function App() {
       {notice&&<div className="toast" role="status">{notice}<Button onClick={()=>setNotice('')}>×</Button></div>}
       {view==='contracts'&&<Suspense fallback={<p>계약서 불러오는 중…</p>}><ContractsPage key={dataRevision} initial={contractEmployee} companyId={company?.id??''} initialDocument={contractDoc} repo={repository.letters()} employees={employees} openEmployee={id=>{setSelectedId(id);setView('employees')}} onMasterSynced={async(msg)=>{await refresh();setDataRevision(v=>v+1);setNotice(msg)}}/></Suspense>}
       {view==='performance'&&<Suspense fallback={<p>평가 불러오는 중…</p>}><PerformancePage key={dataRevision} repo={repository.performance()} onChanged={refresh}/></Suspense>}
-      {view==='dashboard'&&<OperationsDashboard key={dataRevision} employees={employees} service={payrollService}/>} 
+      {view==='dashboard'&&<OperationsDashboard key={dataRevision} employees={employees} service={payrollService} onOpenTracker={()=>setView('regulatoryTracker')}/>} 
+      {view==='regulatoryTracker'&&<RegulatoryTrackerPage/>}
       {view==='annualBoard'&&<AnnualBoard service={payrollService}/>}
       {view==='issues'&&<EmployeeIssueBoard employees={employees} leaves={leaveCases} today={seoulDate()} service={payrollService}/>}
       {view==='workSchedule'&&<WorkSchedulePage key={dataRevision} service={payrollService}/>}
@@ -124,13 +132,14 @@ export default function App() {
       {view==='payroll'&&<PayrollPage key={dataRevision} service={payrollService} onNotice={setNotice} employees={employees} organizations={organizations}/>} 
       {view==='daily'&&<DailyWorkerPage key={dataRevision} service={payrollService} organizations={organizations} onNotice={setNotice}/>} 
       {view==='company'&&<CompanyInfoPage employees={employees} service={payrollService} onNotice={m=>{void refresh();setNotice(m)}}/>}
-      {view==='recruiting'&&<RecruitingPage key={dataRevision} service={payrollService} organizations={organizations} onChanged={refresh}/>}
+      {view==='recruiting'&&<EnterpriseAtsPage/>}
+      {view==='recruitingLocal'&&<RecruitingPage key={dataRevision} service={payrollService} organizations={organizations} onChanged={refresh} heading="채용 (로컬)"/>}
       {view==='notices'&&<NoticeBoard service={payrollService}/>} {view==='welfare'&&<WelfarePanel service={payrollService} employees={employees}/>} {view==='audit'&&<AuditList rows={auditLogs}/>} 
     </main>
   </div>
 }
 
-const navIcons:Record<string,LucideIcon>={'계약서 작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'근태':CalendarDays,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'복지':HeartHandshake}
+const navIcons:Record<string,LucideIcon>={'계약서 작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'근태':CalendarDays,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'업무 변동 추적':Radar,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'채용 (로컬)':BriefcaseBusiness,'복지':HeartHandshake}
 function Nav({active,onClick,children,badge}:{active:boolean;onClick:()=>void;children:string;badge?:string}) {
   const Icon=navIcons[children]??LayoutDashboard
   return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}>

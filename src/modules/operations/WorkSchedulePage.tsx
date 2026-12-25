@@ -70,7 +70,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
    <Input placeholder="업무·단계·담당자 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
    <NativeSelect aria-label="업무 분야" value={category} onChange={e=>setCategory(e.target.value)}><option value="">모든 분야</option>{topics.map(c=><option key={c}>{c}</option>)}</NativeSelect>
    <NativeSelect aria-label="업무 상태" value={state} onChange={e=>setState(e.target.value)}><option value="">모든 상태</option>{['예정','진행중','외부 회신 대기','완료','취소'].map(s=><option key={s}>{s}</option>)}</NativeSelect>
-   <Button type="button" variant={showGantt?'default':'outline'} aria-pressed={showGantt} onClick={()=>setShowGantt(v=>!v)}><GanttChart size={15}/>PM 간트차트</Button>
+   <Button type="button" variant={showGantt?'default':'outline'} aria-pressed={showGantt} onClick={()=>setShowGantt(v=>!v)}><GanttChart size={15}/>간트차트</Button>
    <Button type="button" onClick={()=>setAnnual(!annual)}>12개월 현황</Button>
   </div>
   {showGantt&&ganttTargets.length>0&&<GanttTimeline month={month} events={ganttTargets} selectedDate={scopeMode==='DAY'?selected:null} onSelectStage={select} onSelectDay={pickDay}/>}

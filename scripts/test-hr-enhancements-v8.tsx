@@ -1,0 +1,304 @@
+import React from 'react'
+import 'fake-indexeddb/auto'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { IndexedDbHrRepository } from '../src/infrastructure/db/indexedDb'
+import { PayrollService } from '../src/modules/payroll/payrollService'
+import { FilingPanel } from '../src/modules/payroll/FilingPanel'
+import { EdiInsuranceWorksheet } from '../src/modules/payroll/EdiInsuranceWorksheet'
+import { RemunerationWorksheet } from '../src/modules/payroll/RemunerationWorksheet'
+import { buildRemunerationDataset, summarizeMonthlyDiffCauses } from '../src/modules/payroll/remunerationReconciliation'
+import { WorkSchedulePage } from '../src/modules/operations/WorkSchedulePage'
+import { GanttTimeline } from '../src/modules/operations/GanttTimeline'
+import { DailyPayrollChart } from '../src/app/DashboardCharts'
+import {
+  addManualNotice,
+  defaultTrackerState,
+  hrWorkSites,
+  unreadTrackerNotices,
+  updateNoticeStatus,
+} from '../src/modules/operations/regulatoryTracker'
+import { DashboardTrackerAlert, RegulatoryTrackerPage } from '../src/modules/operations/RegulatoryTrackerPage'
+import {
+  buildDemoWelfareCases,
+  calculateCriterionScore,
+  calculateWelfareTotal,
+  defaultWelfareRubric,
+  toggleRubricItem,
+} from '../src/modules/operations/welfareRubric'
+import { WelfarePanel } from '../src/modules/operations/WelfarePanel'
+import {
+  atsFeatureMatrix,
+  computeAtsAnalytics,
+  defaultEnterpriseAtsState,
+} from '../src/modules/recruiting/enterpriseAtsData'
+import { EnterpriseAtsPage } from '../src/modules/recruiting/EnterpriseAtsPage'
+import {
+  getCompetencyRubric,
+  opmLevels,
+  recommendLevelFromChecklist,
+} from '../src/modules/performance/rubrics'
+import { createCatalog } from '../src/modules/performance/structure'
+import type { PayrollEntry, PayrollResult, PayrollRun } from '../src/domain/types'
+
+Object.assign(globalThis, { React })
+
+const repo = new IndexedDbHrRepository()
+await repo.initialize()
+const service = new PayrollService(repo)
+const employees = await repo.listEmployees()
+const companyInfo = await service.companyInfo()
+
+// 1. Withholding HomeTax icon appears right of 원천징수이행상황신고자료 대사
+const filingMarkup = renderToStaticMarkup(<FilingPanel runs={[]} service={service} />)
+const reconcileIdx = filingMarkup.indexOf('원천징수이행상황신고자료 대사')
+const siteIconIdx = filingMarkup.indexOf('aria-label="신고처 홈페이지"')
+assert(reconcileIdx > -1 && siteIconIdx > -1, '대사 버튼과 홈택스 아이콘이 모두 렌더링되어야 함')
+assert(reconcileIdx < siteIconIdx, '홈택스 아이콘이 원천징수이행상황신고자료 대사 오른쪽에 위치해야 함')
+
+// 2. Gantt label changed from PM 간트차트 -> 간트차트
+const workScheduleMarkup = renderToStaticMarkup(<WorkSchedulePage service={service} />)
+assert(workScheduleMarkup.includes('간트차트'), '업무일정에 간트차트 버튼이 있어야 함')
+assert(!workScheduleMarkup.includes('PM 간트차트'), 'PM 간트차트 문구가 제거되어야 함')
+const ganttMarkup = renderToStaticMarkup(
+  <GanttTimeline
+    month="2026-12"
+    events={[
+      {
+        id: 'EVT-GANTT-1',
+        scope: 'HR',
+        title: '2026-12 급여 운영',
+        eventType: 'PAYDAY',
+        startDate: '2026-12-01',
+        endDate: '2026-12-25',
+        appliesTo: 'ALL',
+        affectsAttendance: false,
+        affectsPayroll: false,
+        note: '',
+        source: 'TEST',
+        createdAt: '2026-12-01T00:00:00Z',
+        updatedAt: '2026-12-01T00:00:00Z',
+        work: {
+          templateId: 'PAY-1',
+          topic: '급여',
+          cycle: '2026-12',
+          description: '',
+          stages: [
+            {
+              id: 'S1',
+              title: '근태 마감',
+              startDate: '2026-12-01',
+              endDate: '2026-12-05',
+              owner: '인사',
+              kind: '내부 작업',
+              status: '완료',
+              note: '',
+              checks: [],
+              hours: 2,
+              leadDays: 0,
+            },
+          ],
+        },
+      } as unknown as import('../src/modules/operations/operations').CalendarEvent,
+    ]}
+    selectedDate={null}
+    onSelectStage={() => {}}
+    onSelectDay={() => {}}
+  />,
+)
+assert(ganttMarkup.includes('aria-label="2026-12 간트차트"'))
+assert(!ganttMarkup.includes('PM 간트차트'))
+
+// 3. EDI acquisition / loss worksheet includes 기신고자 조회 tab
+for (const kind of ['ACQUISITION', 'LOSS'] as const) {
+  const ediMarkup = renderToStaticMarkup(
+    <EdiInsuranceWorksheet kind={kind} employees={employees} runs={[]} service={service} />,
+  )
+  assert(ediMarkup.includes('신고서 작성') && ediMarkup.includes('기신고자 조회'), `${kind} 기신고자 조회 버튼 필요`)
+}
+
+// 4. Remuneration monthly breakdown & diff causes
+const emp = employees[0]
+const runs: PayrollRun[] = [1, 2].map((m) => ({
+  id: `R-${m}`,
+  companyId: 'COMP-1',
+  period: `2025-0${m}`,
+  payDate: `2025-0${m}-25`,
+  status: 'PAID',
+  ruleVersion: 'KR-2026',
+  note: '',
+  createdAt: '2025-01-01T00:00:00Z',
+  calculatedAt: null,
+  validatedAt: null,
+  confirmedAt: null,
+  paidAt: `2025-0${m}-25T09:00:00Z`,
+  closedAt: null,
+}))
+const entriesByRun = new Map<string, PayrollEntry[]>()
+const resultsByRun = new Map<string, PayrollResult[]>()
+for (const r of runs) {
+  const isFeb = r.period.endsWith('-02')
+  entriesByRun.set(r.id, [
+    {
+      id: `E-${r.id}`,
+      runId: r.id,
+      employmentId: emp.employmentId,
+      employeeNumberSnapshot: emp.employeeNumber,
+      employeeNameSnapshot: emp.name,
+      organizationNameSnapshot: emp.organizationName,
+      gradeSnapshot: emp.grade,
+      titleSnapshot: emp.title,
+      jobSnapshot: emp.job,
+      hireDateSnapshot: emp.hireDate,
+      terminationDateSnapshot: emp.terminationDate,
+      annualSalarySnapshot: emp.annualSalary,
+      monthlyBasePay: 4000000,
+      prorationRate: 1,
+      taxableAllowance: 0,
+      nonTaxableAllowance: 200000,
+      overtimePay: isFeb ? 300000 : 0,
+      bonus: isFeb ? 500000 : 0,
+      retroPay: 0,
+      otherEarnings: 0,
+      unpaidDeduction: 0,
+      otherDeductions: 0,
+      pensionBaseMonthly: 4000000,
+      healthBaseMonthly: 4000000,
+      employmentInsuranceBaseMonthly: 4000000,
+      nationalPensionEligible: true,
+      healthInsuranceEligible: true,
+      employmentInsuranceEligible: true,
+      industrialAccidentInsuranceEligible: true,
+      basicDeductionCount: 1,
+      childDeductionCount: 0,
+      incomeTaxManual: 0,
+      memo: '',
+      status: 'CALCULATED',
+      updatedAt: '2025-01-01T00:00:00Z',
+    },
+  ])
+  resultsByRun.set(r.id, [
+    {
+      id: `RES-${r.id}`,
+      runId: r.id,
+      employmentId: emp.employmentId,
+      basePay: 4000000,
+      taxableEarnings: isFeb ? 4800000 : 4000000,
+      nonTaxableEarnings: 200000,
+      grossPay: isFeb ? 5000000 : 4200000,
+      nationalPension: 180000,
+      healthInsurance: 141800,
+      longTermCareInsurance: 18360,
+      employmentInsurance: 36000,
+      incomeTax: 100000,
+      localIncomeTax: 10000,
+      otherDeductions: 0,
+      totalDeductions: 486160,
+      netPay: 3713840,
+      calculatedAt: '2025-01-25T00:00:00Z',
+      ruleVersion: 'KR-2026',
+      warnings: [],
+      errors: [],
+    },
+  ])
+}
+const ds = buildRemunerationDataset({
+  year: 2025,
+  employees,
+  runs,
+  resultsByRun,
+  entriesByRun,
+  leaves: [],
+  dailyRecords: [],
+  companyInfo,
+})
+assert.equal(ds.rows[0].monthlyBreakdown.length, 2)
+assert.equal(ds.rows[0].monthlyBreakdown[1].baseDiff, 800000)
+const causes = summarizeMonthlyDiffCauses(ds.rows[0].monthlyBreakdown)
+assert(causes.causeText.includes('상여금 500,000원'))
+assert(causes.causeText.includes('연장·야간·휴일수당 300,000원'))
+const remMarkup = renderToStaticMarkup(<RemunerationWorksheet service={service} employees={employees} />)
+assert(remMarkup.includes('상세'))
+
+// 5. DailyPayrollChart renders KPI summary + mode toggles
+const chartMarkup = renderToStaticMarkup(
+  <DailyPayrollChart
+    rows={[
+      { date: '2026-12-01', label: '01', pay: 15000000, allowance: 500000, off: false, offLabel: '', observed: true },
+      { date: '2026-12-05', label: '05', pay: 200000, allowance: 200000, off: true, offLabel: '주말', observed: true },
+    ]}
+  />,
+)
+assert(chartMarkup.includes('월 누적 발생 급여'))
+assert(chartMarkup.includes('평일 일평균 급여'))
+assert(chartMarkup.includes('변동·일용 수당만 확대'))
+
+// 6. Regulatory tracker state, alerts, and 15 official sites
+assert.equal(hrWorkSites.length, 15)
+let tState = defaultTrackerState()
+assert(unreadTrackerNotices(tState).length >= 3)
+tState = addManualNotice(tState, {
+  siteId: 'moel',
+  title: '테스트 개정 공지',
+  summary: '요약',
+  category: '급여',
+  severity: 'HIGH',
+  effectiveDate: '2027-01-01',
+  impactModules: ['급여'],
+})
+const addedId = tState.notices[0].id
+tState = updateNoticeStatus(tState, addedId, 'APPLIED')
+assert.equal(tState.notices.find((n) => n.id === addedId)?.status, 'APPLIED')
+const alertMarkup = renderToStaticMarkup(<DashboardTrackerAlert />)
+assert(alertMarkup.includes('HR 업무 영향 공지'))
+const trackerMarkup = renderToStaticMarkup(<RegulatoryTrackerPage />)
+assert(trackerMarkup.includes('업무 변동 추적') && trackerMarkup.includes('비용 0원'))
+
+// 7. Welfare scoring rubric & deterministic dummy cases
+const dualDef = defaultWelfareRubric[0]
+const toggled = toggleRubricItem(dualDef, [], 'dc-dual')
+assert.equal(calculateCriterionScore(dualDef, toggled), 2.5)
+const ageDef = defaultWelfareRubric[1]
+const ageSwitched = toggleRubricItem(ageDef, ['ca-01', 'ca-return'], 'ca-23')
+assert(ageSwitched.includes('ca-23') && !ageSwitched.includes('ca-01') && ageSwitched.includes('ca-return'))
+const demoWelfare = buildDemoWelfareCases(employees)
+assert.equal(demoWelfare.length, 4)
+assert.equal(demoWelfare[0].score, calculateWelfareTotal(demoWelfare[0].evaluationCriteria))
+const welfareMarkup = renderToStaticMarkup(<WelfarePanel service={service} employees={employees} />)
+assert(welfareMarkup.includes('직장어린이집 평가 기준 메뉴판'))
+
+// 8. Enterprise ATS split & vendor feature matrix
+const atsState = defaultEnterpriseAtsState()
+const atsAnalytics = computeAtsAnalytics(atsState)
+assert(atsAnalytics.totalCandidates >= 10)
+assert.equal(atsFeatureMatrix.filter((f) => f.kind === 'COMMON').length, 6)
+assert.equal(atsFeatureMatrix.filter((f) => f.kind === 'VENDOR').length, 5)
+const atsMarkup = renderToStaticMarkup(<EnterpriseAtsPage />)
+assert(atsMarkup.includes('채용 (외부 연계형 ATS)'))
+assert(atsMarkup.includes('그리팅 강점'))
+const appSrc = await fs.readFile('src/app/App.tsx', 'utf8')
+assert(appSrc.includes('채용 (로컬)') && appSrc.includes('업무 변동 추적'))
+
+// 9. Performance HR/psychometric competency rubrics
+assert.equal(opmLevels.length, 5)
+const catalog = createCatalog(['급여 운영'])
+const coreRubric = getCompetencyRubric(catalog.skills.find((s) => s.code === 'CORE')!)
+const leadRubric = getCompetencyRubric(catalog.skills.find((s) => s.code === 'LEAD')!)
+const jobRubric = getCompetencyRubric(catalog.skills.find((s) => s.code.startsWith('JOB-'))!)
+assert(coreRubric.psychometricTools.some((t) => t.includes('Big Five')))
+assert(leadRubric.psychometricTools.some((t) => t.includes('MLQ')))
+assert(jobRubric.psychometricTools.some((t) => t.includes('NCS')))
+const rec = recommendLevelFromChecklist(['c3', 'c4'], coreRubric.checklist, coreRubric.psychometricTools)
+assert(rec && rec.level === 4 && rec.summaryReason.includes('OPM 4단계'))
+
+const reviewSrc = await fs.readFile('src/modules/performance/ReviewForms.tsx', 'utf8')
+assert(reviewSrc.includes('ev-goal-hero') && reviewSrc.includes('ev-goal-card') && reviewSrc.includes('ev-goal-progress'))
+const setupSrc = await fs.readFile('src/modules/performance/Setup.tsx', 'utf8')
+assert(setupSrc.includes('1~5단계 지표 기준 메뉴판') && setupSrc.includes('ev-req-rubric-card'))
+
+// 10. Confirm December attendance scenario file was NOT touched by checking key formula stays intact
+const scenarioSrc = await fs.readFile('src/fixtures/scenarios.ts', 'utf8')
+assert(scenarioSrc.includes('%43===0') && scenarioSrc.includes('%137===0'))
+
+console.log('✅ All v8 HR enhancements & invariants verified')
