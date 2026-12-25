@@ -59,6 +59,17 @@ export function annualGroup(e: CalendarEvent) {
   }
   return e.title
 }
+export function sortAnnualGroups(entries: [string, CalendarEvent[]][]) {
+  return [...entries].sort(([keyA, groupA], [keyB, groupB]) => {
+    const endA = groupA.reduce((m, e) => (e.endDate > m ? e.endDate : m), '')
+    const endB = groupB.reduce((m, e) => (e.endDate > m ? e.endDate : m), '')
+    if (endA !== endB) return endB.localeCompare(endA)
+    const startA = groupA.reduce((m, e) => (e.startDate > m ? e.startDate : m), '')
+    const startB = groupB.reduce((m, e) => (e.startDate > m ? e.startDate : m), '')
+    if (startA !== startB) return startB.localeCompare(startA)
+    return keyB.localeCompare(keyA)
+  })
+}
 export const annualEvent = (e: CalendarEvent) =>
   !!e.work &&
   (annualIds.has(e.work.templateId) ||
@@ -511,7 +522,7 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
       </div>
       {sources && <Collection service={service} employees={sources.employees} year={tax} />}
       {data.error && <p role="alert">{data.error}</p>}
-      {[...grouped.entries()].map(([key, group]) => (
+      {[...sortAnnualGroups([...grouped.entries()])].map(([key, group]) => (
         <article className="timeBox panel" key={key}>
           <h3>{cycles[group[0].work!.templateId] ? key : group[0].title}</h3>
           {group.map((e) => {

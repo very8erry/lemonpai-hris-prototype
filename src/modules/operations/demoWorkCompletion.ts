@@ -13,7 +13,7 @@ import type { CalendarEvent, Issue } from './operations'
 import { addDays, makeTask, smeTemplate, stage, validateWork } from './workSchedule'
 
 export const DEMO_WORK_CUTOFF = '2026-12-18'
-export const DEMO_WORK_META_KEY = 'demoOpsCompleted_20261218_v2'
+export const DEMO_WORK_META_KEY = 'demoOpsCompleted_20261218_v3'
 
 export function buildDemoUrgentEvents(): CalendarEvent[] {
   const at = `${DEMO_WORK_CUTOFF}T18:00:00+09:00`
@@ -286,41 +286,46 @@ export function buildCompletedLeaveIssues(
 
   for (const raw of candidates) {
     if (raw.id === 'CASE-LC-DEMO-V074-parental') {
-      const steps = issueSteps(raw)
+      const normalized: Issue = {
+        ...raw,
+        category: '육아',
+        title: '육아휴직·복귀 진행 관리',
+      }
+      const steps = issueSteps({ ...normalized, progress: undefined })
       const done = steps.map((s, idx) => {
         if (idx === 0) {
-          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '2026-06-15', note: '육아휴직 사전 상담 및 신청서 접수 완료' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-10', completedAt: '2026-06-10', note: '육아휴직 사전 상담 및 신청 요건·일정 안내 완료' }
         }
         if (idx === 1) {
-          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '임신기 단축 해당 없음' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-18', completedAt: '2026-06-18', note: '육아휴직(2026-07-01~09-30, 3개월) 신청 접수 및 승인 완료' }
         }
         if (idx === 2) {
-          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '출산휴가 해당 없음' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-25', completedAt: '2026-06-25', note: '국민연금 납부예외·건강보험 유예·고용보험 육아휴직급여 확인서 처리 완료' }
         }
         if (idx === 3) {
-          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-06-15', completedAt: '', note: '출산휴가 급여 해당 없음' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-08-14', completedAt: '2026-08-14', note: '휴직 중 경과 점검 및 복귀 의사·시기 확인 완료' }
         }
         if (idx === 4) {
-          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-06-25', completedAt: '2026-06-25', note: '육아휴직(2026-07-01~09-30)·연금 납부예외·건강보험 유예 처리 완료' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-09-15', completedAt: '2026-09-15', note: '2026-10-01 정상 복귀 협의 및 부서 배치·업무 인수인계 확인 완료' }
         }
         if (idx === 5) {
-          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-09-25', completedAt: '', note: '단축근무 미신청·정상 복직' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-09-22', completedAt: '2026-09-22', note: '복귀 후 육아기 근로시간 단축·잔여 육아휴직 추후 사용 여부 검토 완료 — 당장 미사용·추후 필요 시 신청하기로 확인' }
         }
-        return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-10-05', completedAt: '2026-10-05', note: '2026-10-01 정상 복직·보험/급여 원상복구 확인 완료' }
+        return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-10-05', completedAt: '2026-10-05', note: '2026-10-01 정상 복직·4대보험 납부 재개 및 급여 원상복구 확인 완료' }
       })
       validateIssueProgress(done)
-      updated.push({ ...raw, progress: done, status: 'CLOSED' })
+      updated.push({ ...normalized, progress: done, status: 'CLOSED' })
       continue
     }
 
     if (raw.id === 'CASE-LC-DEMO-V074-maternity') {
-      const steps = issueSteps(raw)
+      const steps = issueSteps({ ...raw, progress: undefined })
       const prog = steps.map((s, idx) => {
         if (idx === 0) {
           return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-01', completedAt: '2026-07-01', note: '출산전후휴가 사전 상담·진단서 접수 완료' }
         }
         if (idx === 1) {
-          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-07', completedAt: '2026-07-07', note: '임신기 근로시간 단축 기간 정산 완료' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-18', completedAt: '2026-07-18', note: '임신기 근로시간 단축 기간(1일 2시간, 임금 보전) 정산 완료' }
         }
         if (idx === 2) {
           return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-07-15', completedAt: '2026-07-15', note: '출산전후휴가(2026-07-19~10-16) 승인·근태 반영 완료' }
@@ -329,10 +334,10 @@ export function buildCompletedLeaveIssues(
           return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-09-20', completedAt: '2026-09-20', note: '최초 60일 통상임금 지급 및 30일 고용보험 급여 확인 완료' }
         }
         if (idx === 4) {
-          return { ...s, status: '해당없음' as const, owner: '인사 담당', dueDate: '2026-10-10', completedAt: '', note: '육아휴직 대신 육아기 근로시간 단축 선택' }
+          return { ...s, status: '완료' as const, owner: '인사 담당', dueDate: '2026-10-08', completedAt: '2026-10-08', note: '출산휴가 종료 전 육아휴직 사용 의사 면담·검토 완료 — 즉시 육아휴직은 추후 분할사용으로 미루고 10/17부터 육아기 근로시간 단축 우선 적용 확정' }
         }
         if (idx === 5) {
-          return { ...s, status: '진행' as const, owner: '인사 담당', dueDate: '2026-12-31', completedAt: '', note: '육아기 단축(주 30시간, 2026-10-17~12-31) 운영 중' }
+          return { ...s, status: '진행' as const, owner: '인사 담당', dueDate: '2026-12-31', completedAt: '', note: '육아기 단축(주 30시간, 2026-10-17~12-31) 운영 및 단축급여 확인 중' }
         }
         return { ...s, status: '대기' as const, owner: '인사 담당', dueDate: '2027-01-04', completedAt: '', note: '단축 종료 후 정상 근무 복원 확인 예정' }
       })
@@ -342,7 +347,7 @@ export function buildCompletedLeaveIssues(
     }
 
     if (raw.id === 'CASE-LC-DEMO-V074-family') {
-      const steps = issueSteps(raw)
+      const steps = issueSteps({ ...raw, progress: undefined })
       const done = steps.map((s, idx) => ({
         ...s,
         status: '완료' as const,
@@ -351,6 +356,28 @@ export function buildCompletedLeaveIssues(
         completedAt: addDays('2026-10-01', idx),
         note: '가족돌봄휴가(2026-10-02) 무급 반영·종결 완료',
       }))
+      validateIssueProgress(done)
+      updated.push({ ...raw, progress: done, status: 'CLOSED' })
+      continue
+    }
+
+    if (raw.id === 'ISS-LEMON-PERSONAL-1') {
+      const steps = issueSteps({ ...raw, category: '육아', progress: undefined })
+      const done = steps.map((s, idx) => {
+        const due = addDays(raw.occurredDate, (idx + 1) * 7)
+        const note =
+          idx === 5
+            ? '복귀 후 육아기 근로시간 단축·잔여 육아휴직 사용 의사 검토 완료 — 당장 미사용·추후 필요 시 신청하기로 확인'
+            : '육아휴직 복귀 지원 절차 검토 및 처리 완료'
+        return {
+          ...s,
+          status: '완료' as const,
+          owner: '인사 담당',
+          dueDate: due,
+          completedAt: due,
+          note,
+        }
+      })
       validateIssueProgress(done)
       updated.push({ ...raw, progress: done, status: 'CLOSED' })
       continue

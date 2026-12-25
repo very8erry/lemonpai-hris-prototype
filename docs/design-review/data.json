@@ -5232,7 +5232,7 @@
     },
     {
       "file": "src/app/issueProgress.ts",
-      "sha256": "bbcf011bd961c8b8f7be97f5205cdeb6df3df83b368a7f39920fcd3c47aedd04"
+      "sha256": "bc8a7c9df828e9e3569b6322671fad955dca46dfea8713fc1f4105dd3ce45640"
     },
     {
       "file": "src/app/monthlyStatus.ts",
@@ -5336,7 +5336,7 @@
     },
     {
       "file": "src/fixtures/scenarios.ts",
-      "sha256": "d0ff7c16915171f07668bd6ce8650a2e77962f4a658536a4af86935e323d3c8f"
+      "sha256": "5e100ac55d9f036aaf4daf8fef2a5d2eb98c8e71bd773db556b148a0ea4bec2e"
     },
     {
       "file": "src/fixtures/seed.ts",
@@ -5368,7 +5368,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "472298898be49a749e711a29f6b8ca96e45020f9b9d95e8d9e6b5a81611b2c54"
+      "sha256": "b5ef7ca54d8993c10a00040451f6d669048c41fb4868fbfffe97d5772bfb009c"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5592,7 +5592,7 @@
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "30e0e462ad17fc27ff6cc18b34323b08c6d002af866b2b1bf7883ad5a5163c2b"
+      "sha256": "3a7929a65a03c0729106a9ea1838ef2deecc29e396a3ea775f9fb18ed95fd1a6"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -5616,7 +5616,7 @@
     },
     {
       "file": "src/modules/operations/demoWorkCompletion.ts",
-      "sha256": "34139070a626ae36da7bf4f52225ff2ea58cebd7d8266cc823f3d5aed5f8515e"
+      "sha256": "9e770c4006766f34a794160d618b2842844c6509ac74b59da11b22c7463bfdde"
     },
     {
       "file": "src/modules/operations/ethicsCode.ts",

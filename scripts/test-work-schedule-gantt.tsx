@@ -22,7 +22,9 @@ import {
   validateWork,
   workTemplates,
 } from '../src/modules/operations/workSchedule'
-import { annualGroup } from '../src/modules/entitlements/AnnualBoard'
+import { annualGroup, sortAnnualGroups } from '../src/modules/entitlements/AnnualBoard'
+import { demoDay, scenarioIds } from '../src/fixtures/scenarios'
+import { monthlyStatus } from '../src/app/monthlyStatus'
 import {
   dayTodoSummary,
   isGanttWorkflow,
@@ -73,7 +75,13 @@ assert(
   annualGroup(adj2026.find((e) => e.work?.templateId === 'ANNUAL-1-0')!).includes('2026년 귀속 연말정산'),
 )
 
-// 2. Real IndexedDB test with lightweight 3-employee fixture covering Oct/Nov PAID, Dec CALCULATED,
+// 1b. Annual board sorting: most recent / upcoming first
+const sortedGroups = sortAnnualGroups([
+  ['2025년 귀속 연말정산', [jan2026, feb2026, marPay2026]],
+  ['2026년 귀속 연말정산', [decPrep2026]],
+])
+assert.equal(sortedGroups[0][0], '2026년 귀속 연말정산')
+assert.equal(sortedGroups[1][0], '2025년 귀속 연말정산')
 // withholding drafts, daily worker 2026-11 closed, leaves/issues, year-end 2025/2026, retirements.
 const repo = new IndexedDbHrRepository()
 await repo.initialize()
@@ -244,16 +252,45 @@ const rets = await repo.listRetirementSettlements()
 assert.equal(rets.find((r) => r.id === 'RET-PAST')?.status, 'CONFIRMED')
 assert.equal(rets.find((r) => r.id === 'RET-RECENT')?.status, 'DRAFT')
 
-// 7. Derived leave issues processed through cutoff
-assert.equal(ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-parental')?.status, 'CLOSED')
+// 7. Derived leave issues processed through cutoff — NO skipped '해당없음' on parental leave review!
+const parentalIssue = ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-parental')!
+assert.equal(parentalIssue.status, 'CLOSED')
+assert.equal(parentalIssue.category, '육아')
+assert.equal(parentalIssue.progress?.length, 7)
+assert(parentalIssue.progress?.every((p) => p.status === '완료'), 'All 7 Shin Seoyeon parental steps must be 완료')
+
 assert.equal(ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-family')?.status, 'CLOSED')
-assert.equal(ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-maternity')?.status, 'OPEN')
-assert.equal(
-  ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-maternity')?.progress?.[5]?.status,
-  '진행',
-)
-assert.equal(ops.issues.find((i) => i.id === 'ISS-LEMON-PERSONAL-1')?.status, 'CLOSED')
+const matIssue = ops.issues.find((i) => i.id === 'CASE-LC-DEMO-V074-maternity')!
+assert.equal(matIssue.status, 'OPEN')
+assert.equal(matIssue.progress?.[4]?.status, '완료', 'Step 4 육아휴직 검토·처리 must be 완료, not 해당없음')
+assert(matIssue.progress?.[4]?.note.includes('추후 분할사용'))
+assert.equal(matIssue.progress?.[5]?.status, '진행')
+
+const personal1 = ops.issues.find((i) => i.id === 'ISS-LEMON-PERSONAL-1')!
+assert.equal(personal1.status, 'CLOSED')
+assert(personal1.progress?.every((p) => p.status === '완료'))
 assert.equal(ops.issues.find((i) => i.id === 'ISS-LEMON-PERSONAL-0')?.status, 'OPEN')
+
+// 7b. December 2026 demoDay produces real sick, annual, personal off, and training counts
+const testIds = scenarioIds(allEmps)
+const decDays = []
+for (const e of allEmps.slice(0, 120)) {
+  for (let d = 1; d <= 18; d++) {
+    decDays.push(demoDay(e, `2026-12-${String(d).padStart(2, '0')}`, testIds))
+  }
+}
+const decTotals = { sick: 0, annual: 0, off: 0, other: 0 }
+for (let d = 1; d <= 18; d++) {
+  const s = monthlyStatus(decDays, `2026-12-${String(d).padStart(2, '0')}`, [], [], '2026-12-25')
+  decTotals.sick += s.sick
+  decTotals.annual += s.annual
+  decTotals.off += s.off
+  decTotals.other += s.other
+}
+assert(decTotals.sick > 0, 'December should have sick leave records')
+assert(decTotals.annual > 0, 'December should have annual leave records')
+assert(decTotals.off > 0, 'December should have personal off records')
+assert(decTotals.other > 0, 'December should have other (training) records')
 
 // Also validate pure helpers directly
 const pureIssues = buildCompletedLeaveIssues(sampleLeaves, [], DEMO_WORK_CUTOFF)
@@ -407,6 +444,97 @@ for (const text of ['월 전체', '특정일', '긴급 추가', '수기입력', 
 assert(!pageHtml.includes('변경안 검토'))
 assert(!pageHtml.includes('기존 기획 예시'))
 assert(!pageHtml.includes('직원별 연차 촉진'))
+
+// 15. Existing-browser migration: pre-existing 2026-09 PAID + missing 2026-09-28..30/11/12 + unpaid 2026-10 DRAFT
+{
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(DB_NAME)
+    req.onsuccess = () => resolve()
+    req.onerror = () => reject(req.error)
+  })
+  const migRepo = new IndexedDbHrRepository()
+  await migRepo.initialize()
+  const migIssuesSeed = (await migRepo.operations()).issues
+  const migIssueEmpIds = new Set(migIssuesSeed.map((i) => i.employmentId).filter(Boolean) as string[])
+  const migAll = await migRepo.listEmployees()
+  const migEmps = [
+    ...migAll.filter((e) => migIssueEmpIds.has(e.employmentId)),
+    ...migAll.filter(
+      (e) =>
+        !migIssueEmpIds.has(e.employmentId) &&
+        /^EMPLOY-\d{5}$/.test(e.employmentId) &&
+        e.hireDate < '2025-01-01' &&
+        !e.terminationDate,
+    ),
+  ].slice(0, 12)
+  const migDb = await requestToPromise<IDBDatabase>(indexedDB.open(DB_NAME, DB_VERSION))
+  const migC = await migRepo.getCompany()
+  const mTx = migDb.transaction([STORES.company, STORES.meta, STORES.employments, STORES.visas, STORES.payrollRuns, STORES.payrollEntries, STORES.payrollResults, STORES.attendanceDailyRecords, STORES.attendanceMonthlySummaries, STORES.issues], 'readwrite')
+  const mDone = transactionDone(mTx)
+  mTx.objectStore(STORES.meta).delete(DEMO_WORK_META_KEY)
+  mTx.objectStore(STORES.company).put({ ...migC, demoHistoryVersion: 1, demoPayrollVersion: 1, demoScenarioVersion: 4, attendanceClosed: {} })
+  const mEmpStore = mTx.objectStore(STORES.employments)
+  for (const e of await requestToPromise<Employment[]>(mEmpStore.getAll())) {
+    if (!migEmps.some((p) => p.employmentId === e.id)) mEmpStore.delete(e.id)
+  }
+  const mVisaStore = mTx.objectStore(STORES.visas)
+  for (const v of await requestToPromise<{ id: string; employmentId: string }[]>(mVisaStore.getAll())) {
+    if (!migEmps.some((p) => p.employmentId === v.employmentId)) mVisaStore.delete(v.id)
+  }
+  const mIssues = mTx.objectStore(STORES.issues)
+  for (const iss of await requestToPromise<{ id: string; employmentId?: string }[]>(mIssues.getAll())) {
+    if (iss.employmentId && !migEmps.some((p) => p.employmentId === iss.employmentId)) mIssues.delete(iss.id)
+  }
+  const mDaily = mTx.objectStore(STORES.attendanceDailyRecords)
+  for (const d of await requestToPromise<{ id: string; workDate: string }[]>(mDaily.getAll())) {
+    if (d.workDate >= '2026-09-28') mDaily.delete(d.id)
+  }
+  const mMonthly = mTx.objectStore(STORES.attendanceMonthlySummaries)
+  for (const m of await requestToPromise<{ id: string; period: string }[]>(mMonthly.getAll())) {
+    if (m.period >= '2026-10') mMonthly.delete(m.id)
+  }
+  const mRuns = mTx.objectStore(STORES.payrollRuns)
+  for (const r of await requestToPromise<{ id: string; period: string }[]>(mRuns.getAll())) {
+    if (r.period >= '2026-09') mRuns.delete(r.id)
+  }
+  mTx.objectStore(STORES.payrollEntries).clear()
+  mTx.objectStore(STORES.payrollResults).clear()
+  await mDone
+  migDb.close()
+  for (const emp of migEmps) {
+    await qualifyFixture(migRepo, emp.employmentId)
+    await attendanceFixture(migRepo, emp.employmentId, '2026-10', '2026-10-31')
+  }
+  const migDb2 = await requestToPromise<IDBDatabase>(indexedDB.open(DB_NAME, DB_VERSION))
+  const mTx2 = migDb2.transaction([STORES.payrollRuns, STORES.attendanceDailyRecords], 'readwrite')
+  const mDone2 = transactionDone(mTx2)
+  const mDaily2 = mTx2.objectStore(STORES.attendanceDailyRecords)
+  for (const d of await requestToPromise<{ id: string; workDate: string }[]>(mDaily2.getAll())) {
+    if (d.workDate >= '2026-09-28' && d.workDate <= '2026-09-30') mDaily2.delete(d.id)
+  }
+  mTx2.objectStore(STORES.payrollRuns).put({
+    id: 'PAYRUN-2026-09',
+    period: '2026-09',
+    payDate: '2026-09-25',
+    status: 'PAID',
+    note: '가상 월별 실습 급여',
+    createdAt: '2026-09-25T00:00:00Z',
+    updatedAt: '2026-09-25T00:00:00Z',
+    paidAt: '2026-09-25T09:00:00+09:00',
+  })
+  await mDone2
+  migDb2.close()
+  await migRepo.createPayrollRun({ period: '2026-10', payDate: '2026-10-23', note: '가상 월별 실습 급여' }, true)
+  await migRepo.ensureDemoHistory()
+  const migRuns = await migRepo.listPayrollRuns()
+  assert.equal(migRuns.find((r) => r.period === '2026-10')?.status, 'PAID', 'Existing unpaid Oct run must transition to PAID')
+  assert.equal(migRuns.find((r) => r.period === '2026-11')?.status, 'PAID', 'Missing Nov run must be backfilled and PAID')
+  assert.equal(migRuns.find((r) => r.period === '2026-12')?.status, 'CALCULATED', 'Missing Dec run must be backfilled and CALCULATED')
+  assert((await migRepo.listAttendanceDailyRecords()).some((d) => d.workDate === '2026-09-30'), 'Boundary week 2026-09-28..30 must be backfilled')
+  const migSnap1 = await migRepo.exportDatabase()
+  await migRepo.ensureDemoHistory()
+  assert.deepEqual((await migRepo.exportDatabase()).data, migSnap1.data, 'Second migration run must be idempotent')
+}
 
 console.log(
   'PASS full 12/18 operational sync: Oct/Nov PAID, Dec CALCULATED, withholding drafts, daily 2026-11 closed, leave issues, 2025/2026 year-end, retirements, NTS/COMWEL schedule alignment, idempotency, Gantt/calendar SSR',

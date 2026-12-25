@@ -18,6 +18,15 @@ export function demoDay(e:EmployeeView,date:string,caseIds:Record<string,string>
  if(date==='2026-10-02'&&e.employmentId===caseIds.family){r.activity='FAMILY_CARE';r.workedHours=0;r.payTreatment='UNPAID';r.note='부모 병원 동행 · 가족돌봄휴가'}
  if(e.employmentId===caseIds.spouse&&date>='2026-09-01'&&date<='2026-09-30'&&!holiday&&!weekend){r.activity='SPOUSE_BIRTH';r.workedHours=0;r.paidCreditHours=8;r.note='9월 1일 배우자 출산 · 근무일 기준 유급휴가 20일'}
  if(e.employmentId===caseIds.fertility&&['2026-09-07','2026-09-08','2026-09-09','2026-09-10','2026-09-11','2026-09-14'].includes(date)){r.activity='FERTILITY';r.workedHours=0;r.payTreatment=date<='2026-09-08'?'PAID':'UNPAID';r.paidCreditHours=r.payTreatment==='PAID'?8:0;r.note='난임치료휴가 · 연 6일 중 최초 2일 유급'}
+ if(date>='2026-12-01'&&date<='2026-12-18'&&e.employmentId!==caseIds.maternity&&r.activity==='WORK'){
+  const seq=Number(e.employmentId.replace(/\D/g,''))||0,dayNum=Number(date.slice(8,10))
+  if(seq>0){
+   if((seq+dayNum*7)%43===0){r.activity='ANNUAL_LEAVE';r.workedHours=0;r.leaveHours=8;r.paidCreditHours=8;r.note='연말 잔여 연차 사용 · 유급'}
+   else if((seq+dayNum*11)%137===0){r.activity='SICK';r.workedHours=0;r.payTreatment='PAID';r.paidCreditHours=8;r.note='겨울철 독감·진료 · 유급병가'}
+   else if((seq+dayNum*13)%163===0){r.activity='OFF';r.offKind='PERSONAL';r.workedHours=0;r.paidCreditHours=8;r.note='회사 규정 리프레시 유급휴무'}
+   else if((seq+dayNum*17)%179===0){r.activity='TRAINING';r.workedHours=0;r.paidCreditHours=8;r.note='직무·법정의무 오프라인 교육 · 유급 공가'}
+  }
+ }
  return r
 }
 export function scenarioIds(employees:EmployeeView[]){const eligible=[...employees].sort((a,b)=>a.employmentId.localeCompare(b.employmentId)).filter(e=>!e.terminationDate&&e.hireDate<'2026-01-01'),maternity=eligible.find(e=>e.gender==='F')??eligible[0],sick=eligible.find(e=>e.name==='강준서')??eligible.find(e=>e!==maternity)!;const picked=new Set([maternity.employmentId,sick.employmentId]),ids:Record<string,string>={maternity:maternity.employmentId,sick:sick.employmentId};for(const key of ['unpaid','training','annual','absent','personal','family','spouse','fertility','parental']){const e=eligible.find(e=>!picked.has(e.employmentId)&&(!['training','spouse'].includes(key)||e.gender==='M')&&(key!=='fertility'||e.gender==='F'))??eligible.find(e=>!picked.has(e.employmentId))!;ids[key]=e.employmentId;picked.add(e.employmentId)}return ids}

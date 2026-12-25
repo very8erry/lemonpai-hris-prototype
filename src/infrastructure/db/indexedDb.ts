@@ -1294,18 +1294,127 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       await doneD
     }
 
-    // 2. 정규직 2026-10 / 2026-11 급여 지급완료(PAID) + 2026-12 급여 계산(CALCULATED) + 원천세 신고서(withholdingDrafts)
-    const [employments,summaries0,runs0,items0,leaves0,dependents0]=await Promise.all([
+    // 2. 기존 브라우저 포함 2026-09 말 주간 경계·10~12월 근태 보강 + 10·11월 급여 지급완료(PAID) + 12월 급여 계산(CALCULATED) + 원천세 신고서(withholdingDrafts)
+    const [employments,runs0,items0,leaves0,dependents0]=await Promise.all([
       this.getAll<Employment>(STORES.employments),
-      this.listAttendanceMonthlySummaries(),
       this.listPayrollRuns(),
       this.listPayrollItemMasters(),
       this.listLeaveCases(),
       this.getAll<Dependent>(STORES.dependents),
     ])
     const demoEmps=employments.filter(e=>/^EMPLOY-\d{5}$/.test(e.id))
+    const hasDemoBaseline=runs0.some(r=>r.period==='2026-09'&&r.status==='PAID')
+    const backfilledDays:AttendanceDailyRecord[]=[]
+    const backfilledMonths:AttendanceMonthlySummary[]=[]
+    if(hasDemoBaseline){
+      const [allEmpViews,calEvents,polDocs,attSettings,workScheds,allDailyAtt,allMonthlyAtt,cLive]=await Promise.all([
+        this.listEmployees(),
+        this.getAll<CalendarEvent>(STORES.calendarEvents),
+        this.getAll<import('../../modules/operations/operations').PolicyDocument>(STORES.policyDocuments),
+        this.getAll<AttendanceSetting>(STORES.attendanceSettings),
+        this.getAll<WorkSchedule>(STORES.workSchedules),
+        this.listAttendanceDailyRecords(),
+        this.listAttendanceMonthlySummaries(),
+        this.getCompany(),
+      ])
+      const demoEmpViews=allEmpViews.filter(e=>/^EMPLOY-\d{5}$/.test(e.employmentId))
+      const dailyByKey=new Map(allDailyAtt.map(r=>[r.employmentId+'|'+r.workDate,r]))
+      const monthlyByKey=new Map(allMonthlyAtt.map(m=>[m.employmentId+'|'+m.period,m]))
+      const settingByEmp=new Map(attSettings.map(s=>[s.employmentId,s]))
+      const schedById=new Map(workScheds.map(s=>[s.id,s]))
+      const todayCap=seoulDate()<'2026-12-31'?seoulDate():'2026-12-31'
+
+      // 2a-1. 경계 주간(2026-09-28~09-30) 누락 일별 근태만 보강 (2026-09 월 근태 및 PAID 급여는 건드리지 않음)
+      for(const e of demoEmpViews){
+        for(const date of ['2026-09-28','2026-09-29','2026-09-30']){
+          if(date<e.hireDate||(e.terminationDate&&date>e.terminationDate))continue
+          const key=e.employmentId+'|'+date
+          if(dailyByKey.has(key))continue
+          const gen=correctedDemoDay(e,date,demoEmpViews,calEvents)
+          dailyByKey.set(key,gen)
+          backfilledDays.push(gen)
+        }
+      }
+
+      // 2a-2. 미지급·미마감 2026-10 / 2026-11 / 2026-12 일별·월별 근태 보강 및 재집계
+      const unpaidTargets:Array<[string,number]>=[
+        ['2026-10',31],
+        ['2026-11',30],
+        ['2026-12',todayCap>='2026-12-01'?Number(todayCap.slice(8,10)):0],
+      ]
+      for(const [period,lastDay] of unpaidTargets){
+        if(lastDay<=0)continue
+        if(cLive.attendanceClosed?.[period]||runs0.some(r=>r.period===period&&r.status==='PAID'))continue
+        for(const e of demoEmpViews){
+          if(e.hireDate>monthEnd(period)||(e.terminationDate&&e.terminationDate<monthStart(period)))continue
+          const oldMonth=monthlyByKey.get(e.employmentId+'|'+period)
+          if(oldMonth?.confirmedAt||oldMonth?.manualEdited)continue
+          let monthDayChanged=false
+          for(let day=1;day<=lastDay;day++){
+            const date=`${period}-${String(day).padStart(2,'0')}`
+            if(date<e.hireDate||(e.terminationDate&&date>e.terminationDate))continue
+            const key=e.employmentId+'|'+date
+            const old=dailyByKey.get(key)
+            if(old&&(old.updatedBy!=='DEMO'||old.manualEdited||old.confirmedAt))continue
+            const gen=correctedDemoDay(e,date,demoEmpViews,calEvents)
+            const candidate={...gen,id:old?.id??gen.id}
+            if(!old||old.activity!==candidate.activity||old.offKind!==candidate.offKind||old.workedHours!==candidate.workedHours||old.payTreatment!==candidate.payTreatment||old.paidCreditHours!==candidate.paidCreditHours||old.leaveHours!==candidate.leaveHours||old.note!==candidate.note){
+              dailyByKey.set(key,candidate)
+              backfilledDays.push(candidate)
+              monthDayChanged=true
+            }
+          }
+          if(!monthDayChanged&&oldMonth?.basis)continue
+          const empDays=[...dailyByKey.values()].filter(r=>r.employmentId===e.employmentId&&(r.workDate.startsWith(period)||r.workDate>='2026-09-28'))
+          const setting=settingByEmp.get(e.employmentId)
+          const sched=setting?schedById.get(setting.workScheduleId):undefined
+          const derived=derivePremiumTime(empDays,e,setting,sched,calEvents,polDocs)
+          for(const d of derived){
+            if(!d.workDate.startsWith(period))continue
+            const prev=dailyByKey.get(d.employmentId+'|'+d.workDate)
+            if(prev&&(prev.updatedBy!=='DEMO'||prev.manualEdited||prev.confirmedAt))continue
+            if(prev&&(prev.overtimeHours!==d.overtimeHours||prev.nightHours!==d.nightHours||prev.holidayHours!==d.holidayHours||prev.holidayOvertimeHours!==d.holidayOvertimeHours)){
+              dailyByKey.set(d.employmentId+'|'+d.workDate,d)
+              const idx=backfilledDays.findIndex(x=>x.employmentId===d.employmentId&&x.workDate===d.workDate)
+              if(idx>=0)backfilledDays[idx]=d;else backfilledDays.push(d)
+            }
+          }
+          const basis=attendanceBasis(period,e,setting,sched,derived,calEvents)
+          const baseMonth:AttendanceMonthlySummary=oldMonth??{
+            id:`ATT-DEMO-${e.employmentId}-${period}`,
+            employmentId:e.employmentId,
+            period,
+            organizationNameSnapshot:e.organizationName,
+            gradeSnapshot:e.grade,
+            jobSnapshot:e.job,
+            scheduledHours:0,
+            workedHours:0,
+            overtimeHours:0,
+            nightHours:0,
+            holidayHours:0,
+            leaveDays:0,
+            absenceHours:0,
+            lateMinutes:0,
+            earlyLeaveMinutes:0,
+          }
+          const periodRows=derived.filter(r=>r.employmentId===e.employmentId&&r.workDate.startsWith(period))
+          const updatedMonth=summaryWithBasis({...summaryFromDaily(baseMonth,periodRows),revision:(oldMonth?.revision??0)+1,updatedAt:now,updatedBy:'DEMO',editReason:'2026-12-18 기준 더미 근태 보강·재집계'},derived,basis)
+          monthlyByKey.set(e.employmentId+'|'+period,updatedMonth)
+          backfilledMonths.push(updatedMonth)
+        }
+      }
+      if(backfilledDays.length||backfilledMonths.length){
+        const txA=this.requireDb().transaction([STORES.attendanceDailyRecords,STORES.attendanceMonthlySummaries],'readwrite'),doneA=txDone(txA)
+        backfilledDays.forEach(r=>txA.objectStore(STORES.attendanceDailyRecords).put(r))
+        backfilledMonths.forEach(m=>txA.objectStore(STORES.attendanceMonthlySummaries).put(m))
+        await doneA
+      }
+    }
+
+    const summaries0=await this.listAttendanceMonthlySummaries()
+    const runsAfterBackfill=await this.listPayrollRuns()
     const canCreateDemoRun=(period:string)=>{
-      if(runs0.some(r=>r.period===period))return false
+      if(runsAfterBackfill.some(r=>r.period===period))return false
       const active=demoEmps.filter(e=>e.hireDate<=monthEnd(period)&&(!e.terminationDate||e.terminationDate>=monthStart(period)))
       if(!active.length)return false
       const summarySet=new Set(summaries0.filter(s=>s.period===period).map(s=>s.employmentId))
@@ -1313,21 +1422,30 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     }
     const createdPaidPeriods:string[]=[]
     for(const [period,payDate] of [['2026-10','2026-10-23'],['2026-11','2026-11-25']] as const){
-      if(!canCreateDemoRun(period))continue
-      const run=await this.createPayrollRun({period,payDate,note:'가상 월별 실습 급여'},true)
-      const entries=await this.listPayrollEntries(run.id)
-      const enriched:PayrollEntry[]=[]
-      for(const entry of entries){
-        if(entry.memo||entry.incomeTaxManual!==0||entry.taxableAllowance||entry.bonus||entry.overtimePay||entry.otherEarnings)continue
-        enriched.push(this.demoEntry(entry,run,items0,leaves0,dependents0).entry)
+      const existingRun=runsAfterBackfill.find(r=>r.period===period)
+      if(existingRun?.status==='PAID')continue
+      let run:PayrollRun|undefined=existingRun
+      if(!run){
+        if(!canCreateDemoRun(period))continue
+        run=await this.createPayrollRun({period,payDate,note:'가상 월별 실습 급여'},true)
+      }else if(!hasDemoBaseline){
+        continue
       }
-      if(enriched.length){
-        const txE=this.requireDb().transaction(STORES.payrollEntries,'readwrite'),doneE=txDone(txE)
-        enriched.forEach(e=>txE.objectStore(STORES.payrollEntries).put(e))
-        await doneE
+      if(run.status!=='CLOSED'&&run.status!=='CONFIRMED'){
+        const entries=await this.listPayrollEntries(run.id)
+        const enriched:PayrollEntry[]=[]
+        for(const entry of entries){
+          if(entry.memo||entry.incomeTaxManual!==0||entry.taxableAllowance||entry.bonus||entry.overtimePay||entry.otherEarnings)continue
+          enriched.push(this.demoEntry(entry,run,items0,leaves0,dependents0).entry)
+        }
+        if(enriched.length){
+          const txE=this.requireDb().transaction(STORES.payrollEntries,'readwrite'),doneE=txDone(txE)
+          enriched.forEach(e=>txE.objectStore(STORES.payrollEntries).put(e))
+          await doneE
+        }
+        const validation=await this.validatePayrollRun(run.id)
+        if(validation.errors>0)continue
       }
-      const validation=await this.validatePayrollRun(run.id)
-      if(validation.errors>0)continue
       const liveRun=(await this.getPayrollRun(run.id))!
       const cNow=await this.getCompany()
       const periodSummaries=(await this.listAttendanceMonthlySummaries()).filter(s=>s.period===period)
@@ -1335,15 +1453,18 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       try{
         await this.assertPayrollConfirmationSources(txP,liveRun)
         const paidAt=`${payDate}T09:00:00+09:00`
-        txP.objectStore(STORES.payrollRuns).put({...liveRun,status:'PAID',validatedAt:liveRun.validatedAt??now,confirmedAt:now,closedAt:now,paidAt})
+        txP.objectStore(STORES.payrollRuns).put({...liveRun,status:'PAID',validatedAt:liveRun.validatedAt??now,confirmedAt:liveRun.confirmedAt??now,closedAt:liveRun.closedAt??now,paidAt})
         periodSummaries.filter(s=>!s.confirmedAt).forEach(s=>txP.objectStore(STORES.attendanceMonthlySummaries).put({...s,confirmedAt:now,confirmedBy:'HR_ADMIN'}))
-        txP.objectStore(STORES.company).put({...cNow,attendanceClosed:{...cNow.attendanceClosed,[period]:now}})
-        txP.objectStore(STORES.auditLogs).put({id:`AUD-DEMO-PAID-${period}`,occurredAt:now,actor:'HR_ADMIN',action:'COMPLETE_DEMO_PAYROLL_PAID',entityType:'PAYROLL_RUN',entityId:run.id,detail:JSON.stringify({period,payDate,status:'PAID'})})
+        txP.objectStore(STORES.company).put({...cNow,attendanceClosed:{...cNow.attendanceClosed,[period]:cNow.attendanceClosed?.[period]??now}})
+        txP.objectStore(STORES.auditLogs).put({id:`AUD-DEMO-PAID-${period}-${Date.now()}`,occurredAt:now,actor:'HR_ADMIN',action:'COMPLETE_DEMO_PAYROLL_PAID',entityType:'PAYROLL_RUN',entityId:run.id,detail:JSON.stringify({period,payDate,status:'PAID'})})
         await doneP
         createdPaidPeriods.push(period)
       }catch(error){try{txP.abort()}catch{}await doneP.catch(()=>{});throw error}
     }
-    if(canCreateDemoRun('2026-12')){
+    const existingDecRun=runsAfterBackfill.find(r=>r.period==='2026-12')
+    if(existingDecRun&&existingDecRun.status!=='PAID'&&hasDemoBaseline&&!['CONFIRMED','CLOSED'].includes(existingDecRun.status)){
+      await this.calculatePayrollRun(existingDecRun.id,undefined,false)
+    }else if(!existingDecRun&&canCreateDemoRun('2026-12')){
       const run=await this.createPayrollRun({period:'2026-12',payDate:'2026-12-24',note:'가상 월별 실습 급여'},true)
       const entries=await this.listPayrollEntries(run.id)
       const enriched:PayrollEntry[]=[]
@@ -1451,7 +1572,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     }
     tx.objectStore(STORES.meta).put({id:DEMO_WORK_META_KEY,value:DEMO_WORK_CUTOFF})
     tx.objectStore(STORES.auditLogs).put({
-      id:`AUD-DEMO-OPS-${DEMO_WORK_CUTOFF}-V2`,
+      id:`AUD-DEMO-OPS-${DEMO_WORK_CUTOFF}-V3`,
       occurredAt:now,
       actor:'SYSTEM',
       action:'COMPLETE_DEMO_OPERATIONS_THROUGH_CUTOFF',
