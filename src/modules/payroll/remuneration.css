@@ -1,0 +1,526 @@
+.remWorksheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.remHeaderBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.remTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.remTitleGroup h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+.remSyncBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  white-space: nowrap;
+}
+
+.remSyncBadge.empty {
+  color: #64748b;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.remHeaderControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.remWorksheet .remYearSelect[data-slot='native-select'] {
+  width: 104px !important;
+  min-width: 96px;
+  max-width: 112px;
+  flex: 0 0 auto;
+  height: 36px;
+  min-height: 36px;
+  padding: 6px 28px 6px 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.remKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.remKpiCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.remKpiCard.hasDiff {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.remKpiCard.allMatched {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+
+.remKpiLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.remKpiValue {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.remKpiCard.hasDiff .remKpiValue {
+  color: #b45309;
+}
+
+.remKpiCard.allMatched .remKpiValue {
+  color: #047857;
+}
+
+.remKpiSub {
+  font-size: 11.5px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.remUtilityBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.remFilterGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.remWorksheet .remSearchInput[data-slot='input'] {
+  width: 200px;
+  max-width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+}
+
+.remFilterPills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.remWorksheet .remFilterBtn[data-slot='button'] {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #52525b;
+}
+
+.remWorksheet .remFilterBtn[data-slot='button'].active {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+.remActionGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.remActionGroup .workbookActions {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.remPdfLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.remPdfLink:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.remStatusNote {
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-size: 12.5px;
+}
+
+.remTableCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.remTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.remTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.remTable thead th.num {
+  text-align: right;
+}
+
+.remTable thead th.center {
+  text-align: center;
+}
+
+.remTable tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.remTable tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.remTable tbody tr.rowMismatch td {
+  background: #fffbeb66;
+}
+
+.remTable tbody tr.rowLeave td {
+  background: #f5f3ff66;
+}
+
+.remTable tfoot td {
+  padding: 10px;
+  background: #f4f4f5;
+  border-top: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.remTable tfoot td.num {
+  text-align: right;
+}
+
+.remWorksheet .remTable [data-slot='input'] {
+  height: 31px;
+  min-height: 31px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  border-radius: 6px;
+}
+
+.remWorksheet .remMoneyInput[data-slot='input'] {
+  width: 122px;
+  min-width: 112px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.remWorksheet .remNameInput[data-slot='input'] {
+  width: 106px;
+  min-width: 96px;
+}
+
+.remWorksheet .remIdInput[data-slot='input'] {
+  width: 130px;
+  min-width: 120px;
+}
+
+.remWorksheet .remCodeInput[data-slot='input'] {
+  width: 78px;
+  min-width: 70px;
+  text-align: center;
+}
+
+.remWorksheet .remDateInput[data-slot='input'] {
+  width: 110px;
+  min-width: 104px;
+  text-align: center;
+}
+
+.remEmployeeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 138px;
+}
+
+.remEmployeeSub {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.remLeaveTag {
+  display: inline-block;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.remLedgerCell {
+  text-align: right;
+  white-space: nowrap;
+  min-width: 132px;
+}
+
+.remLedgerMain {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.remLedgerSub {
+  font-size: 10.5px;
+  color: #64748b;
+}
+
+.remAgencyInputWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.remSourceTag {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.remSourceTag.file {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.remDiffCell {
+  text-align: right;
+  white-space: nowrap;
+  min-width: 112px;
+}
+
+.remDiffValue {
+  font-weight: 650;
+  font-size: 12.5px;
+}
+
+.remDiffValue.pos {
+  color: #b45309;
+}
+
+.remDiffValue.neg {
+  color: #dc2626;
+}
+
+.remDiffValue.zero {
+  color: #047857;
+}
+
+.remDiffValue.none {
+  color: #94a3b8;
+}
+
+.remStatusPill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.remStatusPill.match {
+  color: #047857;
+  background: #d1fae5;
+}
+
+.remStatusPill.mismatch {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.remStatusPill.leave {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.remStatusPill.missing {
+  color: #475569;
+  background: #e2e8f0;
+}
+
+.remSummaryCard {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+
+.remSummaryCard h4 {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.remSummaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px 14px;
+}
+
+.remSummaryField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.remSummaryField [data-slot='input'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  height: 35px;
+  min-height: 35px;
+}
+
+.remTotalBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.remTotalItem strong {
+  color: var(--foreground);
+  font-size: 15px;
+  margin-left: 6px;
+}
+
+.remDraftsBox {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+}
+
+.remDraftsBox summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #334155;
+}
+
+.remDraftList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+@media (max-width: 1024px) {
+  .remKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .remHeaderControls {
+    flex-wrap: wrap;
+  }
+  .remKpiGrid {
+    grid-template-columns: 1fr;
+  }
+}

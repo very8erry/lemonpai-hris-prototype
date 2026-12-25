@@ -5428,7 +5428,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "cfd036f2a06c0971f6aeb88fd69106fc711217f79d7cab00345c4aa495e2066a"
+      "sha256": "f0fabbe5f8e8c75c04f207d477e010df877d91661b78a45e2dfdbe1916a6dc8a"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5867,8 +5867,12 @@
       "sha256": "a4f4b5ff0fafc2070f2b81c3b8ce99f747b4bddb5df45cbcca62108c539aaff7"
     },
     {
+      "file": "src/modules/payroll/remunerationReconciliation.ts",
+      "sha256": "2fedb456c9e5a4359aba31fcb00e0791c5b88c21d9905f9c877b8f1c837bcb22"
+    },
+    {
       "file": "src/modules/payroll/RemunerationWorksheet.tsx",
-      "sha256": "7ce2469c1f8ced693d2e7c95970548ab65cf698a4a88f75336f72a90fadfe0e7"
+      "sha256": "9e5dab4431c9f96b5ba643a0908ee89a49793d1969e4e810123bc029b9c416a0"
     },
     {
       "file": "src/modules/payroll/retirementCalculation.ts",

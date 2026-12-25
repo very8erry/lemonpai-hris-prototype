@@ -4,5 +4,6 @@ import './styles.css'
 import './design-system.css'
 import './modules/entitlements/time.css'
 import './modules/operations/companyDocuments.css'
+import './modules/payroll/remuneration.css'
 
 createRoot(document.getElementById('root')!).render(<App />)
