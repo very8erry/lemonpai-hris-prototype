@@ -5368,7 +5368,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "1405b9c108d555ace5c10444df1dc9f0bc1787c7510af03d3145f3cf3b80eff2"
+      "sha256": "be41acc48fb83e3c1c97208060710c9138144e3b8ce9c6c7723939d836299516"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5608,23 +5608,31 @@
     },
     {
       "file": "src/modules/operations/CalendarPanel.tsx",
-      "sha256": "e47571b635c84aeef0873702f2b555ebef6224a56271f431b231ca0dda7001b2"
+      "sha256": "b33ad182fa4032311fa4b44785f0f64cb2a4efb6dcd78e58542c0f9ac0653b82"
     },
     {
       "file": "src/modules/operations/comwelCodes.ts",
       "sha256": "c8f6b14d0fb5081d6a9609cf453d59c235e35062c16fe499a7f05f050a6fd0ce"
     },
     {
+      "file": "src/modules/operations/demoWorkCompletion.ts",
+      "sha256": "1e4c1d57b1cd27c9b7f19095fa26b9b7d42a55212dfb3cdac782eb34d2c5c583"
+    },
+    {
       "file": "src/modules/operations/ethicsCode.ts",
       "sha256": "ab1867c98f276140eed4323a5fd0cd776e8d983c7ca064038ad579ab666d5a7c"
     },
     {
+      "file": "src/modules/operations/GanttTimeline.tsx",
+      "sha256": "a47368a33fe506627b3f581527161866390b3d727f18d1f52a4af8167c99a5a2"
+    },
+    {
       "file": "src/modules/operations/manualSchedule.ts",
-      "sha256": "ca467e8904d2555d35b83f971f454e0ceb2bb1cf6a35d3e3ad47951b4d9a71ae"
+      "sha256": "e41e4daa3b09a7b72b147117a7b02a0d4899ec3bf1e857636c5b6047b8006515"
     },
     {
       "file": "src/modules/operations/ManualScheduleDialog.tsx",
-      "sha256": "d78f8546f60a31f5a186f0657a3ef4700e163ba7078f4765a5fb2810599f2789"
+      "sha256": "d5e7904d34cfb85ef28ed3b2dd5fcf98e1dc570d36354f9d8daeb8755e7c7af1"
     },
     {
       "file": "src/modules/operations/occupationDictionary.ts",
@@ -5644,7 +5652,7 @@
     },
     {
       "file": "src/modules/operations/PeriodCalendar.tsx",
-      "sha256": "b9e15a6e93a4dbbd151b1b407ac5a632bdd89b87af71b6d3bd396b5a7e544138"
+      "sha256": "f9f32508e9967ef4a89efa86ee6f59c81ceaaecfe0a1ce292238f81177e61b59"
     },
     {
       "file": "src/modules/operations/planningReview.ts",
@@ -5680,7 +5688,7 @@
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
-      "sha256": "3e0c764fa0b3ea7e837b1e1b26dd9f16552611edfa4b384cd408351bae1175c3"
+      "sha256": "177ba951bb5960d5d101729103df73205cc556c799a8cf169961f7b08b95cd17"
     },
     {
       "file": "src/modules/operations/useWorkSchedule.ts",
@@ -5696,11 +5704,11 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "162000273bc0fcd8c6fcc17510a221fcbdc9fe52b4236916847516c8e788cecf"
+      "sha256": "233d30c99d81820dc4b28ed500115dd28ed799dad6d5724a4a708289be9429b3"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "61596c0739cace2272ada87fda5ecb0fd27e11bd2c558df062fdf97f56249297"
+      "sha256": "a939bee572e2f0184dfc6219188f66fad43a0fa5630cb798a11bbb5cafd7dfb5"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",

@@ -6058,280 +6058,286 @@
         "line": 17
       },
       {
+        "name": "urgent",
+        "optional": true,
+        "type": "boolean",
+        "line": 18
+      },
+      {
         "name": "issueId",
         "optional": true,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "recurrence",
         "optional": true,
         "type": "{group:string;frequency:string;interval:number;until:string}",
-        "line": 18
+        "line": 19
       },
       {
         "name": "approval",
         "optional": true,
         "type": "{approvedAt:string;approvedBy:string;proposalId:string}",
-        "line": 18
+        "line": 19
       },
       {
         "name": "documentLinks",
         "optional": true,
         "type": "{documentId:string;version:number}[]",
-        "line": 18
+        "line": 19
       },
       {
         "name": "workflowDocumentId",
         "optional": true,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "completionWorkflow",
         "optional": true,
         "type": "import('./operations').PolicyStep[]",
-        "line": 18
+        "line": 19
       },
       {
         "name": "templateId",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "period",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "target",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "category",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "purpose",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "condition",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "workplace",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "applicability",
         "optional": false,
         "type": "'적용'|'확인 필요'|'적용 제외'",
-        "line": 18
+        "line": 19
       },
       {
         "name": "exclusionReason",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "status",
         "optional": false,
         "type": "WorkStatus",
-        "line": 18
+        "line": 19
       },
       {
         "name": "owner",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "externalOwner",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "approver",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "delegation",
         "optional": false,
         "type": "'미확인'|'내부'|'외부'",
-        "line": 18
+        "line": 19
       },
       {
         "name": "delegationScope",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "stages",
         "optional": false,
         "type": "WorkStage[]",
-        "line": 18
+        "line": 19
       },
       {
         "name": "rule",
         "optional": false,
         "type": "WorkRule",
-        "line": 18
+        "line": 19
       },
       {
         "name": "manual",
         "optional": false,
         "type": "boolean",
-        "line": 18
+        "line": 19
       },
       {
         "name": "payrollAnchor",
         "optional": true,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "payrollRunId",
         "optional": true,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "anchorType",
         "optional": true,
         "type": "'계획'|'급여월'",
-        "line": 18
+        "line": 19
       },
       {
         "name": "history",
         "optional": false,
         "type": "{at:string;reason:string}[]",
-        "line": 18
+        "line": 19
       },
       {
         "name": "revision",
         "optional": false,
         "type": "number",
-        "line": 18
+        "line": 19
       },
       {
         "name": "deletedAt",
         "optional": true,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "exceptionReason",
         "optional": false,
         "type": "string",
-        "line": 18
+        "line": 19
       },
       {
         "name": "annual",
         "optional": true,
         "type": "{ledgerId:string;kind:'일반'|'1년 미만'|'추가 발생';expiryDate:string;confirmed:boolean}",
-        "line": 18
+        "line": 19
       }
     ]
   },
   "WorkSettings": {
     "source": "src/modules/operations/workSchedule.ts",
-    "line": 19,
+    "line": 20,
     "fields": [
       {
         "name": "calculator",
         "optional": false,
         "type": "'미확인'|'내부'|'외부'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "externalOwner",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "approver",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "delegationScope",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "holidayPayRule",
         "optional": false,
         "type": "'확인 필요'|'당일'|'전영업일'|'익영업일'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "attendanceClose",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "payPeriodDescription",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "union",
         "optional": false,
         "type": "'미확인'|'있음'|'없음'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "council",
         "optional": false,
         "type": "'미확인'|'대상'|'비대상'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "retirementPlan",
         "optional": false,
         "type": "'미확인'|'DB'|'DC'|'기타'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "taxCycle",
         "optional": false,
         "type": "'미확인'|'매월'|'반기'",
-        "line": 19
+        "line": 20
       },
       {
         "name": "officeScope",
         "optional": false,
         "type": "string",
-        "line": 19
+        "line": 20
       },
       {
         "name": "templateOverrides",
         "optional": false,
         "type": "Record<string,{enabled:boolean;title?:string;condition?:string;closingMonth?:number|null;expiresOn?:string;startDay?:number;endDay?:number;estimateMin?:number;estimateMax?:number}>",
-        "line": 19
+        "line": 20
       }
     ]
   },

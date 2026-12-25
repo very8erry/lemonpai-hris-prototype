@@ -1,0 +1,242 @@
+import { useMemo } from 'react'
+import { GanttChart } from 'lucide-react'
+import type { CalendarEvent } from './operations'
+import { officialHolidays } from './scheduleData'
+import { seoulDate } from '../payroll/companyInfo'
+import { isGanttWorkflow, payrollPhaseGroup, scheduleTopic } from './schedulePresentation'
+import { DEMO_WORK_CUTOFF } from './demoWorkCompletion'
+
+interface GanttRow {
+  id: string
+  eventId: string
+  stageId: string
+  eventTitle: string
+  stageTitle: string
+  groupLabel: string
+  tone: string
+  startDate: string
+  endDate: string
+  startCol: number
+  endCol: number
+  continuesBefore: boolean
+  continuesAfter: boolean
+  status: string
+  late: boolean
+  owner: string
+}
+
+export function GanttTimeline({
+  month,
+  events,
+  selectedDate,
+  onSelectStage,
+  onSelectDay,
+  title,
+}: {
+  month: string
+  events: CalendarEvent[]
+  selectedDate: string | null
+  onSelectStage: (eventId: string, stageId?: string) => void
+  onSelectDay: (date: string) => void
+  title?: string
+}) {
+  const today = seoulDate()
+  const year = Number(month.slice(0, 4))
+  const mon = Number(month.slice(5, 7))
+  const daysInMonth = new Date(Date.UTC(year, mon, 0)).getUTCDate()
+  const monthStart = `${month}-01`
+  const monthEnd = `${month}-${String(daysInMonth).padStart(2, '0')}`
+  const cutoffDay = month === DEMO_WORK_CUTOFF.slice(0, 7) ? Number(DEMO_WORK_CUTOFF.slice(8)) : null
+
+  const days = useMemo(
+    () =>
+      Array.from({ length: daysInMonth }, (_, i) => {
+        const day = i + 1
+        const date = `${month}-${String(day).padStart(2, '0')}`
+        const dow = new Date(`${date}T00:00:00Z`).getUTCDay()
+        const holiday = officialHolidays[date]
+        return {
+          day,
+          date,
+          dow,
+          weekend: dow === 0 || dow === 6,
+          holiday,
+          isToday: date === today,
+          isSelected: date === selectedDate,
+          isCutoff: day === cutoffDay,
+        }
+      }),
+    [month, daysInMonth, today, selectedDate, cutoffDay],
+  )
+
+  const rows = useMemo<GanttRow[]>(() => {
+    const out: GanttRow[] = []
+    for (const e of events) {
+      if (!e.work || e.supersededBy || e.work.deletedAt) continue
+      const isPayroll = isGanttWorkflow(e)
+      for (const s of e.work.stages) {
+        if (s.endDate < monthStart || s.startDate > monthEnd) continue
+        const clampedStart = s.startDate < monthStart ? monthStart : s.startDate
+        const clampedEnd = s.endDate > monthEnd ? monthEnd : s.endDate
+        const startCol = Number(clampedStart.slice(8, 10))
+        const endCol = Number(clampedEnd.slice(8, 10))
+        const grp = isPayroll
+          ? payrollPhaseGroup(s.title)
+          : { label: scheduleTopic(e), tone: 'payroll' as const }
+        const late =
+          e.work.applicability !== '적용 제외' &&
+          !['완료', '취소'].includes(e.work.status) &&
+          !['완료', '취소'].includes(s.status) &&
+          s.endDate < today
+        out.push({
+          id: `${e.id}-${s.id}`,
+          eventId: e.id,
+          stageId: s.id,
+          eventTitle: e.title,
+          stageTitle: s.title,
+          groupLabel: grp.label,
+          tone: grp.tone,
+          startDate: s.startDate,
+          endDate: s.endDate,
+          startCol,
+          endCol,
+          continuesBefore: s.startDate < monthStart,
+          continuesAfter: s.endDate > monthEnd,
+          status: s.status,
+          late,
+          owner: s.owner || e.work.owner || '',
+        })
+      }
+    }
+    return out
+  }, [events, monthStart, monthEnd, today])
+
+  const doneCount = rows.filter((r) => r.status === '완료').length
+  const heading =
+    title ??
+    (events.length === 1
+      ? `${events[0].title} 단계별 타임라인`
+      : `${month} 주요 업무 단계별 타임라인`)
+  const showEventPrefix = events.length > 1
+
+  if (!rows.length) return null
+
+  return (
+    <section className="ganttPanel" aria-label={`${month} PM 간트차트`}>
+      <div className="ganttHeader">
+        <div className="ganttTitle">
+          <GanttChart size={16} />
+          <strong>{heading}</strong>
+          <span className="ganttProgress">
+            완료 {doneCount} / {rows.length}단계
+          </span>
+          {cutoffDay && (
+            <span className="ganttCutoffBadge">기준일 {DEMO_WORK_CUTOFF}</span>
+          )}
+        </div>
+        <div className="ganttLegend">
+          <span>
+            <i className="ganttDot done" />
+            완료
+          </span>
+          <span>
+            <i className="ganttDot working" />
+            진행중
+          </span>
+          <span>
+            <i className="ganttDot planned" />
+            예정
+          </span>
+          <span>
+            <i className="ganttDot late" />
+            지연
+          </span>
+        </div>
+      </div>
+      <div className="ganttGridWrap">
+        <div className="ganttTable">
+          <div className="ganttRow ganttHeadRow">
+            <div className="ganttTaskCell ganttHeadLabel">단계 / 기간</div>
+            <div
+              className="ganttTrack"
+              style={{ gridTemplateColumns: `repeat(${daysInMonth}, minmax(24px, 1fr))` }}
+            >
+              {days.map((d) => (
+                <button
+                  key={d.date}
+                  type="button"
+                  className={`ganttDayCell ${d.weekend || d.holiday ? 'off' : ''} ${d.dow === 0 || d.holiday ? 'sun' : d.dow === 6 ? 'sat' : ''} ${d.isToday ? 'today' : ''} ${d.isSelected ? 'selected' : ''} ${d.isCutoff ? 'cutoff' : ''}`}
+                  title={d.holiday ? `${d.date} (${d.holiday})` : d.isCutoff ? `${d.date} (더미 완료 기준일)` : d.date}
+                  onClick={() => onSelectDay(d.date)}
+                  aria-label={`${d.date} 일정 보기`}
+                >
+                  {d.day}
+                </button>
+              ))}
+            </div>
+          </div>
+          {rows.map((r) => {
+            const barState =
+              r.status === '완료'
+                ? 'done'
+                : r.status === '취소'
+                  ? 'cancelled'
+                  : r.status === '외부 회신 대기'
+                    ? 'waiting'
+                    : r.status === '진행중'
+                      ? 'working'
+                      : 'planned'
+            const spanDays = r.endCol - r.startCol + 1
+            return (
+              <div className="ganttRow" key={r.id}>
+                <button
+                  type="button"
+                  className="ganttTaskCell ganttTaskButton"
+                  onClick={() => onSelectStage(r.eventId, r.stageId)}
+                  title={`${r.eventTitle} · ${r.stageTitle} (${r.startDate} ~ ${r.endDate})`}
+                >
+                  <span className={`ganttPhaseBadge tone-${r.tone}`}>{r.groupLabel}</span>
+                  <span className="ganttTaskText">
+                    <strong>
+                      {showEventPrefix ? `${r.eventTitle} · ` : ''}
+                      {r.stageTitle}
+                    </strong>
+                    <small>
+                      {r.startDate.slice(5)}~{r.endDate.slice(5)} · {r.status}
+                      {r.late ? ' · 지연' : ''}
+                    </small>
+                  </span>
+                </button>
+                <div
+                  className="ganttTrack ganttTrackBody"
+                  style={{ gridTemplateColumns: `repeat(${daysInMonth}, minmax(24px, 1fr))` }}
+                >
+                  {days.map((d) => (
+                    <div
+                      key={d.date}
+                      className={`ganttBgCell ${d.weekend || d.holiday ? 'off' : ''} ${d.isToday ? 'today' : ''} ${d.isSelected ? 'selected' : ''} ${d.isCutoff ? 'cutoff' : ''}`}
+                      style={{ gridColumn: `${d.day} / ${d.day + 1}`, gridRow: 1 }}
+                      onClick={() => onSelectDay(d.date)}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    className={`ganttBar ${barState} ${r.late ? 'late' : ''} ${r.continuesBefore ? 'contBefore' : ''} ${r.continuesAfter ? 'contAfter' : ''}`}
+                    style={{ gridColumn: `${r.startCol} / ${r.endCol + 1}`, gridRow: 1 }}
+                    onClick={() => onSelectStage(r.eventId, r.stageId)}
+                    title={`${r.eventTitle} · ${r.stageTitle}\n${r.startDate} ~ ${r.endDate}\n${r.status}${r.late ? ' · 지연' : ''}${r.owner ? ` · ${r.owner}` : ''}`}
+                    aria-label={`${r.stageTitle} ${r.startDate} ~ ${r.endDate} ${r.status}`}
+                  >
+                    <span>
+                      {spanDays >= 2 ? r.groupLabel : r.status === '완료' ? '✓' : '·'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}

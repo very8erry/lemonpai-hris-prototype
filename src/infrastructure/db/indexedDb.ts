@@ -23,6 +23,7 @@ import {documentTasks,projectWork,stripWorkflowState} from '../../modules/operat
 import {proposeYear,proposeEvent,proposeSettings,proposePayDate,reviewChange,recordDelivery} from './planningRepository'
 import {archivePolicy} from '../../modules/operations/policyReading'
 import {adjacentCycles,generateWorkYear,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,type ScheduleSources} from '../../modules/operations/workSchedule'
+import {DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,completeWorkEventThroughCutoff,syncIssueProgressThroughCutoff} from '../../modules/operations/demoWorkCompletion'
 import {seedStaffNotices} from './staffNoticesSeed'
 import {seedEthicsCode} from './ethicsSeed'
 import {seedWorkRules} from './workRulesSeed'
@@ -1235,6 +1236,52 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.upgradeDemoScenarios()
     await repairDemoOperations(this.requireDb(),await this.listEmployees())
     await seedLemonRetirement(this.requireDb(),await this.listEmployees())
+    await this.ensureDemoWorkCompleted()
+  }
+  private async ensureDemoWorkCompleted(){
+    if(await this.getOne(STORES.meta,DEMO_WORK_META_KEY)||await this.getOne(STORES.meta,'importedData'))return
+    const company=await this.getCompany()
+    if(!company.id.startsWith('DEMO')){
+      await this.put(STORES.meta,{id:DEMO_WORK_META_KEY,value:DEMO_WORK_CUTOFF})
+      return
+    }
+    await this.populateWorkYear(2026)
+    const [events,issues,employments]=await Promise.all([
+      this.getAll<CalendarEvent>(STORES.calendarEvents),
+      this.getAll<import('../../modules/operations/operations').Issue>(STORES.issues),
+      this.getAll<Employment>(STORES.employments),
+    ])
+    const empRefs=employments.map(e=>({employmentId:e.id}))
+    const updatedEvents:CalendarEvent[]=[]
+    for(const ev of events){
+      if(!ev.work)continue
+      if(!ev.startDate.startsWith('2026-')&&!ev.work.period.startsWith('2026'))continue
+      const {event:next,changed}=completeWorkEventThroughCutoff(ev,DEMO_WORK_CUTOFF,empRefs)
+      if(changed)updatedEvents.push(stripWorkflowState(next))
+    }
+    const existingIds=new Set(events.map(e=>e.id))
+    const urgentToAdd=buildDemoUrgentEvents().filter(u=>!existingIds.has(u.id))
+    const updatedIssues:import('../../modules/operations/operations').Issue[]=[]
+    for(const issue of issues){
+      const {issue:next,changed}=syncIssueProgressThroughCutoff(issue,DEMO_WORK_CUTOFF)
+      if(changed)updatedIssues.push(next)
+    }
+    const now=new Date().toISOString()
+    const tx=this.requireDb().transaction([STORES.calendarEvents,STORES.issues,STORES.meta,STORES.auditLogs],'readwrite'),done=txDone(tx)
+    updatedEvents.forEach(ev=>tx.objectStore(STORES.calendarEvents).put(ev))
+    urgentToAdd.forEach(ev=>tx.objectStore(STORES.calendarEvents).put(ev))
+    updatedIssues.forEach(iss=>tx.objectStore(STORES.issues).put(iss))
+    tx.objectStore(STORES.meta).put({id:DEMO_WORK_META_KEY,value:DEMO_WORK_CUTOFF})
+    tx.objectStore(STORES.auditLogs).put({
+      id:`AUD-DEMO-WORK-${DEMO_WORK_CUTOFF}`,
+      occurredAt:now,
+      actor:'SYSTEM',
+      action:'COMPLETE_DEMO_WORK_THROUGH_CUTOFF',
+      entityType:'calendarEvents',
+      entityId:DEMO_WORK_CUTOFF,
+      detail:JSON.stringify({cutoff:DEMO_WORK_CUTOFF,completedOrProgressedEvents:updatedEvents.length,addedUrgentEvents:urgentToAdd.length,updatedIssues:updatedIssues.length}),
+    })
+    await done
   }
   private async upgradeDemoScenarios(){
     const company=await this.getCompany();if((company.demoScenarioVersion??0)>=4||await this.getOne(STORES.meta,'importedData'))return

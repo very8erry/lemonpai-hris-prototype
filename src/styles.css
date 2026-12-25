@@ -177,3 +177,89 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .timeRuleBaseline{display:flex;gap:18px;flex-wrap:wrap;padding:12px 0}.timeRuleBaseline small{width:100%;color:#66727c}.workTimeSettings code{white-space:normal}.timeRuleReference{font-size:12px;color:#66727c}.workRuleConnectionNotes{font-size:13px;line-height:1.6}
 
 .timeBreakdown{margin:12px 0 20px;padding:16px 18px;border:1px solid #d9e1e5;border-radius:10px;background:#f8fafb;color:#223643}.timeBreakdown h4{margin:0 0 10px}.timeBreakdownContract{padding:8px 0}.timeBreakdown p{font-size:12px;margin:7px 0;color:#52636f}.timeEquation{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:14px}.timeEquation span{background:white;border:1px solid #dde6e9;padding:6px 9px;border-radius:6px}.timeActualGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.timeActualGrid dt{font-size:12px;color:#596b78}.timeActualGrid dd{margin:5px 0 0;font-weight:600}.timeBreakdown small{color:#52636f}.statementActions{margin:8px 0 16px}.statementActions .toolbar{gap:10px;flex-wrap:wrap}.statementActions strong{margin-right:auto;font-size:13px}@media(max-width:720px){.timeActualGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Work schedule PM Gantt timeline, month/day scope toggle, and daily count chips */
+.workScopeToggle{display:inline-flex;gap:4px;align-items:center}
+.workDateSearch{width:155px!important;flex:0 0 auto!important;min-width:140px!important}
+.workTableTitleRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.workTableTitleRow h3{margin:0}
+.workTableTitleRow small{color:#64748b;font-weight:500}
+.urgentGuide{margin:8px 0 12px;padding:8px 12px;border-radius:6px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px}
+.urgentBadge{display:inline-block;margin-right:6px;padding:2px 6px;border-radius:4px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:10px;font-weight:700;vertical-align:middle}
+.statusPill{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;background:#f1f5f9;color:#475569}
+.statusPill.done{background:#ecfdf5;color:#047857}
+.statusPill.working{background:#eff6ff;color:#1d4ed8}
+.statusPill.waiting{background:#fffbeb;color:#b45309}
+.statusPill.late{background:#fef2f2;color:#b91c1c}
+.statusPill.planned{background:#f1f5f9;color:#475569}
+
+.ganttPanel{border:1px solid #e2e8f0;background:#fff;border-radius:12px;overflow:hidden;margin-bottom:18px}
+.ganttHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
+.ganttTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#1e293b}
+.ganttProgress{font-size:11px;padding:2px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-weight:600}
+.ganttCutoffBadge{font-size:11px;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857;font-weight:600}
+.ganttLegend{display:flex;align-items:center;gap:12px;font-size:11px;color:#475569}
+.ganttLegend span{display:inline-flex;align-items:center;gap:5px}
+.ganttDot{display:inline-block;width:10px;height:10px;border-radius:3px;border:1px solid transparent}
+.ganttDot.done{background:#10b981;border-color:#059669}
+.ganttDot.working{background:#3b82f6;border-color:#2563eb}
+.ganttDot.planned{background:#dbeafe;border-color:#93c5fd}
+.ganttDot.late{background:#ef4444;border-color:#dc2626}
+.ganttGridWrap{overflow-x:auto;scrollbar-width:thin}
+.ganttTable{min-width:960px}
+.ganttRow{display:grid;grid-template-columns:250px minmax(0,1fr);border-top:1px solid #eef2f7;align-items:stretch}
+.ganttHeadRow{border-top:0;background:#f8fafc}
+.ganttTaskCell{display:flex;align-items:center;gap:8px;padding:7px 12px;border:0;border-right:1px solid #e2e8f0;background:#fff;position:sticky;left:0;z-index:2;text-align:left;min-width:0}
+.ganttHeadLabel{font-size:11px;font-weight:600;color:#64748b;background:#f8fafc}
+.ganttTaskButton{cursor:pointer}
+.ganttTaskButton:hover{background:#f8fafc}
+.ganttTaskText{display:flex;flex-direction:column;min-width:0;gap:2px}
+.ganttTaskText strong{font-size:12px;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ganttTaskText small{font-size:10px;color:#64748b;white-space:nowrap}
+.ganttPhaseBadge{flex:0 0 auto;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap;background:#eef2ff;color:#3730a3}
+.ganttPhaseBadge.tone-attendance{background:#e0f2fe;color:#0369a1}
+.ganttPhaseBadge.tone-verify{background:#f3e8ff;color:#6d28d9}
+.ganttPhaseBadge.tone-payroll{background:#eef2ff;color:#3730a3}
+.ganttPhaseBadge.tone-approve{background:#fef3c7;color:#92400e}
+.ganttPhaseBadge.tone-payout{background:#dcfce7;color:#166534}
+.ganttPhaseBadge.tone-followup{background:#f1f5f9;color:#475569}
+.ganttTrack{display:grid;position:relative;align-items:center;min-height:38px}
+.ganttDayCell{border:0;border-right:1px solid #f1f5f9;background:transparent;font-size:10px;color:#475569;padding:8px 0;cursor:pointer;text-align:center}
+.ganttDayCell.off{background:#f8fafc;color:#94a3b8}
+.ganttDayCell.sun{color:#b91c1c}
+.ganttDayCell.sat{color:#2563eb}
+.ganttDayCell.today{background:#eff6ff;color:#1d4ed8;font-weight:800}
+.ganttDayCell.selected{background:#dbeafe;color:#1e40af;font-weight:800}
+.ganttDayCell.cutoff{box-shadow:inset -2px 0 0 #059669}
+.ganttTrackBody{align-items:center}
+.ganttBgCell{height:100%;border-right:1px solid #f1f5f9;cursor:pointer}
+.ganttBgCell.off{background:#fafbfc}
+.ganttBgCell.today{background:#eff6ff88}
+.ganttBgCell.selected{background:#dbeafe99}
+.ganttBgCell.cutoff{box-shadow:inset -2px 0 0 #059669}
+.ganttBar{position:relative;z-index:1;height:22px;margin:0 2px;border-radius:4px;border:1px solid #93c5fd;background:#dbeafe;color:#1e3a8a;font-size:10px;font-weight:700;padding:0 6px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;white-space:nowrap}
+.ganttBar.done{background:#10b981;border-color:#059669;color:#fff}
+.ganttBar.working{background:#3b82f6;border-color:#2563eb;color:#fff}
+.ganttBar.waiting{background:#fde68a;border-color:#d97706;color:#78350f}
+.ganttBar.cancelled{background:#e2e8f0;border-color:#cbd5e1;color:#64748b;text-decoration:line-through}
+.ganttBar.late{border:2px solid #dc2626}
+.ganttBar.contBefore{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.ganttBar.contAfter{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+
+.periodDates button{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.periodDates button.selected{background:#dbeafe;color:#1e40af;font-weight:800;box-shadow:inset 0 0 0 2px #3b82f6}
+.holidayTag{font-size:9px;color:#b91c1c;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.periodBar.inProgress{background:#dbeafe;border-color:#93c5fd;color:#1e40af;font-weight:600}
+.periodLanes.compactLanes{padding:4px 0 6px}
+.periodDayCounts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px dashed #e5eaf1;min-height:46px}
+.periodCountCell{display:flex;flex-direction:column;gap:4px;padding:6px;border-right:1px solid #eef0f5;cursor:pointer;min-width:0}
+.periodCountCell:last-child{border-right:0}
+.periodCountCell:hover{background:#f8fafc}
+.periodCountCell.outside{background:#fafbfc;opacity:.55}
+.periodCountCell.selected{background:#eff6ff;box-shadow:inset 0 0 0 2px #3b82f6}
+.countChip{width:100%;border:1px solid #e2e8f0;border-radius:5px;padding:3px 6px;font-size:11px;font-weight:600;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.countChip.regular{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+.countChip.regularDone{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.countChip.urgent{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.countChip.urgentDone{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+@media(max-width:800px){.periodCountCell{padding:4px 2px}.countChip{font-size:10px;padding:2px 3px}}
