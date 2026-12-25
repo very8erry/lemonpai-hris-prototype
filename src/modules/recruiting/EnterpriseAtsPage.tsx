@@ -9,7 +9,6 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -19,7 +18,6 @@ import { Modal } from '../../components/ui/modal'
 import { NativeSelect } from '../../components/ui/native-select'
 import { ScrollTable } from '../../components/ScrollTable'
 import {
-  atsFeatureMatrix,
   atsStages,
   computeAtsAnalytics,
   defaultEnterpriseAtsState,
@@ -37,7 +35,7 @@ const tabs = [
   '노코드 자동화',
   '인재풀 TRM · 소싱',
   '애널리틱스 · 병목 분석',
-  '연동 · 기능 비교표',
+  '외부 연동',
 ] as const
 
 export function EnterpriseAtsPage() {
@@ -129,8 +127,6 @@ export function EnterpriseAtsPage() {
       <div className="eatsHeader">
         <div className="eatsTitleRow">
           <h2>채용 (외부 연계형 ATS)</h2>
-          <span className="eatsBadge">상용 ATS 공통 6종 + 5대 벤더 강점 모듈 통합</span>
-          <span className="eatsBadge ok">로컬 분리됨 · 기존 로컬은 &apos;채용 (로컬)&apos;</span>
         </div>
         <div className="toolbar">
           <Button
@@ -626,7 +622,7 @@ export function EnterpriseAtsPage() {
         </div>
       )}
 
-      {tab === '연동 · 기능 비교표' && (
+      {tab === '외부 연동' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div className="panel">
             <h3>
@@ -670,43 +666,6 @@ export function EnterpriseAtsPage() {
                 </div>
               ))}
             </div>
-          </div>
-
-          <div className="panel">
-            <h3>
-              <Sparkles size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-              ATS 공통 모듈 6종 & 글로벌·국내 5대 벤더 차별 강점 매핑
-            </h3>
-            <ScrollTable>
-              <table>
-                <thead>
-                  <tr>
-                    <th>구분</th>
-                    <th>벤더 / 출처</th>
-                    <th>모듈명</th>
-                    <th>핵심 내용</th>
-                    <th>탑재 탭</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {atsFeatureMatrix.map((f, i) => (
-                    <tr key={i}>
-                      <td>
-                        <span className={`eatsBadge${f.kind === 'VENDOR' ? ' vendor' : ''}`}>
-                          {f.kind === 'COMMON' ? '공통 표준' : '차별 강점'}
-                        </span>
-                      </td>
-                      <td>
-                        <strong>{f.vendor ?? '전 ATS 공통'}</strong>
-                      </td>
-                      <td>{f.title}</td>
-                      <td>{f.description}</td>
-                      <td>{f.moduleTab}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollTable>
           </div>
         </div>
       )}
