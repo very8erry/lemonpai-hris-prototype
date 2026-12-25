@@ -1,4 +1,7 @@
 import { EmployeeLetters } from '../contracts/EmployeeLetters'
+import { ContractSyncModal } from '../contracts/ContractSyncModal'
+import { employeeFile } from '../contracts/register'
+import type { Letter } from '../contracts/model'
 import type { LetterRepository } from '../contracts/repository'
 import {WorkContractEditor} from './WorkContractEditor'
 import {Pencil,UserRoundPlus,SpellCheck,IdCard,Upload} from 'lucide-react'
@@ -48,6 +51,8 @@ export function EmployeeDetail({ letterRepo,companyId,openLetters, service, empl
   const [showManager,setShowManager]=useState(false)
   const [showMilitary,setShowMilitary]=useState(false)
   const [showNames,setShowNames]=useState(false),[masterEdit,setMasterEdit]=useState(false),[action,setAction]=useState(false),[actionType,setActionType]=useState<import('../../domain/types').PersonnelEventType>('ORG_TRANSFER'),[actionValue,setActionValue]=useState(''),[actionDate,setActionDate]=useState(todayLocal()),[actionReason,setActionReason]=useState('')
+  const [pendingContract,setPendingContract]=useState<{letter:Letter;diffs:string[]}|null>(null)
+  const [syncModalOpen,setSyncModalOpen]=useState(false)
   const [error,setError]=useState('')
 
   const reload=async()=>{
@@ -56,6 +61,20 @@ export function EmployeeDetail({ letterRepo,companyId,openLetters, service, empl
       service.payrollDependentInfo(employee.employmentId,todayLocal()),
     ])
     setDetail(master); setPayrollDependent(dep)
+    if (letterRepo && companyId) {
+      const docs = await letterRepo.list()
+      const latest = employeeFile(docs, employee, companyId)[0]
+      if (latest) {
+        const preview = await letterRepo.previewMasterSync(latest.id).catch(() => null)
+        setPendingContract(
+          preview && preview.items.length > 0
+            ? { letter: latest, diffs: preview.items.map((i) => i.label) }
+            : null,
+        )
+      } else {
+        setPendingContract(null)
+      }
+    }
   }
 
   useEffect(()=>{ void reload().catch(err=>setError(err instanceof Error?err.message:'직원 상세 조회 실패')) },[employee.employmentId])
@@ -76,6 +95,8 @@ export function EmployeeDetail({ letterRepo,companyId,openLetters, service, empl
     </div>
 
     <div className="employeeActions"><Button onClick={()=>setMasterEdit(true)}><Pencil/>직원정보 수정</Button><Button onClick={()=>setAction(true)}><UserRoundPlus/>인사발령 등록</Button><Button onClick={()=>setShowNames(true)}><SpellCheck/>이름 검토 · 수정</Button><Button variant="ghost" aria-label="가상식별번호 기준" title="가상식별번호 기준" onClick={()=>window.alert('가상식별번호는 SYN 접두어와 내부 고유값으로 구성합니다. 주민등록번호로 사용하지 않습니다.\n현재 값: '+detail.person.syntheticIdentifier)}><IdCard/></Button></div>
+    {pendingContract&&<Card className="panel" style={{borderColor:'var(--primary)'}}><div className="sectionHead"><div><strong>근로계약서 변경분 미반영 알림 ({pendingContract.letter.terms.start} 적용)</strong><p className="sectionNote">기존 직원정보와 상이한 항목({pendingContract.diffs.join(', ')})을 비교·선택하여 승인하면 적용일 기준으로 직원관리·근태·미지급 급여에 반영됩니다.</p></div><Button className="primary" onClick={()=>setSyncModalOpen(true)}>상이 항목 비교 · 승인</Button></div></Card>}
+    {syncModalOpen&&pendingContract&&letterRepo&&<ContractSyncModal letter={pendingContract.letter} repo={letterRepo} onClose={()=>setSyncModalOpen(false)} onApproved={async(_rec,msg)=>{setSyncModalOpen(false);await saved(msg)}}/>}
     {showNames&&<NameEditor person={detail.person} onClose={()=>setShowNames(false)} onSave={async(n,r)=>{await service.savePersonNames(detail.person.id,n,r);setShowNames(false);await saved('직원 이름을 저장했습니다.')}}/>}
     {error&&<p role="alert">{error}</p>}
     <div className="detailTabs" role="tablist">
@@ -92,7 +113,7 @@ export function EmployeeDetail({ letterRepo,companyId,openLetters, service, empl
     {tab==='capability' && <CapabilityTab detail={detail}/>}
     {tab==='attendance' && <><WorkContractEditor setting={detail.attendanceSetting??undefined} schedule={detail.workSchedule??undefined} onSave={async(c,r)=>{await service.saveWorkContract(employee.employmentId,c,r);await saved('근로계약을 저장했습니다.')}}/><AttendanceTab detail={detail} managerName={managerName} onEditManagers={()=>setShowManager(true)}/></>}
     {tab==='history' && <HistoryTab detail={detail} organizations={organizations}/>}
-    {tab==='documents' && openLetters&&letterRepo&&companyId&&<EmployeeLetters repo={letterRepo} employee={employee} companyId={companyId} open={openLetters}/>}
+    {tab==='documents' && openLetters&&letterRepo&&companyId&&<EmployeeLetters repo={letterRepo} employee={employee} companyId={companyId} open={openLetters} onSynced={saved}/>}
     {tab==='documents' && <DocumentsTab detail={detail} service={service} onSaved={()=>saved('첨부문서를 저장했습니다.')}/>}
 
     {masterEdit&&<MasterEditor detail={detail} service={service} onClose={()=>setMasterEdit(false)} onSaved={async()=>{setMasterEdit(false);await saved('직원 원천정보를 저장했습니다.')}}/>}

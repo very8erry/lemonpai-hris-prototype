@@ -46,7 +46,7 @@ export function CompanyInfoPage({
           '취업규칙',
           '세칙',
           '윤리강령',
-          '직종코드',
+          '공단코드',
           '업무 사이트',
           '공지게시판',
         ].map((t) => (
@@ -64,7 +64,7 @@ export function CompanyInfoPage({
       {(tab === '취업규칙' || tab === '윤리강령' || tab === '세칙') && (
         <PoliciesPanel key={tab} service={service} kind={tab} />
       )}
-      {tab === '직종코드' && <OccupationPanel service={service} employees={employees} />}{' '}
+      {tab === '공단코드' && <OccupationPanel service={service} employees={employees} onNotice={onNotice} />}{' '}
       {tab === '업무 사이트' && <HrSitesPanel />}
       {tab === '공지게시판' && <NoticeBoard service={service} />}
       {tab === '회사정보' && (

@@ -384,6 +384,13 @@ export interface DailyWorker {
 
   employmentInsuranceQualification?:import('../modules/payroll/insuranceQualification').InsuranceQualification
 
+  nationalityCode?:string
+  stayQualificationCode?:string
+  insuranceCode?:1|3|5
+  departureReasonCode?:1|2|3
+  impositionCode?:string
+  impositionReasonCode?:string
+  reportPhone?:string
   occupationCode?:string
   occupationCodeManual?:boolean
   id: string
@@ -403,6 +410,14 @@ export interface DailyWorker {
 export interface DailyWorkerInput {
   employmentInsuranceQualification?:import('../modules/payroll/insuranceQualification').InsuranceQualification
 
+  nationalityCode?:string
+  stayQualificationCode?:string
+  occupationCode?:string
+  occupationCodeManual?:boolean
+  departureReasonCode?:1|2|3
+  impositionCode?:string
+  impositionReasonCode?:string
+  reportPhone?:string
   id?: string
   personId?: string
   workerNumber?: string

@@ -33,6 +33,13 @@ import {
   type Source,
   type Extra,
 } from './model'
+import {
+  executeContractMasterSync,
+  previewContractMasterSync,
+  type ContractSyncApprovalRecord,
+  type ContractSyncKey,
+  type ContractSyncPreview,
+} from './contractSync'
 
 export const letterKey = 'employment-letters-v1'
 export interface Book {
@@ -40,6 +47,7 @@ export interface Book {
   letters: Letter[]
   // Keep PDFs out of list reads. Bundle them with letters only for full backup and restore.
   signedCopies?: { letterId: string; file: StoredFile }[]
+  syncApprovals?: ContractSyncApprovalRecord[]
 }
 const fileKey = (id: string) => letterKey + '-signed-' + id
 export function validatePdf(file: StoredFile) {
@@ -59,7 +67,11 @@ export function validatePdf(file: StoredFile) {
     throw Error('서명본 PDF 형식을 확인하세요.')
 }
 export function restoreBook(store: IDBObjectStore, book: Book) {
-  store.put({ id: letterKey, letters: book.letters })
+  store.put({
+    id: letterKey,
+    letters: book.letters,
+    ...(book.syncApprovals?.length ? { syncApprovals: book.syncApprovals } : {}),
+  })
   for (const c of book.signedCopies ?? []) store.add({ id: fileKey(c.letterId), file: c.file })
 }
 type Guard = {
@@ -336,6 +348,41 @@ export class LetterRepository {
   async source(id: string, date: string) {
     return readSource(this.db.transaction(scopes, 'readonly'), id, date)
   }
+  async syncApprovals(): Promise<ContractSyncApprovalRecord[]> {
+    const found = await getOneFromStore<Book>(this.db, S.meta, letterKey)
+    return found?.syncApprovals ?? []
+  }
+  async previewMasterSync(letterId: string): Promise<ContractSyncPreview> {
+    const found = await getOneFromStore<Book>(this.db, S.meta, letterKey)
+    const letter = found?.letters.find((d) => d.id === letterId)
+    if (!letter) throw Error('근로계약서를 찾을 수 없습니다.')
+    return previewContractMasterSync(this.db, letter, found?.syncApprovals ?? [])
+  }
+  async approveMasterSync(input: {
+    letterId: string
+    keys: ContractSyncKey[]
+    note: string
+  }): Promise<ContractSyncApprovalRecord> {
+    const found = await getOneFromStore<Book>(this.db, S.meta, letterKey)
+    const letter = found?.letters.find((d) => d.id === input.letterId)
+    if (!letter) throw Error('근로계약서를 찾을 수 없습니다.')
+    return executeContractMasterSync(this.db, {
+      letter,
+      keys: input.keys,
+      note: input.note,
+      saveApproval: async (tx, record) => {
+        const store = tx.objectStore(S.meta)
+        const currentBook: Book = (await req<Book | undefined>(store.get(letterKey))) ?? {
+          id: letterKey,
+          letters: [],
+        }
+        store.put({
+          ...currentBook,
+          syncApprovals: [record, ...(currentBook.syncApprovals ?? [])],
+        } satisfies Book)
+      },
+    })
+  }
   private async commit(make: (tx: IDBTransaction, docs: Letter[]) => Promise<Letter[]>, reason?: string) {
     const tx = this.db.transaction([...scopes, S.meta, S.auditLogs], 'readwrite'),
       done = transactionDone(tx)
@@ -348,6 +395,7 @@ export class LetterRepository {
       const next = {
         id: letterKey,
         letters: [...changes, ...book.letters.filter((d) => !ids.has(d.id))],
+        ...(book.syncApprovals?.length ? { syncApprovals: book.syncApprovals } : {}),
       } satisfies Book
       store.put(next)
       for (const d of changes)

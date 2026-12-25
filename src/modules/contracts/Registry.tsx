@@ -84,6 +84,8 @@ export function Registry({
   begin,
   open,
   openEmployee,
+  onCompareSync,
+  syncRevision = 0,
   children,
 }: {
   employees: EmployeeView[]
@@ -97,6 +99,8 @@ export function Registry({
   begin: (employee?: EmployeeView) => void
   open: (d: Letter) => void
   openEmployee: (id: string) => void
+  onCompareSync?: (d: Letter) => void
+  syncRevision?: number
   children: ReactNode
 }) {
   const [filter, set] = useState(blankFilter),
@@ -124,7 +128,7 @@ export function Registry({
     return () => {
       active = false
     }
-  }, [repo, rows])
+  }, [repo, rows, syncRevision])
   const scoped = rows.filter(
     ({ person: e, attached }) =>
       !scope ||
@@ -307,10 +311,21 @@ export function Registry({
                               (!diff ? (
                                 <small>{comparison ? '원장 확인 실패' : '원장 확인 중'}</small>
                               ) : diff.length ? (
-                                <details>
-                                  <summary>원장 대조 필요</summary>
-                                  <small className="registerDetails">{diff.join(' · ')}</small>
-                                </details>
+                                <>
+                                  {onCompareSync && (
+                                    <button
+                                      type="button"
+                                      className="studioLink"
+                                      onClick={() => onCompareSync(d)}
+                                    >
+                                      비교·승인 반영 ({diff.length}건)
+                                    </button>
+                                  )}
+                                  <details>
+                                    <summary>원장 대조 필요</summary>
+                                    <small className="registerDetails">{diff.join(' · ')}</small>
+                                  </details>
+                                </>
                               ) : (
                                 <small>대조 항목 일치</small>
                               ))}
@@ -345,8 +360,8 @@ export function Registry({
             </table>
           </div>
           <p className="registerHint">
-            직원관리의 첨부문서에 완료본을 표시합니다. 원장 대조는 계약 시작일 기준이며, 근로조건과 급여는
-            자동으로 변경되지 않습니다.
+            직원관리의 첨부문서에 완료본을 표시합니다. 원장 대조는 계약 시작일(적용일) 기준이며, 상이
+            항목은 비교·선택·승인 시 적용일에 맞춰 직원관리·근태·미지급 급여에 반영됩니다(기지급 급여 제외).
           </p>
         </div>
       ) : (

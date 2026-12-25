@@ -14,6 +14,7 @@ import { LetterRepository, batchGuard } from './repository'
 import { Difference, LocalInput, Studio } from './Shared'
 import { TermsEditor } from './TermsEditor'
 import { Paper } from './Paper'
+import { ContractSyncModal } from './ContractSyncModal'
 
 function ReferencePhotos({ files }: { files: File[] }) {
   const [urls, set] = useState<string[]>([])
@@ -43,6 +44,7 @@ export function ContractsPage({
   repo,
   initial,
   openEmployee,
+  onMasterSynced,
 }: {
   employees: EmployeeView[]
   companyId: string
@@ -50,6 +52,7 @@ export function ContractsPage({
   repo: LetterRepository
   initial: string
   openEmployee: (id: string) => void
+  onMasterSynced?: (message: string) => Promise<void> | void
 }) {
   const [docs, list] = useState<Letter[]>([]),
     [pending, busy] = useState(false),
@@ -72,6 +75,9 @@ export function ContractsPage({
   const [photos, images] = useState<File[]>([])
   const [when, setWhen] = useState(seoulDate()),
     [via, method] = useState('')
+  const [syncTarget, setSyncTarget] = useState<Letter | null>(null)
+  const [syncRevision, setSyncRevision] = useState(0)
+  const [lockedDiffs, setLockedDiffs] = useState<string[]>([])
   const pinned = employees.find((e) => e.employmentId === scope)
   const locked = letter && letter.phase !== '초안',
     t = letter?.terms
@@ -112,6 +118,24 @@ export function ContractsPage({
       live = false
     }
   }, [repo])
+  useEffect(() => {
+    let live = true
+    if (!letter || letter.phase === '초안') {
+      setLockedDiffs([])
+      return
+    }
+    void repo
+      .previewMasterSync(letter.id)
+      .then((res) => {
+        if (live) setLockedDiffs(res.items.map((i) => i.label))
+      })
+      .catch(() => {
+        if (live) setLockedDiffs([])
+      })
+    return () => {
+      live = false
+    }
+  }, [repo, letter?.id, letter?.rev, letter?.phase, syncRevision])
   async function run(task: () => Promise<void>) {
     if (pending) return
     busy(true)
@@ -388,6 +412,8 @@ export function ContractsPage({
           begin={begin}
           open={open}
           openEmployee={openEmployee}
+          onCompareSync={setSyncTarget}
+          syncRevision={syncRevision}
         >
           {messages}
         </Registry>
@@ -669,6 +695,30 @@ export function ContractsPage({
                       <UserRound />
                       직원 정보 보기
                     </Button>
+                    {owner && (
+                      <div className="studioStack">
+                        <h4>직원관리 · 근태 · 급여 반영</h4>
+                        {lockedDiffs.length > 0 ? (
+                          <p className="studioWarn">
+                            기존 직원정보와 상이 {lockedDiffs.length}건 · {lockedDiffs.join(', ')}
+                          </p>
+                        ) : (
+                          <p className="studioNote">
+                            적용일({letter.terms.start}) 기준 직원관리·근태·급여 원장과 일치합니다.
+                          </p>
+                        )}
+                        <Button
+                          className={lockedDiffs.length > 0 ? 'studioPrimary' : ''}
+                          variant={lockedDiffs.length > 0 ? undefined : 'outline'}
+                          disabled={pending}
+                          onClick={() => setSyncTarget(letter)}
+                        >
+                          {lockedDiffs.length > 0
+                            ? `상이 항목 비교 · 선택 · 승인 (${lockedDiffs.length}건)`
+                            : '원장 비교 · 승인 내역 확인'}
+                        </Button>
+                      </div>
+                    )}
                     <div className="studioStack">
                       <h4>서명·교부 기록</h4>
                       <p>
@@ -769,6 +819,19 @@ export function ContractsPage({
           )}
           {messages}
         </Studio>
+      )}
+      {syncTarget && (
+        <ContractSyncModal
+          letter={syncTarget}
+          repo={repo}
+          onClose={() => setSyncTarget(null)}
+          onApproved={async (_rec, msg) => {
+            setSyncTarget(null)
+            setSyncRevision((v) => v + 1)
+            say(msg)
+            await onMasterSynced?.(msg)
+          }}
+        />
       )}
     </section>
   )

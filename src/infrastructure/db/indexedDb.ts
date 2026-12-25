@@ -89,6 +89,7 @@ import type {
   WorkSchedule,
 } from '../../domain/types'
 import {defaultCompanyInfo,defaultSettlements,seoulDate,type CompanyInfo,type SettlementSetting} from '../../modules/payroll/companyInfo'
+import {comwelNationalityName,normalizeStayCode} from '../../modules/operations/comwelCodes'
 import {calculateDailyWorkRecord} from '../../modules/payroll/dailyWorkerRules'
 import { extraItems } from '../../modules/payroll/itemDefaults'
 import { calculateAttendanceDay } from '../../modules/attendance/timeRules'
@@ -221,6 +222,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await seedEthicsCode(this.requireDb())
     await upgradeLemonOperations(this.requireDb(),await this.listEmployees());await repairLemonOccupationMapping(this.requireDb(),await this.listEmployees());await seedWorkRules(this.requireDb());await seedStaffNotices(this.requireDb());await seedIssueProgressDemo(this.requireDb())
     await this.initializeRequestedV078()
+    await this.ensureComwelDailyDemo()
     await this.applyDueEvents()
   }
 
@@ -247,6 +249,21 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     for(const person of persons)if(person.email)tx.objectStore(STORES.persons).put({...person,email:person.email.split('@')[0]+'@lemonpai314.com'});
     for(const event of calendarSeed().filter(e=>e.id.startsWith('CAL-FOUNDING-')))tx.objectStore(STORES.calendarEvents).put(event);
     tx.objectStore(STORES.meta).put({id:'requestedV078',value:'1'});await done;
+  }
+  private async ensureComwelDailyDemo(){
+    if(await this.getOne(STORES.meta,'comwelDailyDemo202612')||await this.getOne(STORES.meta,'importedData'))return;
+    const company=await this.getCompany();
+    if(!company.id.startsWith('DEMO'))return;
+    const seed=createSeedBundle();
+    const demoWorkers=seed.dailyWorkers.filter(w=>w.id==='DW-0025'||w.id==='DW-0026');
+    const demoPersons=seed.persons.filter(p=>p.id==='PER-DW-0025'||p.id==='PER-DW-0026');
+    const demoRecords=seed.dailyWorkRecords.filter(r=>r.dailyWorkerId==='DW-0025'||r.dailyWorkerId==='DW-0026');
+    const tx=this.requireDb().transaction([STORES.persons,STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.meta],'readwrite'),done=txDone(tx);
+    for(const p of demoPersons){if(!await requestToPromise(tx.objectStore(STORES.persons).get(p.id)))tx.objectStore(STORES.persons).put(p)}
+    for(const w of demoWorkers){if(!await requestToPromise(tx.objectStore(STORES.dailyWorkers).get(w.id)))tx.objectStore(STORES.dailyWorkers).put(w)}
+    for(const r of demoRecords){if(!await requestToPromise(tx.objectStore(STORES.dailyWorkRecords).get(r.id)))tx.objectStore(STORES.dailyWorkRecords).put(r)}
+    tx.objectStore(STORES.meta).put({id:'comwelDailyDemo202612',value:'1'});
+    await done;
   }
   async saveResume(employmentId:string,file:import('../../domain/attachments').StoredFile):Promise<void>{if(!await this.getEmployee(employmentId))throw new Error('직원을 찾을 수 없습니다.');if(file.size>10*1024*1024||!file.dataUrl.startsWith('data:'))throw new Error('첨부파일을 확인하세요.');const resumes=(await this.getAll<ResumeDocument>(STORES.resumes)).filter(r=>r.employmentId===employmentId),row:ResumeDocument={id:crypto.randomUUID(),employmentId,fileName:file.name,version:Math.max(0,...resumes.map(r=>r.version))+1,uploadedAt:new Date().toISOString(),uploadedBy:'HR_ADMIN',status:'CURRENT',storedFile:file};const tx=this.requireDb().transaction([STORES.resumes,STORES.auditLogs],'readwrite'),done=txDone(tx);resumes.filter(r=>r.status==='CURRENT').forEach(r=>tx.objectStore(STORES.resumes).put({...r,status:'ARCHIVED'}));tx.objectStore(STORES.resumes).put(row);tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:row.uploadedAt,actor:'HR_ADMIN',action:'UPLOAD_RESUME',entityType:'RESUME',entityId:row.id,detail:JSON.stringify({employmentId,fileName:file.name,size:file.size,version:row.version})});await done}
   async editMaster(input:import('../../domain/masterEdit').MasterEdit):Promise<void>{
@@ -411,10 +428,26 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     addresses.filter((a) => a.effectiveEndDate === null).forEach((a) => currentAddress.set(a.personId, a))
     const currentBank = new Map<string, BankAccount>()
     bankAccounts.filter((b) => b.effectiveEndDate === null && b.isPayrollAccount).forEach((b) => currentBank.set(b.employmentId, b))
+    const asOfToday = seoulDate()
     const currentAssignment = new Map<string, Assignment>()
-    assignments.filter((a) => a.effectiveTo === null).forEach((a) => currentAssignment.set(a.employmentId, a))
     const currentComp = new Map<string, CompensationSnapshot>()
-    compensations.filter((c) => c.effectiveTo === null).forEach((c) => currentComp.set(c.employmentId, c))
+    for (const emp of employments) {
+      const empAssigns = assignments.filter((a) => a.employmentId === emp.id)
+      const activeAssign =
+        empAssigns
+          .filter((a) => a.effectiveFrom <= asOfToday && (a.effectiveTo === null || a.effectiveTo >= asOfToday))
+          .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0] ??
+        empAssigns.find((a) => a.effectiveTo === null)
+      if (activeAssign) currentAssignment.set(emp.id, activeAssign)
+
+      const empComps = compensations.filter((c) => c.employmentId === emp.id)
+      const activeComp =
+        empComps
+          .filter((c) => c.effectiveFrom <= asOfToday && (c.effectiveTo === null || c.effectiveTo >= asOfToday))
+          .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0] ??
+        empComps.find((c) => c.effectiveTo === null)
+      if (activeComp) currentComp.set(emp.id, activeComp)
+    }
 
     return employments.flatMap((employment) => {
       const person = pMap.get(employment.personId)
@@ -1059,6 +1092,9 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async companyInfo():Promise<CompanyInfo>{const c=await this.getCompany();return {...defaultCompanyInfo,name:c.name,...c.reportingInfo}}
   async saveCompanyInfo(info:CompanyInfo){
     if(!info.name.trim()||!info.address.trim()||!info.representative.trim()||!/^\d{3}-?\d{2}-?\d{5}$/.test(info.businessNumber)||!/^\d{11}$/.test(info.managementNumber)||!/^\d{2,3}-\d{3,4}-\d{4}$/.test(info.telephone)||!/^\d{3}$/.test(info.occupationCode)||![1,3,5].includes(info.insuranceCode)||![1,2,3].includes(info.departureCode))throw new Error('회사정보의 필수값·번호 형식을 확인하세요. 회사 전화번호는 02-0000-0000 형태로 입력하세요.')
+    if(info.nationalityCode!==undefined&&!/^\d{3}$/.test(info.nationalityCode))throw new Error('기본 국적코드는 3자리 숫자로 입력하세요.')
+    if(info.ntsDailyTaxReport!==undefined&&!['Y',''].includes(info.ntsDailyTaxReport))throw new Error('국세청 일용근로소득 신고여부 값을 확인하세요.')
+    if((info.impositionCode&&!/^\d{2}$/.test(info.impositionCode))||(info.impositionReasonCode&&!/^\d{2}$/.test(info.impositionReasonCode)))throw new Error('보험료부과구분 부호·사유는 공란 또는 2자리 숫자 코드를 입력하세요.')
     if(info.foundedOn&&!validDate(info.foundedOn))throw new Error('회사설립일을 확인하세요.');if(info.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.email))throw new Error('회사 이메일 형식을 확인하세요.');for(const rate of [info.industrialAccidentEmployerRate,info.employmentInsuranceEmployerAdditionalRate])if(rate!=null&&(!Number.isFinite(rate)||rate<0||rate>100))throw new Error('보험요율 범위는 0~100%입니다.');
     await this.updateCompanyWithAudit('UPDATE_COMPANY_INFO',c=>({...c,name:info.name,reportingInfo:info}))
   }
@@ -1439,7 +1475,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async saveDailyWorkersBatch(workers:DailyWorker[]):Promise<void>{
     const mappings=(await this.operations()).occupationCodeMappings,company=await this.getCompany();const existing=await this.listDailyWorkers(),records=await this.listDailyWorkRecords(),orgs=await this.listOrganizations(),seen=new Set<string>()
     const validDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
-    const next=workers.map(w=>{const old=existing.find(e=>e.id===w.id);if(!old||seen.has(w.id))throw new Error('중복·잘못된 일용직입니다.');seen.add(w.id);const protectedRows=records.filter(r=>r.dailyWorkerId===w.id&&(r.confirmedAt||company.dailyClosed?.[r.workDate.slice(0,7)]));if(protectedRows.length){const without=(v:DailyWorker)=>{const {employmentInsuranceQualification:q,employmentInsuranceQualificationHistory:h,...rest}=v;return rest};if(!w.employmentInsuranceQualification||protectedRows.some(r=>r.workDate>=w.employmentInsuranceQualification!.from)||JSON.stringify(without(w))!==JSON.stringify(without(old)))throw new Error('확정된 근무기록이 있는 일용직 정보는 수정할 수 없습니다.');}if(old.employmentInsuranceQualification&&w.employmentInsuranceQualification&&w.employmentInsuranceQualification.from>old.employmentInsuranceQualification.from)w={...w,employmentInsuranceQualificationHistory:[...(old.employmentInsuranceQualificationHistory??[]),beforeQualification(old.employmentInsuranceQualification,w.employmentInsuranceQualification.from)]};if(!orgs.some(o=>o.id===w.organizationId)||!w.job.trim()||!['ACTIVE','ENDED'].includes(w.status))throw new Error('일용직 조직·직무·상태를 확인하세요.');if(!Number.isFinite(w.dailyRate)||w.dailyRate<0||!validDate(w.startDate)||(w.endDate&&(!validDate(w.endDate)||w.endDate<w.startDate)))throw new Error('일용직 일급·기간을 확인하세요.');if(records.some(r=>r.dailyWorkerId===w.id&&(r.workDate<w.startDate||(w.endDate&&r.workDate>w.endDate))))throw new Error('기존 근무기록을 포함하는 근무기간으로 입력하세요.');return {...w,occupationCode:w.occupationCodeManual?w.occupationCode:occupationCode(mappings,w.startDate,w.organizationId,w.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),personId:old.personId,workerNumber:old.workerNumber,workerNameSnapshot:old.workerNameSnapshot}})
+    const next=workers.map(w=>{const old=existing.find(e=>e.id===w.id);if(!old||seen.has(w.id))throw new Error('중복·잘못된 일용직입니다.');seen.add(w.id);if(w.nationalityCode!==undefined&&!/^\d{3}$/.test(w.nationalityCode))throw new Error('공단 국적코드는 3자리 숫자로 입력하세요.');if(w.occupationCodeManual&&w.occupationCode&&!/^\d{3}$/.test(w.occupationCode))throw new Error('신고 직종코드는 3자리 숫자로 입력하세요.');const protectedRows=records.filter(r=>r.dailyWorkerId===w.id&&(r.confirmedAt||company.dailyClosed?.[r.workDate.slice(0,7)]));if(protectedRows.length){const without=(v:DailyWorker)=>{const {employmentInsuranceQualification:q,employmentInsuranceQualificationHistory:h,...rest}=v;return rest};if(!w.employmentInsuranceQualification||protectedRows.some(r=>r.workDate>=w.employmentInsuranceQualification!.from)||JSON.stringify(without(w))!==JSON.stringify(without(old)))throw new Error('확정된 근무기록이 있는 일용직 정보는 수정할 수 없습니다.');}if(old.employmentInsuranceQualification&&w.employmentInsuranceQualification&&w.employmentInsuranceQualification.from>old.employmentInsuranceQualification.from)w={...w,employmentInsuranceQualificationHistory:[...(old.employmentInsuranceQualificationHistory??[]),beforeQualification(old.employmentInsuranceQualification,w.employmentInsuranceQualification.from)]};if(!orgs.some(o=>o.id===w.organizationId)||!w.job.trim()||!['ACTIVE','ENDED'].includes(w.status))throw new Error('일용직 조직·직무·상태를 확인하세요.');if(!Number.isFinite(w.dailyRate)||w.dailyRate<0||!validDate(w.startDate)||(w.endDate&&(!validDate(w.endDate)||w.endDate<w.startDate)))throw new Error('일용직 일급·기간을 확인하세요.');if(records.some(r=>r.dailyWorkerId===w.id&&(r.workDate<w.startDate||(w.endDate&&r.workDate>w.endDate))))throw new Error('기존 근무기록을 포함하는 근무기간으로 입력하세요.');return {...w,stayQualificationCode:w.stayQualificationCode?normalizeStayCode(w.stayQualificationCode):undefined,occupationCode:w.occupationCodeManual?w.occupationCode:occupationCode(mappings,w.startDate,w.organizationId,w.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),personId:old.personId,workerNumber:old.workerNumber,workerNameSnapshot:old.workerNameSnapshot}})
     const tx=this.requireDb().transaction([STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.payrollItemMasters,STORES.company,STORES.auditLogs],'readwrite'),done=txDone(tx);
     try{
     const currentWorkers=await requestToPromise<DailyWorker[]>(tx.objectStore(STORES.dailyWorkers).getAll()),currentRecords=await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll()),latestCompany=await requestToPromise<Company>(tx.objectStore(STORES.company).get(company.id)),items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll());
@@ -1462,9 +1498,15 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const existingNumbers=new Set((await this.listDailyWorkers()).map(v=>v.workerNumber))
     const workerNumber=input.workerNumber?.trim() || `D${String(existingNumbers.size+1).padStart(4,'0')}`
     if(existingNumbers.has(workerNumber)) throw new Error('이미 사용 중인 일용직 번호입니다.')
-    const person:Person={id:personId,fullName:input.name.trim(),englishName:'',hanjaName:'',birthDate:input.birthDate||'1990-01-01',gender:'F',domesticForeignType:'DOMESTIC',nationality:'대한민국',reportingNationality:'대한민국',syntheticIdentifier:`SYN-DW-${crypto.randomUUID().slice(0,8)}`,profileImageUrl:null,mobile:input.mobile,phone:'',email:'',emergencyContactName:'',emergencyContactPhone:'',emergencyContactRelation:''}
+    const natCode=input.nationalityCode?.trim()||'100'
+    if(!/^\d{3}$/.test(natCode))throw new Error('공단 국적코드는 3자리 숫자로 입력하세요.')
+    const isForeign=natCode!=='100'
+    const natName=comwelNationalityName(natCode)
+    const stayCode=isForeign?normalizeStayCode(input.stayQualificationCode):undefined
+    const person:Person={id:personId,fullName:input.name.trim(),englishName:'',hanjaName:'',birthDate:input.birthDate||'1990-01-01',gender:'F',domesticForeignType:isForeign?'FOREIGN':'DOMESTIC',nationality:natName==='코드 확인 필요'?'외국':natName,reportingNationality:natName==='코드 확인 필요'?'외국':natName,syntheticIdentifier:`SYN-DW-${crypto.randomUUID().slice(0,8)}`,profileImageUrl:null,mobile:input.mobile,phone:'',email:'',emergencyContactName:'',emergencyContactPhone:'',emergencyContactRelation:''}
     const company=await this.getCompany(),mappings=(await this.operations()).occupationCodeMappings
-    const worker:DailyWorker={employmentInsuranceQualification:input.employmentInsuranceQualification,occupationCode:occupationCode(mappings,input.startDate,input.organizationId,input.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),occupationCodeManual:false,id,personId,workerNumber,workerNameSnapshot:person.fullName,organizationId:input.organizationId,job:input.job,status:input.status,startDate:input.startDate,endDate:input.endDate,dailyRate:input.dailyRate,bankName:input.bankName,accountNumberMasked:input.accountNumberMasked}
+    const manualOcc=Boolean(input.occupationCodeManual&&input.occupationCode&&/^\d{3}$/.test(input.occupationCode))
+    const worker:DailyWorker={employmentInsuranceQualification:input.employmentInsuranceQualification,nationalityCode:natCode,stayQualificationCode:stayCode||undefined,departureReasonCode:input.departureReasonCode,impositionCode:input.impositionCode,impositionReasonCode:input.impositionReasonCode,reportPhone:input.reportPhone,occupationCode:manualOcc?input.occupationCode:occupationCode(mappings,input.startDate,input.organizationId,input.job,company.reportingInfo?.occupationCode??defaultCompanyInfo.occupationCode),occupationCodeManual:manualOcc,id,personId,workerNumber,workerNameSnapshot:person.fullName,organizationId:input.organizationId,job:input.job,status:input.status,startDate:input.startDate,endDate:input.endDate,dailyRate:input.dailyRate,bankName:input.bankName,accountNumberMasked:input.accountNumberMasked}
     const db=this.requireDb(); const tx=db.transaction([STORES.persons,STORES.dailyWorkers,STORES.auditLogs],'readwrite'); const done=txDone(tx)
     try {
     tx.objectStore(STORES.persons).add(person); tx.objectStore(STORES.dailyWorkers).add(worker)
@@ -1567,6 +1609,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await seedWorkRules(this.requireDb())
     await seedStaffNotices(this.requireDb())
     await seedIssueProgressDemo(this.requireDb())
+    await this.ensureComwelDailyDemo()
   }
   private async bundle(): Promise<SeedBundle> {
     const company=await this.getCompany()

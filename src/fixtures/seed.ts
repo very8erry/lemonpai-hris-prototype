@@ -447,6 +447,125 @@ export function createSeedBundle(): SeedBundle {
   })
 
   for(const person of persons)if(person.domesticForeignType==='DOMESTIC'&&!person.id.startsWith('PER-DW-'))Object.assign(person,demoNames(person.fullName));
+
+  // 근로복지공단 근로내용확인신고서(내국인 국적코드 100 / 외국인 국적코드 185·체류자격 H25) 확인용 더미 2명
+  const comwelDemoSpecs: Array<{
+    person: Person
+    worker: DailyWorker
+    dates: string[]
+  }> = [
+    {
+      person: {
+        id: 'PER-DW-0025',
+        fullName: '강현우',
+        englishName: 'Kang Hyun-woo',
+        hanjaName: '',
+        birthDate: '1993-04-12',
+        gender: 'M',
+        domesticForeignType: 'DOMESTIC',
+        nationality: '대한민국',
+        reportingNationality: '대한민국',
+        syntheticIdentifier: 'SYN-DW-00025',
+        profileImageUrl: null,
+        mobile: '010-7777-0025',
+        phone: '',
+        email: 'daily25@lemonpai314.com',
+        emergencyContactName: '',
+        emergencyContactPhone: '',
+        emergencyContactRelation: '',
+      },
+      worker: {
+        id: 'DW-0025',
+        personId: 'PER-DW-0025',
+        workerNumber: 'D0025',
+        workerNameSnapshot: '강현우',
+        nationalityCode: '100',
+        occupationCode: '026',
+        occupationCodeManual: true,
+        departureReasonCode: 1,
+        organizationId: 'ORG-111',
+        job: '연말 인사·신고 자료 검수',
+        status: 'ACTIVE',
+        startDate: '2026-10-01',
+        endDate: null,
+        dailyRate: 170000,
+        bankName: '가상은행 A',
+        accountNumberMasked: 'DW-****-00025',
+        employmentInsuranceQualification: {
+          status: 'ELIGIBLE',
+          from: '2026-10-01',
+          to: null,
+          reason: '공단 근로내용확인신고 확인용 내국인 일용근로자 더미',
+          payment: 'NORMAL',
+        },
+      },
+      dates: ['2026-12-03', '2026-12-04', '2026-12-10', '2026-12-11', '2026-12-17'],
+    },
+    {
+      person: {
+        id: 'PER-DW-0026',
+        fullName: '응우옌민',
+        englishName: 'Nguyen Minh',
+        hanjaName: '',
+        birthDate: '1996-08-21',
+        gender: 'M',
+        domesticForeignType: 'FOREIGN',
+        nationality: '베트남',
+        reportingNationality: '베트남',
+        syntheticIdentifier: 'SYN-DW-00026',
+        profileImageUrl: null,
+        mobile: '010-7777-0026',
+        phone: '',
+        email: 'daily26@lemonpai314.com',
+        emergencyContactName: '',
+        emergencyContactPhone: '',
+        emergencyContactRelation: '',
+      },
+      worker: {
+        id: 'DW-0026',
+        personId: 'PER-DW-0026',
+        workerNumber: 'D0026',
+        workerNameSnapshot: '응우옌민',
+        nationalityCode: '185',
+        stayQualificationCode: 'H25',
+        occupationCode: '624',
+        occupationCodeManual: true,
+        departureReasonCode: 1,
+        organizationId: 'ORG-421',
+        job: '행사 장비·물류 현장지원',
+        status: 'ACTIVE',
+        startDate: '2026-10-01',
+        endDate: null,
+        dailyRate: 200000,
+        bankName: '가상은행 B',
+        accountNumberMasked: 'DW-****-00026',
+        employmentInsuranceQualification: {
+          status: 'ELIGIBLE',
+          from: '2026-10-01',
+          to: null,
+          reason: '공단 근로내용확인신고 확인용 외국인(H-2) 일용근로자 더미',
+          payment: 'NORMAL',
+        },
+      },
+      dates: ['2026-12-02', '2026-12-08', '2026-12-09', '2026-12-16'],
+    },
+  ]
+
+  for (const spec of comwelDemoSpecs) {
+    persons.push(spec.person)
+    dailyWorkers.push(spec.worker)
+    for (const workDate of spec.dates) {
+      dailyWorkRecords.push({
+        ...calculateDailyWorkRecord(spec.worker, workDate, 8, '공단 신고 확인용 더미 근무기록'),
+        startTime: '09:00',
+        endTime: '18:00',
+        endNextDay: false,
+        breakStart: '12:00',
+        breakMinutes: 60,
+      })
+    }
+  }
+
   return {
     company, organizations, persons, addresses, dependents, visas, bankAccounts, employments, assignments, compensations,
     taxProfiles, socialInsuranceProfiles, militaryServiceProfiles, educations, careers, certifications, skills, resumes, workSchedules,
