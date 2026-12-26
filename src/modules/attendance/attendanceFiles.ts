@@ -1,4 +1,5 @@
 import {timeBreakdownLabels,timeBreakdownFields} from './timeBreakdown'
+import {compactIssueNote} from './memoGrouping'
 import type { AttendanceMonthlySummary, EmployeeView, LeaveCase } from '../../domain/types'
 import {contractHours} from './workContract'
 import {leaveLabels} from './leaveLabels'
@@ -8,7 +9,7 @@ export const contractWeeklyDisplay=(contracts:import('./workContract').WorkContr
 export const columns=['귀속월','지급일','사번','성명','팀','직급','입사일','퇴사일','직무','소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분','수정이력','수정사유','휴직 유형','휴직 기간','유급병가 시간','무급병가 시간','무급근태 시간',...Object.values(basisLabels),...timeBreakdownLabels]
 const keys=['scheduledHours','workedHours','overtimeHours','nightHours','holidayHours','leaveDays','absenceHours','lateMinutes','earlyLeaveMinutes'] as const
 const numberLabels=['소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분']
-export function attendanceIssue(r:AttendanceMonthlySummary){const gap=r.basis?.unpaidShortfallHours??Math.max(0,r.scheduledHours-(Math.max(0,r.workedHours-(r.overtimeHours??0)-(r.holidayHours??0))+Math.max(r.paidCreditHours??0,r.leaveDays*8)));const issues=[gap>0?`소정시간 ${gap.toFixed(1)}시간 미달`:'',r.absenceHours?`결근 ${r.absenceHours}시간`:'',r.lateMinutes?`지각 ${r.lateMinutes}분`:'',r.earlyLeaveMinutes?`조퇴 ${r.earlyLeaveMinutes}분`:'',r.issueNote??''].filter(Boolean);return issues.length?issues.join(' · '):'정상'}
+export function attendanceIssue(r:AttendanceMonthlySummary){const gap=r.basis?.unpaidShortfallHours??Math.max(0,r.scheduledHours-(Math.max(0,r.workedHours-(r.overtimeHours??0)-(r.holidayHours??0))+Math.max(r.paidCreditHours??0,r.leaveDays*8)));const issues=[gap>0?`소정시간 ${gap.toFixed(1)}시간 미달`:'',r.absenceHours?`결근 ${r.absenceHours}시간`:'',r.lateMinutes?`지각 ${r.lateMinutes}분`:'',r.earlyLeaveMinutes?`조퇴 ${r.earlyLeaveMinutes}분`:'',r.issueNote?compactIssueNote(r.issueNote):''].filter(Boolean);return issues.length?issues.join(' · '):'정상'}
 export function downloadBlob(blob:Blob,name:string){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 export function csvEncode(rows:unknown[][]){return '\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
 export function csvDecode(text:string):string[][]{

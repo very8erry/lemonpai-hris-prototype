@@ -50,7 +50,9 @@ import {
 } from '../src/modules/performance/rubrics'
 import type { Round } from '../src/modules/performance/model'
 import { createCatalog } from '../src/modules/performance/structure'
-import type { PayrollEntry, PayrollResult, PayrollRun } from '../src/domain/types'
+import { compactIssueItems, compactIssueNote, groupMemoDailyRecords } from '../src/modules/attendance/memoGrouping'
+import { attendanceIssue } from '../src/modules/attendance/attendanceFiles'
+import type { AttendanceDailyRecord, PayrollEntry, PayrollResult, PayrollRun } from '../src/domain/types'
 
 Object.assign(globalThis, { React })
 
@@ -449,5 +451,45 @@ assert(setupSrc.includes('EvidenceInspectorModal') && setupSrc.includes('ev-rubr
 // 10. Confirm December attendance scenario file was NOT touched by checking key formula stays intact
 const scenarioSrc = await fs.readFile('src/fixtures/scenarios.ts', 'utf8')
 assert(scenarioSrc.includes('%43===0') && scenarioSrc.includes('%137===0'))
+
+// 11. Attendance issue grouping & daily memo grouping (merge identical, separate different reasons)
+const rawRepeated = [
+  '12-01', '12-02', '12-03', '12-04', '12-07', '12-08', '12-09', '12-10',
+  '12-11', '12-14', '12-15', '12-16', '12-17', '12-18', '12-21', '12-22', '12-23', '12-24',
+].map((d) => `${d} 육아기 근로시간 단축 · 1일 6시간 / 주 30시간 · 단축계약 적용`).join(' / ')
+const groupedItems = compactIssueItems(rawRepeated)
+assert.equal(groupedItems.length, 1, '동일한 육아기 근로시간 단축 이슈는 1건으로 묶여야 함')
+assert(groupedItems[0].includes('육아기 근로시간 단축 · 1일 6시간 / 주 30시간 · 단축계약 적용 (12/1~24, 18일)'))
+assert.equal(compactIssueNote(rawRepeated), groupedItems[0])
+assert.equal(
+  attendanceIssue({
+    scheduledHours: 108,
+    workedHours: 108,
+    leaveDays: 0,
+    absenceHours: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    issueNote: rawRepeated,
+  } as import('../src/domain/types').AttendanceMonthlySummary),
+  groupedItems[0],
+)
+
+const dailyMemoSamples = [
+  { id: 'D1', workDate: '2026-12-05', payTreatment: 'PAID', activity: 'OFF', offKind: 'WEEKEND', note: '정기 주말 휴무' },
+  { id: 'D2', workDate: '2026-12-06', payTreatment: 'PAID', activity: 'OFF', offKind: 'WEEKEND', note: '정기 주말 휴무' },
+  { id: 'D3', workDate: '2026-12-10', payTreatment: 'PAID', activity: 'TRAINING', note: '직무·법정의무 오프라인 교육 · 유급 공가' },
+  { id: 'D4', workDate: '2026-12-11', payTreatment: 'PAID', activity: 'ANNUAL_LEAVE', note: '연말 잔여 연차 사용 · 유급' },
+] as unknown as AttendanceDailyRecord[]
+const groupedMemo = groupMemoDailyRecords(dailyMemoSamples)
+assert.equal(groupedMemo.length, 3, '정기 주말 휴무 2건만 묶이고 교육·연차는 분리되어야 함')
+assert.equal(groupedMemo[0].note, '정기 주말 휴무')
+assert.equal(groupedMemo[0].dayCount, 2)
+assert.equal(groupedMemo[0].dateLabel, '2026-12-05 ~ 2026-12-06')
+assert.equal(groupedMemo[1].note, '직무·법정의무 오프라인 교육 · 유급 공가')
+assert.equal(groupedMemo[1].dayCount, 1)
+assert.equal(groupedMemo[1].dateLabel, '2026-12-10')
+assert.equal(groupedMemo[2].note, '연말 잔여 연차 사용 · 유급')
+assert.equal(groupedMemo[2].dayCount, 1)
+assert.equal(groupedMemo[2].dateLabel, '2026-12-11')
 
 console.log('✅ All v8 HR enhancements & invariants verified')
