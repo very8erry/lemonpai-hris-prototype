@@ -13,7 +13,41 @@ import {demoFile} from '../src/domain/attachments'
 Object.assign(globalThis,{React})
 const repo=new IndexedDbHrRepository();await repo.initialize();const service=new PayrollService(repo);const before=await repo.exportDatabase();const sources=await service.scheduleSources();
 const run={id:'RUN-TEST',period:'2026-11',payDate:'2026-11-25'} as typeof sources.runs[number];
-const task=payrollTask('2026-11',run,defaultWorkSettings,[]);assert.equal(task.work!.stages.length,11);assert.deepEqual(task.work!.stages.slice(0,9).map(s=>[s.startDate,s.endDate]),[['2026-11-09','2026-11-11'],['2026-11-12','2026-11-13'],['2026-11-16','2026-11-16'],['2026-11-16','2026-11-18'],['2026-11-19','2026-11-19'],['2026-11-19','2026-11-20'],['2026-11-23','2026-11-23'],['2026-11-23','2026-11-24'],['2026-11-25','2026-11-25']]);assert.equal(task.work!.anchorType,'급여월');assert.equal(payrollTask('2026-12',undefined,defaultWorkSettings,[]).work!.anchorType,'계획');assert.equal(businessOffset('2027-01-04',-1,[]),'2026-12-31');
+const task=payrollTask('2026-11',run,defaultWorkSettings,[])
+assert.equal(task.work!.stages.length,11)
+assert.deepEqual(task.work!.stages.map(s=>[s.startDate,s.endDate]),
+  [19,19,20,20,23,23,24,24,25,25,25].map(d=>Array(2).fill('2026-11-'+d)))
+assert.equal(task.work!.anchorType,'급여월')
+assert.equal(payrollTask('2026-12',undefined,defaultWorkSettings,[]).work!.anchorType,'계획')
+assert.equal(businessOffset('2027-01-04',-1,[]),'2026-12-31')
+const december=payrollTask('2026-12',undefined,{...defaultWorkSettings,holidayPayRule:'전영업일'},[])
+assert.equal(december.work!.payrollAnchor,'2026-12-24')
+assert.equal(december.startDate,'2026-12-18')
+assert.equal(december.endDate,'2026-12-24')
+assert.deepEqual(december.work!.stages.map(s=>s.startDate.slice(8)),['18','18','21','21','22','22','23','23','24','24','24'])
+assert.match(december.work!.stages[9].title,/명세서 교부/)
+assert.match(december.work!.stages[0].title,/자동/)
+assert.match(december.work!.stages[7].todo,/추가/)
+const closedDay={...makeTask('HOL','2026-12','회사 휴무','휴무', [stage('휴무','2026-12-21','2026-12-21')]),scope:'COMPANY' as const,affectsAttendance:true,eventType:'COMPANY_OFF' as const}
+const compressed=payrollTask('2026-12',{...run,period:'2026-12',payDate:'2026-12-24'},{...defaultWorkSettings,calculator:'외부'},[closedDay])
+assert.equal(compressed.startDate,'2026-12-18')
+assert.equal(compressed.work!.stages[3].kind,'외부 작업')
+assert(!compressed.work!.stages.some(s=>s.startDate==='2026-12-21'))
+const lateClose=payrollTask(run.period,run,{...defaultWorkSettings,attendanceClose:'2026-11-30'},[])
+assert.equal(lateClose.endDate,run.payDate)
+assert.match(lateClose.work!.condition,/잠정/)
+const earlyClose=payrollTask(run.period,run,{...defaultWorkSettings,attendanceClose:'2026-11-05'},[])
+assert.equal(earlyClose.startDate,'2026-11-19')
+assert.match(earlyClose.work!.condition,/2026-11-05/)
+const lastDayPlan=payrollTask('2028-02',undefined,{...defaultWorkSettings,defaultPayrollDay:31},[])
+assert.equal(lastDayPlan.endDate,'2028-02-29')
+assert(!lastDayPlan.work!.condition.includes('25일 계획'))
+for(const sample of [task,december,compressed,lateClose,earlyClose,lastDayPlan]){
+  validateWork(sample,[])
+  sample.work!.stages.forEach((row,i,stages)=>{
+    if(i>0)assert(row.startDate>=stages[i-1].endDate)
+  })
+}
 const protectedTask=structuredClone(task);protectedTask.work!.stages[0].manual=true;protectedTask.work!.stages[1].status='완료';protectedTask.work!.stages[1].completedAt='2026-11-13';const changedRun={...run,payDate:'2026-11-30'},changes=payrollChanges(protectedTask,changedRun,defaultWorkSettings,[]);assert(!changes.some(c=>protectedTask.work!.stages.slice(0,2).some(s=>s.id===c.stageId)));assert(changes.length>0);const applied=applyPayrollChanges(protectedTask,changes,changedRun,defaultWorkSettings,[]);assert.deepEqual(applied.work!.stages.slice(0,2),protectedTask.work!.stages.slice(0,2));assert.equal(applied.work!.payrollAnchor,'2026-11-30');protectedTask.work!.manual=true;assert.equal(payrollChanges(protectedTask,changedRun,defaultWorkSettings,[]).length,0);
 const waiting=structuredClone(task.work!);waiting.status='외부 회신 대기';assert(overdue(waiting,'2026-12-01'));waiting.status='완료';assert(!overdue(waiting,'2026-12-01'));waiting.status='외부 회신 대기';waiting.applicability='적용 제외';assert(!overdue(waiting,'2026-12-01'));
 const done=structuredClone(task);done.work!.status='완료';assert(missingCompletion(done.work!).some(s=>s.includes('증빙')));assert.throws(()=>validateWork(done,sources.employees),/미완료/);for(const s of done.work!.stages){s.status='완료';s.completedAt=s.endDate;s.checks.forEach(c=>c.done=true);if(s.evidenceRequired)s.files=[demoFile(s.id+'.txt','실습 증빙')]}validateWork(done,sources.employees);done.work!.stages[9].files=[];assert.throws(()=>validateWork(done,sources.employees),/증빙/);done.work!.exceptionReason='명세서 전달 증빙 별도 보존 확인';validateWork(done,sources.employees);

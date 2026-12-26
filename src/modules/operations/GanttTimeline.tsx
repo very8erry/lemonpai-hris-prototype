@@ -119,6 +119,9 @@ export function GanttTimeline({
       : `${month} 주요 업무 단계별 타임라인`)
   const showEventPrefix = events.length > 1
 
+  const payroll = events.length===1 && isGanttWorkflow(events[0]) ? events[0] : undefined
+  const review = payroll?.work?.payrollReview
+  const shortDate = (date:string)=>date.slice(5).replace('-', '/')
   if (!rows.length) return null
 
   return (
@@ -131,7 +134,7 @@ export function GanttTimeline({
             완료 {doneCount} / {rows.length}단계
           </span>
           {cutoffDay && (
-            <span className="ganttCutoffBadge">기준일 {DEMO_WORK_CUTOFF}</span>
+            <span className="ganttCutoffBadge">실습 기준일 {DEMO_WORK_CUTOFF}</span>
           )}
         </div>
         <div className="ganttLegend">
@@ -153,6 +156,15 @@ export function GanttTimeline({
           </span>
         </div>
       </div>
+      {payroll && review && payroll.work?.payrollAnchor && (
+        <div className="payrollScheduleNote">
+          <span>산정기간 <strong>{review.basis}</strong></span>
+          <span>검토 시작 <strong>{shortDate(payroll.startDate)}</strong></span>
+          <span>지급·명세서 교부 <strong>{shortDate(payroll.work.payrollAnchor)}</strong></span>
+          <span>월말 근태 마감 시 추가 변동분 대조</span>
+          {review.warnings && <strong>{review.warnings}</strong>}
+        </div>
+      )}
       <div className="ganttGridWrap">
         <div className="ganttTable">
           <div className="ganttRow ganttHeadRow">

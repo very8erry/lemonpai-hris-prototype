@@ -520,3 +520,65 @@ export function completeRetirementsThroughCutoff(
       note: s.note ? `${s.note} · 지급기한 내 정산 확정` : '지급기한 내 정산 확정',
     }))
 }
+
+/** Only the original automatic plans may be re-templated. Never infer user completion from dates. */
+export function refreshSettlementPlan(
+  old: CalendarEvent,
+  plan: CalendarEvent,
+  demo: boolean,
+  now: string,
+): CalendarEvent | undefined {
+  const prior = old.work, target = plan.work
+  if (!prior || !target || old.id !== plan.id || !['MONTH-0','PAYROLL'].includes(prior.templateId) ||
+      prior.templateId !== target.templateId || old.supersededBy || prior.deletedAt ||
+      prior.approval?.proposalId !== 'INITIAL-'+old.id || old.note || prior.manual ||
+      prior.applicability !== '적용' || prior.stages.length !== target.stages.length ||
+      prior.stages.some((s,i)=>s.manual || s.files.length || s.receiptDate || s.externalHours ||
+        s.waitingHours || s.employeeHours || s.checks.length !== target.stages[i].checks.length)) return
+
+  // The previous 12/18 training snapshot marked early steps done. Only that exact, untouched
+  // snapshot can be reprojected. Its previous record is archived in the same DB transaction.
+  const payroll = prior.templateId === 'PAYROLL'
+  const legacy = payroll ? prior.stages[0].title==='근태·수당·공제·인사변동 취합'
+    : prior.stages[0].title==='근태 마감·승인 확인 준비'
+  const snapshot = demo && legacy && prior.period==='2026-12' && prior.status==='진행중' &&
+    prior.revision===1 && prior.history.length===1 &&
+    prior.history[0].reason===DEMO_WORK_CUTOFF+' 기준 더미 업무 정상 처리·완료' &&
+    prior.stages.every(s=>{
+      const done = s.endDate <= DEMO_WORK_CUTOFF
+      return s.status === (done?'완료':s.startDate<=DEMO_WORK_CUTOFF?'진행중':'예정') &&
+        s.completedAt === (done?s.endDate:'') && s.checks.every(c=>c.done===done) &&
+        s.note === (done?DEMO_WORK_CUTOFF+' 기준 정상 처리 완료':'') &&
+        s.actualHours === (done?Math.max(.5,s.estimateMin||1):0)
+    })
+  const unused = prior.status==='예정' &&
+    prior.stages.every(s=>s.status==='예정' && !s.completedAt && !s.actualHours && !s.note && !s.checks.some(c=>c.done))
+  if (!unused && !snapshot) return
+  if (!payroll && target.stages[0].title!=='월말 실제 근태·승인 누락 확인') return
+
+  const next = structuredClone(old)
+  const w = next.work!
+  next.startDate = plan.startDate
+  next.endDate = plan.endDate
+  w.stages = target.stages.map((s,i)=>({
+    ...s, id:prior.stages[i].id,
+    checks:s.checks.map((c,j)=>({...c,id:prior.stages[i].checks[j].id})),
+  }))
+  w.rule = target.rule
+  w.condition = target.condition
+  w.status = '예정'
+  if (payroll) {
+    w.anchorType = target.anchorType
+    w.payrollAnchor = target.payrollAnchor
+    w.payrollRunId = target.payrollRunId
+    w.payrollReview = target.payrollReview
+    w.delegation = target.delegation
+    w.delegationScope = target.delegationScope
+  }
+  if (JSON.stringify(old)===JSON.stringify(next)) return
+  const result = snapshot ? completeWorkEventThroughCutoff(next).event : next
+  result.updatedAt = now
+  result.work!.revision = prior.revision+1
+  result.work!.history = [...prior.history, {at:now,reason:'지급 주간 검토·월말 근태 대조 일정 갱신'}]
+  return result
+}

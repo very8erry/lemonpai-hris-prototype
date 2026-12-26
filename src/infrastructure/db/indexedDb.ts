@@ -22,8 +22,8 @@ import {validateDocumentReview} from '../../modules/payroll/yearEndDocuments'
 import {documentTasks,projectWork,stripWorkflowState} from '../../modules/operations/planningReview'
 import {proposeYear,proposeEvent,proposeSettings,proposePayDate,reviewChange,recordDelivery} from './planningRepository'
 import {archivePolicy} from '../../modules/operations/policyReading'
-import {adjacentCycles,generateWorkYear,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,templateTask,workTemplates,type ScheduleSources} from '../../modules/operations/workSchedule'
-import {DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,buildCompletedLeaveIssues,completeWorkEventThroughCutoff,completeYearEndCasesThroughCutoff,completeRetirementsThroughCutoff} from '../../modules/operations/demoWorkCompletion'
+import {adjacentCycles,generateWorkYear,payrollScheduleSettings,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,templateTask,workTemplates,type ScheduleSources} from '../../modules/operations/workSchedule'
+import {refreshSettlementPlan,DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,buildCompletedLeaveIssues,completeWorkEventThroughCutoff,completeYearEndCasesThroughCutoff,completeRetirementsThroughCutoff} from '../../modules/operations/demoWorkCompletion'
 import {initialWithholding} from '../../modules/payroll/withholdingForm'
 import {nextBusinessDay} from '../../modules/operations/scheduleData'
 import {seedStaffNotices} from './staffNoticesSeed'
@@ -1012,8 +1012,59 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   async scheduleSources():Promise<ScheduleSources>{return {issues:(await this.operations()).issues,employees:await this.listEmployees(),runs:await this.listPayrollRuns(),leaves:await this.listLeaveCases(),ledgers:await this.listAnnualLeaveLedgers(),visas:await this.getAll<Visa>(STORES.visas)}}
   async populateWorkYear(year:number):Promise<void>{
     if(!Number.isInteger(year)||year<2020||year>2100)throw new Error('연도를 확인하세요.');const [sources,info,ops]=await Promise.all([this.scheduleSources(),this.companyInfo(),this.operations()]);
-    const candidates=[...adjacentCycles(year,{...defaultWorkSettings,...info.workPlanning}),...generateWorkYear(year,sources,info,ops.calendarEvents.filter(e=>e.scope==='COMPANY'),ops.calendarEvents),...documentTasks(year,ops.policyDocuments)],tx=this.requireDb().transaction([STORES.calendarEvents,STORES.auditLogs],'readwrite'),done=txDone(tx),store=tx.objectStore(STORES.calendarEvents),now=new Date().toISOString();let added=0,updated=0;
-    for(const c of candidates.filter(e=>e.work)){const old=await requestToPromise(store.get(c.id)) as CalendarEvent|undefined;if(old?.work?.deletedAt)continue;if(old?.work?.approval){if(old.work.templateId==='PAYROLL'){const currentRun=sources.runs.find(r=>r.period===old.work!.period),settings={...defaultWorkSettings,...info.workPlanning},changes=payrollChanges(old,currentRun,settings,ops.calendarEvents);if(changes.length){const refreshed=applyPayrollChanges(old,changes,currentRun,settings,ops.calendarEvents);refreshed.work!.revision=(old.work.revision??0)+1;refreshed.work!.history.push({at:now,reason:'급여 지급일·회사휴무 기준 변경: 미완료 자동 단계 갱신'});store.put(stripWorkflowState(refreshed));updated++}else if(currentRun&&currentRun.payDate===old.work.payrollAnchor&&old.work.payrollRunId!==currentRun.id){store.put({...old,work:{...old.work,payrollRunId:currentRun.id,anchorType:'급여월',revision:(old.work.revision??0)+1}});updated++}}continue}const next=old?.work?old:c;next.work!.approval={approvedAt:now,approvedBy:'USER_REQUEST_V077',proposalId:'INITIAL-'+c.id};store.put(stripWorkflowState(next));added++}
+    const settings=payrollScheduleSettings(info)
+    const candidates=[...adjacentCycles(year,settings),
+      ...generateWorkYear(year,sources,info,ops.calendarEvents.filter(e=>e.scope==='COMPANY'),ops.calendarEvents),
+      ...documentTasks(year,ops.policyDocuments)]
+    const tx=this.requireDb().transaction([STORES.calendarEvents,STORES.auditLogs,STORES.meta,STORES.company,STORES.payrollRuns],'readwrite')
+    const done=txDone(tx),store=tx.objectStore(STORES.calendarEvents),now=new Date().toISOString()
+    const imported=!!await requestToPromise(tx.objectStore(STORES.meta).get('importedData'))
+    const demo=!imported && !!await requestToPromise(tx.objectStore(STORES.meta).get(DEMO_WORK_META_KEY)) &&
+      (await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]?.id.startsWith('DEMO')
+    const liveRuns=await requestToPromise<PayrollRun[]>(tx.objectStore(STORES.payrollRuns).getAll())
+    let added=0,updated=0
+    for(const c of candidates.filter(e=>e.work)){
+      const old=await requestToPromise(store.get(c.id)) as CalendarEvent|undefined
+      if(old?.work?.deletedAt)continue
+      if(old?.work?.approval){
+        const w=old.work
+        if(w.templateId!=='PAYROLL' && w.templateId!=='MONTH-0')continue
+        const currentRun=liveRuns.find(r=>r.period===w.period)
+        const sourceRun=sources.runs.find(r=>r.period===w.period)
+        if(currentRun?.payDate!==sourceRun?.payDate || currentRun?.id!==sourceRun?.id ||
+          (currentRun&&['CONFIRMED','CLOSED','PAID'].includes(currentRun.status)))continue
+        const refreshed=!imported && refreshSettlementPlan(old,c,demo,now)
+        if(refreshed){
+          if(w.status==='진행중'){
+            tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:now,actor:'SYSTEM',
+              action:'UPGRADE_DEMO_SETTLEMENT_WEEK',entityType:'calendarEvents',entityId:old.id,
+              detail:JSON.stringify({before:old,afterRevision:refreshed.work!.revision})})
+          }
+          store.put(refreshed)
+          updated++
+          continue
+        }
+        if(w.templateId!=='PAYROLL'||w.manual||['완료','취소'].includes(w.status))continue
+        // Keep manually processed legacy plans intact. A changed payday can still move pending stages.
+        if(!w.payrollReview && c.work!.payrollAnchor===w.payrollAnchor)continue
+        const changes=payrollChanges(old,currentRun,settings,ops.calendarEvents)
+        if(changes.length){
+          const next=applyPayrollChanges(old,changes,currentRun,settings,ops.calendarEvents)
+          next.work!.revision=(w.revision??0)+1
+          next.work!.history.push({at:now,reason:'급여 지급일·회사휴무 기준 변경에 따른 미완료 자동 단계 갱신'})
+          store.put(stripWorkflowState(next))
+          updated++
+        }else if(currentRun&&currentRun.payDate===w.payrollAnchor&&w.payrollRunId!==currentRun.id){
+          store.put({...old,work:{...w,payrollRunId:currentRun.id,anchorType:'급여월',revision:(w.revision??0)+1}})
+          updated++
+        }
+        continue
+      }
+      const next=old?.work?old:c
+      next.work!.approval={approvedAt:now,approvedBy:'USER_REQUEST_V077',proposalId:'INITIAL-'+c.id}
+      store.put(stripWorkflowState(next))
+      added++
+    }
     if(added||updated)tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:now,actor:'SYSTEM',action:'POPULATE_WORK_SCHEDULE',entityType:'calendarEvents',entityId:String(year),detail:JSON.stringify({added,updated,basis:'사용자 요청: 원장·급여 지급일·공지 기준 운영계획 기본 입력'})});await done
   }
   async setScheduleImportance(id:string,important:boolean){const tx=this.requireDb().transaction(STORES.calendarEvents,"readwrite"),done=txDone(tx),store=tx.objectStore(STORES.calendarEvents);const row=await requestToPromise(store.get(id)) as CalendarEvent|undefined;if(row&&!row.work?.deletedAt)store.put({...row,important});await done;if(!row||row.work?.deletedAt)throw new Error("일정을 찾을 수 없습니다.")}
