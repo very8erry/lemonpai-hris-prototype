@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarSearch, FileDown, Plus, RefreshCw, Save, Trash2, Upload, Wand2 } from 'lucide-react'
+import {
+  ArrowUpRight,
+  CalendarSearch,
+  FileDown,
+  Plus,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Wand2,
+} from 'lucide-react'
 import type { EmployeeView } from '../../domain/types'
 import type { PayrollService } from './payrollService'
 import type { FilingDraft } from '../operations/operations'
@@ -24,6 +35,7 @@ import {
   summarizeRemuneration,
   summaryFields,
   type AgencySource,
+  type DiffVerificationStatus,
   type ReconciliationStatus,
   type RemunerationFieldKey,
   type RemunerationRow,
@@ -31,9 +43,19 @@ import {
 
 export { remunerationFields }
 
-const statusFilterOptions: Array<'ALL' | ReconciliationStatus> = [
+type RowFilterKey =
+  | 'ALL'
+  | ReconciliationStatus
+  | '차액 사유 확인'
+  | '상세 확인 요망'
+  | '보험감면·이슈'
+
+const statusFilterOptions: RowFilterKey[] = [
   'ALL',
   '차액 발생',
+  '차액 사유 확인',
+  '상세 확인 요망',
+  '보험감면·이슈',
   '일치',
   '휴직 검토',
   '공단값 미입력',
@@ -46,8 +68,10 @@ function sourceLabel(source: AgencySource): string {
   return '미입력'
 }
 
-function statusClass(status: ReconciliationStatus): string {
+function verificationPillClass(status: DiffVerificationStatus | ReconciliationStatus): string {
   if (status === '일치') return 'match'
+  if (status === '차액 사유 확인') return 'verified'
+  if (status === '상세 확인 요망') return 'check'
   if (status === '차액 발생') return 'mismatch'
   if (status === '휴직 검토') return 'leave'
   return 'missing'
@@ -56,12 +80,18 @@ function statusClass(status: ReconciliationStatus): string {
 export function RemunerationWorksheet({
   service,
   employees,
+  focusTarget,
+  onOpenPremium,
+  onOpenReductionRates,
 }: {
   service: PayrollService
   employees: EmployeeView[]
+  focusTarget?: { employmentId: string; year?: number; seq: number } | null
+  onOpenPremium?: (employmentId: string, period?: string) => void
+  onOpenReductionRates?: () => void
 }) {
   const currentYear = Number(seoulDate().slice(0, 4))
-  const [year, setYear] = useState(currentYear - 1)
+  const [year, setYear] = useState(focusTarget?.year ?? currentYear - 1)
   const [years, setYears] = useState<number[]>(() => [currentYear, currentYear - 1, currentYear - 2])
   const [rows, setRows] = useState<RemunerationRow[]>([])
   const [summary, setSummary] = useState<Record<string, number>>(() =>
@@ -81,26 +111,53 @@ export function RemunerationWorksheet({
     usedRunIds: [],
   })
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | ReconciliationStatus>('ALL')
+  const [statusFilter, setStatusFilter] = useState<RowFilterKey>('ALL')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [savedDrafts, setSavedDrafts] = useState<FilingDraft[]>([])
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
   const agencyFileRef = useRef<HTMLInputElement>(null)
   const loadSeqRef = useRef(0)
+  const pendingFocusEmpIdRef = useRef<string | null>(focusTarget?.employmentId ?? null)
   const detailRow = useMemo(() => rows.find((r) => r.id === detailRowId) ?? null, [detailRowId, rows])
+
+  useEffect(() => {
+    if (!focusTarget) return
+    pendingFocusEmpIdRef.current = focusTarget.employmentId
+    if (focusTarget.year && focusTarget.year !== year) {
+      setYear(focusTarget.year)
+    } else {
+      const matched = rows.find((r) => r.employmentId === focusTarget.employmentId)
+      if (matched) {
+        setDetailRowId(matched.id)
+        pendingFocusEmpIdRef.current = null
+      }
+    }
+  }, [focusTarget, rows, year])
 
   const loadFromPayroll = useCallback(
     async (targetYear: number) => {
       const seq = ++loadSeqRef.current
       setLoading(true)
       try {
-        const [allRuns, leaves, dailyRecords, companyInfo, operations] = await Promise.all([
+        const [
+          allRuns,
+          leaves,
+          dailyRecords,
+          companyInfo,
+          operations,
+          attendanceMonthly,
+          socialInsuranceProfiles,
+          dependents,
+        ] = await Promise.all([
           service.runs(),
           service.leaveCases(),
           service.dailyWorkRecords(),
           service.companyInfo(),
           service.operations(),
+          service.attendance(),
+          service.socialInsuranceProfiles(),
+          service.dependents(),
         ])
         const yearRuns = allRuns.filter((r) => r.period.startsWith(`${targetYear}-`))
         const resultsByRun = new Map<string, Awaited<ReturnType<PayrollService['results']>>>()
@@ -125,6 +182,9 @@ export function RemunerationWorksheet({
           leaves,
           dailyRecords,
           companyInfo,
+          attendanceMonthly,
+          socialInsuranceProfiles,
+          dependents,
         })
 
         setYears(availableRemunerationYears(allRuns, currentYear))
@@ -143,11 +203,18 @@ export function RemunerationWorksheet({
           ),
         )
 
+        if (pendingFocusEmpIdRef.current) {
+          const hit = built.rows.find((r) => r.employmentId === pendingFocusEmpIdRef.current)
+          if (hit) setDetailRowId(hit.id)
+          pendingFocusEmpIdRef.current = null
+        }
+
         if (built.rows.length === 0) {
           setMessage(`${targetYear}년에 생성된 지급 급여 자료가 없습니다. 행을 추가하거나 다른 연도를 선택하세요.`)
         } else if (built.runMode === 'PAID') {
+          const stats = summarizeRemuneration(built.rows, built.summary)
           setMessage(
-            `${targetYear}년 지급완료 급여 ${built.paidRunCount}개월 · ${built.rows.length}명 자동 연동 완료. 공단 기신고 보수월액 누계와 비교 중이며, 공단 파일을 업로드해 직접 대사할 수 있습니다.`,
+            `${targetYear}년 지급완료 급여 ${built.paidRunCount}개월 · ${built.rows.length}명 연동 완료 (차액 사유 확인 ${stats.verifiedDiffCount}명 · 상세 확인 요망 ${stats.needsDetailCheckCount}명 · 보험 감면/고지 이슈 ${stats.insuranceIssueRowCount}명).`,
           )
         } else {
           setMessage(
@@ -177,9 +244,23 @@ export function RemunerationWorksheet({
     const q = search.trim().toLowerCase()
     return rows.filter((row) => {
       const ev = evaluateRemunerationRow(row)
-      if (statusFilter !== 'ALL' && ev.status !== statusFilter) return false
+      if (statusFilter === '차액 사유 확인') {
+        if (ev.verificationStatus !== '차액 사유 확인') return false
+      } else if (statusFilter === '상세 확인 요망') {
+        if (ev.verificationStatus !== '상세 확인 요망') return false
+      } else if (statusFilter === '보험감면·이슈') {
+        if (row.insuranceIssueCount === 0) return false
+      } else if (statusFilter !== 'ALL' && ev.status !== statusFilter) {
+        return false
+      }
       if (!q) return true
-      return [row['성명'], row.employeeNumber, row.organizationName, row['주민(외국인)등록번호']]
+      return [
+        row['성명'],
+        row.employeeNumber,
+        row.organizationName,
+        row['주민(외국인)등록번호'],
+        row.insuranceIssueSummary,
+      ]
         .join(' ')
         .toLowerCase()
         .includes(q)
@@ -246,7 +327,7 @@ export function RemunerationWorksheet({
       const merged = mergeAgencyRemunerationImport(rows, imported)
       setRows(merged.rows)
       setMessage(
-        `공단 신고서 비교 반영 완료: 기존 급여대상 ${merged.matched}명 매칭${merged.added ? ` · 급여대장 미매칭 ${merged.added}명 추가` : ''}.`,
+        `공단 신고서 비교 반영 완료: 기존 급여대상 ${merged.matched}명 매칭${merged.added ? ` · 급여대장 미매칭 ${merged.added}명 추가` : ''}. 공단 기재액이 기신고 보수월액 누계와 다르면 '상세 확인 요망'으로 표시됩니다.`,
       )
     } catch (e) {
       setMessage((e as Error).message)
@@ -296,18 +377,24 @@ export function RemunerationWorksheet({
         sourceEmployees,
         sourcePayroll: meta.usedRunIds,
         rows: [
-          ...rows.map((r) => ({
-            ...Object.fromEntries(remunerationFields.map((k) => [k, r[k] ?? ''])),
-            사번: r.employeeNumber,
-            급여대장_실질보수총액: r.ledgerTaxableTotal,
-            공단기재_산재보수총액: r.agencyIndustrialTotal,
-            공단기재_고용보수총액: r.agencyEmploymentTotal,
-            대사상태: evaluateRemunerationRow(r).status,
-          })),
+          ...rows.map((r) => {
+            const ev = evaluateRemunerationRow(r)
+            return {
+              ...Object.fromEntries(remunerationFields.map((k) => [k, r[k] ?? ''])),
+              사번: r.employeeNumber,
+              급여대장_실질보수총액: r.ledgerTaxableTotal,
+              공단기재_산재보수총액: r.agencyIndustrialTotal,
+              공단기재_고용보수총액: r.agencyEmploymentTotal,
+              대사상태: ev.status,
+              차액검증: ev.verificationStatus,
+              차액검증사유: ev.verificationReason,
+              보험감면이슈: r.insuranceIssueSummary,
+            }
+          }),
           { 구분: '사업장 집계', ...extras },
         ],
         status: 'DRAFT',
-        note: '2025.7.1 개정 별지 제22호의4 서식 입력 및 급여대장·공단 보수총액 대사 자료',
+        note: '2025.7.1 개정 별지 제22호의4 서식 입력 및 급여대장·공단 보수총액·감면이슈 대사 자료',
       }
       await service.saveOperation('filingDrafts', draft)
       const ops = await service.operations()
@@ -330,14 +417,17 @@ export function RemunerationWorksheet({
   const diffCardClass =
     totals.totalCount === 0
       ? 'remKpiCard'
-      : totals.mismatchCount > 0
+      : totals.needsDetailCheckCount > 0 || totals.mismatchCount > 0
         ? 'remKpiCard hasDiff'
         : 'remKpiCard allMatched'
 
-  const filterCount = (key: 'ALL' | ReconciliationStatus) => {
+  const filterCount = (key: RowFilterKey) => {
     if (key === 'ALL') return totals.totalCount
     if (key === '일치') return totals.matchedCount
     if (key === '차액 발생') return totals.mismatchCount
+    if (key === '차액 사유 확인') return totals.verifiedDiffCount
+    if (key === '상세 확인 요망') return totals.needsDetailCheckCount
+    if (key === '보험감면·이슈') return totals.insuranceIssueRowCount
     if (key === '휴직 검토') return totals.leaveReviewCount
     return totals.missingAgencyCount
   }
@@ -368,6 +458,12 @@ export function RemunerationWorksheet({
             <RefreshCw size={14} />
             연간 급여 불러오기
           </Button>
+          {onOpenReductionRates && (
+            <Button onClick={onOpenReductionRates}>
+              <ShieldCheck size={14} />
+              감면·면제 요율표
+            </Button>
+          )}
           <Button onClick={() => setRows((prev) => [...prev, createBlankRemunerationRow()])}>
             <Plus size={14} />
             행 추가
@@ -384,7 +480,8 @@ export function RemunerationWorksheet({
           <span className="remKpiLabel">신고 대상 인원</span>
           <strong className="remKpiValue">{totals.totalCount.toLocaleString()}명</strong>
           <span className="remKpiSub">
-            일치 {totals.matchedCount} · 차액 {totals.mismatchCount} · 휴직검토 {totals.leaveReviewCount}
+            일치 {totals.matchedCount} · 사유확인 {totals.verifiedDiffCount} · 상세확인요망{' '}
+            {totals.needsDetailCheckCount}
           </span>
         </div>
         <div className="remKpiCard">
@@ -399,15 +496,15 @@ export function RemunerationWorksheet({
           <span className="remKpiLabel">공단 신고서 기재 보수총액</span>
           <strong className="remKpiValue">{totals.agencyEmploymentSum.toLocaleString()}원</strong>
           <span className="remKpiSub">
-            고용 기준 · 산재 {totals.agencyIndustrialSum.toLocaleString()}원
+            고용 기준 · 보험 감면·고지 이슈 {totals.insuranceIssueRowCount}명 연동
           </span>
         </div>
         <div className={diffCardClass}>
           <span className="remKpiLabel">급여대장 vs 공단 차액</span>
           <strong className="remKpiValue">{formatSignedWon(totals.totalEmploymentDiff)}</strong>
           <span className="remKpiSub">
-            불일치 {totals.mismatchCount}명 · 산재 차액{' '}
-            {formatSignedWon(totals.totalIndustrialDiff)}
+            차액 {totals.mismatchCount}명 (사유확인 {totals.verifiedDiffCount} · 상세확인요망{' '}
+            {totals.needsDetailCheckCount})
           </span>
         </div>
       </div>
@@ -417,7 +514,7 @@ export function RemunerationWorksheet({
           <Input
             aria-label="보수총액 대상자 검색"
             className="remSearchInput"
-            placeholder="성명·사번·부서 검색"
+            placeholder="성명·사번·부서·감면이슈 검색"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -483,11 +580,11 @@ export function RemunerationWorksheet({
           <table className="remTable">
             <thead>
               <tr>
-                <th>대상자</th>
+                <th>대상자 · 보험 이슈</th>
                 <th className="num">급여대장 실질 보수총액</th>
                 <th className="num">공단 기재 산재 보수총액</th>
                 <th className="num">공단 기재 고용 보수총액</th>
-                <th className="num">차액 · 대사 상태</th>
+                <th className="num">차액 · 검증 상태</th>
                 <th className="num">② 산재 신고 보수총액</th>
                 <th className="num">④ 고용 신고 보수총액</th>
                 <th>주민(외국인)등록번호</th>
@@ -518,11 +615,15 @@ export function RemunerationWorksheet({
                           ? 'pos'
                           : 'neg'
                   const rowTone =
-                    ev.status === '차액 발생'
+                    ev.verificationStatus === '상세 확인 요망'
                       ? 'rowMismatch'
                       : ev.status === '휴직 검토'
                         ? 'rowLeave'
                         : ''
+                  const displayBadge =
+                    ev.status === '휴직 검토'
+                      ? '휴직 검토'
+                      : ev.verificationStatus
                   return (
                     <tr key={row.id} className={rowTone}>
                       <td>
@@ -546,6 +647,14 @@ export function RemunerationWorksheet({
                           {row.hasLeave && (
                             <span className="remLeaveTag" title={row.leaveNote}>
                               {row.leaveNote || '휴직 검토'}
+                            </span>
+                          )}
+                          {row.insuranceIssueSummary && (
+                            <span
+                              className={`insIssuePill ${row.hasLtcReduction ? 'notice' : 'warning'}`}
+                              title={row.ltcReductionBasisLabel || row.insuranceIssueSummary}
+                            >
+                              {row.insuranceIssueSummary}
                             </span>
                           )}
                         </div>
@@ -593,9 +702,11 @@ export function RemunerationWorksheet({
                           </span>
                         </div>
                       </td>
-                      <td className="remDiffCell">
+                      <td className="remDiffCell" title={ev.verificationReason}>
                         <div className={`remDiffValue ${diffTone}`}>{formatSignedWon(ev.primaryDiff)}</div>
-                        <span className={`remStatusPill ${statusClass(ev.status)}`}>{ev.status}</span>
+                        <span className={`remStatusPill ${verificationPillClass(displayBadge)}`}>
+                          {displayBadge}
+                        </span>
                       </td>
                       <td>
                         <Input
@@ -669,7 +780,11 @@ export function RemunerationWorksheet({
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         <Button
-                          className={`remDetailBtn${ev.status === '차액 발생' ? ' hasDiff' : ''}`}
+                          className={`remDetailBtn${
+                            ev.verificationStatus === '상세 확인 요망' || ev.status === '차액 발생'
+                              ? ' hasDiff'
+                              : ''
+                          }`}
                           aria-label={`${row['성명'] || '행'} 월별 비교 상세`}
                           onClick={() => setDetailRowId(row.id)}
                         >
@@ -757,36 +872,74 @@ export function RemunerationWorksheet({
       {detailRow && (() => {
         const ev = evaluateRemunerationRow(detailRow)
         const causes = summarizeMonthlyDiffCauses(detailRow.monthlyBreakdown)
+        const firstDiffPeriod =
+          detailRow.monthlyBreakdown.find((m) => m.baseDiff !== 0 || m.insuranceIssues.issues.length > 0)
+            ?.period ?? detailRow.monthlyBreakdown[detailRow.monthlyBreakdown.length - 1]?.period
         const mSum = detailRow.monthlyBreakdown.reduce(
           (acc, m) => ({
             gross: acc.gross + m.ledgerTaxable,
             base: acc.base + m.reportedBase,
             diff: acc.diff + m.baseDiff,
-            varPay: acc.varPay + m.bonus + m.overtimePay + m.taxableAllowance,
             np: acc.np + m.nationalPension,
             hi: acc.hi + m.healthInsurance,
             ltc: acc.ltc + m.longTermCare,
             ei: acc.ei + m.employmentInsurance,
+            noticeDiff: acc.noticeDiff + m.insuranceIssues.noticeDiffTotal,
           }),
-          { gross: 0, base: 0, diff: 0, varPay: 0, np: 0, hi: 0, ltc: 0, ei: 0 },
+          { gross: 0, base: 0, diff: 0, np: 0, hi: 0, ltc: 0, ei: 0, noticeDiff: 0 },
         )
         return (
           <Modal className="modalBackdrop" onClose={() => setDetailRowId(null)}>
-            <div className="modal remDetailModal" role="dialog" aria-modal="true" aria-label={`${detailRow['성명']} 월별 보수·보험료 비교`}>
+            <div
+              className="modal remDetailModal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${detailRow['성명']} 월별 보수·보험료 비교`}
+            >
               <div className="remDetailHeader">
                 <div>
                   <h3>
                     {detailRow['성명']} ({detailRow.employeeNumber || '수기행'}) · {year}년 월별 보수·보험료 상세 비교
                   </h3>
                   <p>
-                    {[detailRow.organizationName, `지급월수 ${detailRow.paidMonths}개월`, detailRow.leaveNote]
+                    {[
+                      detailRow.organizationName,
+                      `지급월수 ${detailRow.paidMonths}개월`,
+                      detailRow['산재보험 취득일(전입일)']
+                        ? `취득일 ${detailRow['산재보험 취득일(전입일)']}`
+                        : '',
+                      detailRow.leaveNote,
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
                 </div>
-                <Button variant="outline" onClick={() => setDetailRowId(null)}>
-                  닫기
-                </Button>
+                <div className="remModalActions">
+                  {onOpenPremium && detailRow.employmentId && (
+                    <Button
+                      onClick={() => {
+                        setDetailRowId(null)
+                        onOpenPremium(detailRow.employmentId, firstDiffPeriod)
+                      }}
+                    >
+                      개인별 보험료에서 보기
+                      <ArrowUpRight size={14} />
+                    </Button>
+                  )}
+                  {onOpenReductionRates && (
+                    <Button
+                      onClick={() => {
+                        setDetailRowId(null)
+                        onOpenReductionRates()
+                      }}
+                    >
+                      감면·면제 요율표
+                    </Button>
+                  )}
+                  <Button variant="outline" onClick={() => setDetailRowId(null)}>
+                    닫기
+                  </Button>
+                </div>
               </div>
 
               <div className="remDetailKpis">
@@ -804,15 +957,47 @@ export function RemunerationWorksheet({
                     {(detailRow.agencyEmploymentTotal ?? 0).toLocaleString()}원
                   </strong>
                   <span className="remKpiSub">
-                    산재 {(detailRow.agencyIndustrialTotal ?? 0).toLocaleString()}원 · {sourceLabel(detailRow.agencySource)}
+                    산재 {(detailRow.agencyIndustrialTotal ?? 0).toLocaleString()}원 ·{' '}
+                    {sourceLabel(detailRow.agencySource)}
                   </span>
                 </div>
-                <div className={`remKpiCard${ev.status === '차액 발생' ? ' hasDiff' : ev.status === '일치' ? ' allMatched' : ''}`}>
-                  <span className="remKpiLabel">연간 차액 · 대사 상태</span>
+                <div
+                  className={`remKpiCard${
+                    ev.verificationStatus === '상세 확인 요망'
+                      ? ' hasDiff'
+                      : ev.verificationStatus === '일치' || ev.verificationStatus === '차액 사유 확인'
+                        ? ' allMatched'
+                        : ''
+                  }`}
+                >
+                  <span className="remKpiLabel">연간 차액 · 자동 검증 판정</span>
                   <strong className="remKpiValue">{formatSignedWon(ev.primaryDiff)}</strong>
-                  <span className="remKpiSub">{ev.status} · {causes.causeText}</span>
+                  <span className="remKpiSub">
+                    <strong>{ev.verificationStatus}</strong> ·{' '}
+                    {Math.abs(ev.agencyVsReportedDiff) > 10 ? ev.verificationReason : causes.causeText}
+                  </span>
                 </div>
               </div>
+
+              {(detailRow.hasLtcReduction || detailRow.insuranceIssueCount > 0) && (
+                <div className="insIssueCard notice">
+                  <div className="insIssueCardHead">
+                    <strong>연동된 4대보험 감면·공단 고지 이슈</strong>
+                    <span className="insIssuePill notice">
+                      연간 공단 고지 예상 차액 {formatSignedWon(mSum.noticeDiff)}
+                    </span>
+                  </div>
+                  <div className="insIssueCardBody">
+                    {detailRow.hasLtcReduction && (
+                      <div>
+                        <strong>장기요양보험료 30% 경감 대상 (소득분위 무관):</strong>{' '}
+                        {detailRow.ltcReductionBasisLabel}
+                      </div>
+                    )}
+                    <div>이슈 요약: {detailRow.insuranceIssueSummary}</div>
+                  </div>
+                </div>
+              )}
 
               {detailRow.monthlyBreakdown.length === 0 ? (
                 <p className="remStatusNote">연동된 월별 급여 실행 내역이 없습니다. (수기 추가 또는 공단 단독 행)</p>
@@ -822,26 +1007,38 @@ export function RemunerationWorksheet({
                     <thead>
                       <tr>
                         <th>귀속월</th>
-                        <th className="center">상태</th>
+                        <th className="center">차액 검증</th>
                         <th className="num">급여대장 과세보수</th>
                         <th className="num">공단 기신고 보수월액</th>
                         <th className="num">월 보수 차액</th>
-                        <th className="num">변동급 (상여·연장·과세수당)</th>
+                        <th>차액 사유 검증 · 기타메모 대조</th>
                         <th className="num">국민연금</th>
                         <th className="num">건강·장기요양</th>
                         <th className="num">고용보험(공제)</th>
+                        <th>공단 고지·감면 이슈</th>
                       </tr>
                     </thead>
                     <tbody>
                       {detailRow.monthlyBreakdown.map((m) => (
-                        <tr key={m.period} className={m.baseDiff !== 0 ? 'rowMismatch' : ''}>
+                        <tr
+                          key={m.period}
+                          className={
+                            m.verificationStatus === '상세 확인 요망'
+                              ? 'rowMismatch'
+                              : m.insuranceIssues.issues.some((i) => i.severity === 'WARNING')
+                                ? 'rowLeave'
+                                : ''
+                          }
+                        >
                           <td>
                             <strong>{m.period}</strong>
                             <div className="remEmployeeSub">지급 {m.payDate}</div>
                           </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className={`remStatusPill ${m.baseDiff === 0 ? 'match' : 'mismatch'}`}>
-                              {m.baseDiff === 0 ? '일치' : '차액'}
+                          <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                            <span
+                              className={`remStatusPill ${verificationPillClass(m.verificationStatus)}`}
+                            >
+                              {m.verificationStatus}
                             </span>
                           </td>
                           <td className="num" style={{ textAlign: 'right' }}>
@@ -852,30 +1049,55 @@ export function RemunerationWorksheet({
                             {m.reportedBase.toLocaleString()}원
                           </td>
                           <td className="num" style={{ textAlign: 'right' }}>
-                            <span className={`remDiffValue ${m.baseDiff === 0 ? 'zero' : m.baseDiff > 0 ? 'pos' : 'neg'}`}>
+                            <span
+                              className={`remDiffValue ${
+                                m.baseDiff === 0 ? 'zero' : m.baseDiff > 0 ? 'pos' : 'neg'
+                              }`}
+                            >
                               {formatSignedWon(m.baseDiff)}
                             </span>
                           </td>
+                          <td className="remReasonCell">
+                            <div>{m.verificationDetail}</div>
+                            <div className="remMemoSub">
+                              근태 기타메모: {m.attendanceMemo}
+                              {m.entryMemo ? ` · 급여메모: ${m.entryMemo}` : ''}
+                            </div>
+                          </td>
                           <td className="num" style={{ textAlign: 'right' }}>
-                            {(m.bonus + m.overtimePay + m.taxableAllowance).toLocaleString()}원
-                            {(m.bonus > 0 || m.overtimePay > 0 || m.taxableAllowance > 0) && (
-                              <div className="remLedgerSub">
-                                {[
-                                  m.bonus > 0 ? `상여 ${m.bonus.toLocaleString()}` : '',
-                                  m.overtimePay > 0 ? `연장 ${m.overtimePay.toLocaleString()}` : '',
-                                  m.taxableAllowance > 0 ? `수당 ${m.taxableAllowance.toLocaleString()}` : '',
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ')}
+                            {m.nationalPension.toLocaleString()}원
+                          </td>
+                          <td className="num" style={{ textAlign: 'right' }}>
+                            {m.healthInsurance.toLocaleString()}원
+                            <div className="remLedgerSub">
+                              장기 {m.longTermCare.toLocaleString()}원
+                              {m.insuranceIssues.hasLtcReduction && m.longTermCare > 0
+                                ? ` (공단30%감면 ${m.insuranceIssues.expectedAgencyNotice.longTermCare.toLocaleString()}원)`
+                                : ''}
+                            </div>
+                          </td>
+                          <td className="num" style={{ textAlign: 'right' }}>
+                            {m.employmentInsurance.toLocaleString()}원
+                          </td>
+                          <td className="remReasonCell">
+                            {m.insuranceIssues.issues.length === 0 ? (
+                              <span className="insIssuePill ok">정상</span>
+                            ) : (
+                              <div className="insRedBadgeList">
+                                {m.insuranceIssues.issues.map((iss) => (
+                                  <div key={iss.code}>
+                                    <span className={`insIssuePill ${iss.severity.toLowerCase()}`}>
+                                      {iss.shortBadge}
+                                      {iss.expectedNoticeDiff !== 0
+                                        ? ` (${formatSignedWon(iss.expectedNoticeDiff)})`
+                                        : ''}
+                                    </span>
+                                    <div className="remMemoSub">{iss.detail}</div>
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>{m.nationalPension.toLocaleString()}원</td>
-                          <td className="num" style={{ textAlign: 'right' }}>
-                            {m.healthInsurance.toLocaleString()}원
-                            <div className="remLedgerSub">장기 {m.longTermCare.toLocaleString()}원</div>
-                          </td>
-                          <td className="num" style={{ textAlign: 'right' }}>{m.employmentInsurance.toLocaleString()}원</td>
                         </tr>
                       ))}
                     </tbody>
@@ -886,10 +1108,11 @@ export function RemunerationWorksheet({
                         <td className="num">{mSum.gross.toLocaleString()}원</td>
                         <td className="num">{mSum.base.toLocaleString()}원</td>
                         <td className="num">{formatSignedWon(mSum.diff)}</td>
-                        <td className="num">{mSum.varPay.toLocaleString()}원</td>
+                        <td />
                         <td className="num">{mSum.np.toLocaleString()}원</td>
                         <td className="num">{(mSum.hi + mSum.ltc).toLocaleString()}원</td>
                         <td className="num">{mSum.ei.toLocaleString()}원</td>
+                        <td>고지차액 {formatSignedWon(mSum.noticeDiff)}</td>
                       </tr>
                     </tfoot>
                   </table>

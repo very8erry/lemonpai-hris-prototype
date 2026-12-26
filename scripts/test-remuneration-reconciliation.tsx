@@ -5,6 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { IndexedDbHrRepository } from '../src/infrastructure/db/indexedDb'
 import { PayrollService } from '../src/modules/payroll/payrollService'
 import { RemunerationWorksheet, remunerationFields } from '../src/modules/payroll/RemunerationWorksheet'
+import { InsuranceFilingPanel } from '../src/modules/payroll/InsuranceFilingPanel'
+import { InsuranceReductionRatesPanel } from '../src/modules/payroll/InsuranceReductionRatesPanel'
+import { FilingPanel } from '../src/modules/payroll/FilingPanel'
+import {
+  evaluateEmployeeInsuranceIssues,
+  INSURANCE_REDUCTION_RATE_RULES,
+  LTC_REDUCTION_COMPARISON,
+  STATUTORY_BASIC_RATES_2025_2026,
+} from '../src/modules/payroll/insuranceReductions'
 import {
   availableRemunerationYears,
   buildRemunerationDataset,
@@ -295,9 +304,108 @@ assert.equal(merged.rows[0].agencySource, 'FILE')
 assert.equal(merged.rows[1].ledgerTaxableTotal, 0)
 assert.equal(evaluateRemunerationRow(merged.rows[1]).status, '차액 발생')
 
-// 4. Public contract & SSR layout assertions
+// 4. Exact mid-month hire proration verification (E00001 2025-02 -151,786원) vs strict anti-force-fit (상세 확인 요망)
+const emp1 = employees.find((e) => e.employeeNumber === 'E00001')!
+assert.equal(emp1.hireDate, '2025-02-02')
+const runFeb25 = makeRun(2025, 2, 'PAID')
+const entryFeb25: PayrollEntry = {
+  ...makeEntry(runFeb25, emp1, 4250000),
+  prorationRate: 27 / 28,
+  nonTaxableAllowance: 0,
+}
+const resFeb25: PayrollResult = {
+  ...makeResult(runFeb25, emp1, 4098214, 0),
+  nationalPension: 191250,
+  healthInsurance: 150660,
+  longTermCareInsurance: 19510,
+  employmentInsurance: 38250,
+}
+const dsFebExact = buildRemunerationDataset({
+  year: 2025,
+  employees,
+  runs: [runFeb25],
+  resultsByRun: new Map([[runFeb25.id, [resFeb25]]]),
+  entriesByRun: new Map([[runFeb25.id, [entryFeb25]]]),
+  leaves: [],
+  dailyRecords: [],
+  companyInfo,
+})
+const e1Row = dsFebExact.rows[0]
+assert.equal(e1Row.monthlyBreakdown[0].baseDiff, -151786)
+assert.equal(e1Row.monthlyBreakdown[0].residualDiff, 0)
+assert.equal(e1Row.monthlyBreakdown[0].verificationStatus, '차액 사유 확인')
+assert(
+  e1Row.monthlyBreakdown[0].verificationDetail.includes('2025-02-02 중도입사 일할계산 (27/28일)'),
+  '2025-02-02 중도입사 일할계산 사유가 정확히 표기되어야 함',
+)
+assert.equal(evaluateRemunerationRow(e1Row).verificationStatus, '차액 사유 확인')
+assert(
+  e1Row.monthlyBreakdown[0].insuranceIssues.issues.some(
+    (i) => i.code === 'MID_MONTH_ACQUISITION_EXEMPT' && i.severity === 'WARNING',
+  ),
+  '중도입사 취득월 건강·장기·연금 선공제 검토 이슈가 검출되어야 함',
+)
+
+// Unexplained diff MUST NEVER be force-fitted -> 상세 확인 요망
+assert.equal(
+  evaluateRemunerationRow(rowB).verificationStatus,
+  '상세 확인 요망',
+  '원인 항목이 없는 차액은 억지로 맞추지 않고 상세 확인 요망이어야 함',
+)
+assert.equal(
+  evaluateRemunerationRow(merged.rows[0]).verificationStatus,
+  '상세 확인 요망',
+  '공단 업로드 금액이 당사 기신고 보수월액 누계와 다르면 상세 확인 요망이어야 함',
+)
+
+// 5. Contradiction-free LTC 30% reduction dummy data & 2025-2026 statutory rate table
+const siProfiles = await service.socialInsuranceProfiles()
+const allDeps = await service.dependents()
+const ltcProfiles = siProfiles.filter((p) => p.longTermCareReduction)
+assert(ltcProfiles.length >= 5, '장기요양 30% 감면 더미 대상자 5명(본인 2명 + 장애피부양자 3명)이 있어야 함')
+assert.equal(
+  siProfiles.filter((p) => p.basicLivelihoodReduction).length,
+  0,
+  '일반 상용직 고소득 더미에 기초생활수급 감면 모순 설정이 없어야 함',
+)
+const emp6 = employees.find((e) => e.employeeNumber === 'E00006')!
+const emp6Profile = siProfiles.find((p) => p.employmentId === emp6.employmentId)!
+assert.equal(emp6Profile.longTermCareReduction, true)
+assert.equal(emp6Profile.longTermCareReductionBasis, 'SELF_RARE_DISEASE')
+const emp6Eval = evaluateEmployeeInsuranceIssues({
+  employee: emp6,
+  employmentId: emp6.employmentId,
+  employeeNumber: emp6.employeeNumber,
+  employeeName: emp6.name,
+  period: '2026-11',
+  profile: emp6Profile,
+  dependents: allDeps,
+  leaves: [],
+  result: {
+    ...makeResult(makeRun(2026, 11, 'PAID'), emp6, 6833333, 0),
+    healthInsurance: 245650,
+    longTermCareInsurance: 32270,
+  },
+})
+assert.equal(emp6Eval.hasLtcReduction, true)
+assert.equal(emp6Eval.expectedAgencyNotice.longTermCare, Math.floor((32270 * 0.7) / 10) * 10)
+assert(emp6Eval.issues[0].incomeDecileNote.includes('소득분위 무관'))
+
+const emp97 = employees.find((e) => e.employeeNumber === 'E00097')!
+const emp97Deps = allDeps.filter((d) => d.employmentId === emp97.employmentId && d.disabilityStatus)
+assert(emp97Deps.length >= 1, 'E00097은 등록 장애인 피부양자가 있어야 함')
+const emp97Profile = siProfiles.find((p) => p.employmentId === emp97.employmentId)!
+assert.equal(emp97Profile.longTermCareReductionBasis, 'DEPENDENT_SEVERE_DISABILITY')
+
+assert.equal(STATUTORY_BASIC_RATES_2025_2026.length, 5)
+assert(INSURANCE_REDUCTION_RATE_RULES.length >= 10)
+assert(LTC_REDUCTION_COMPARISON.some((r) => r.premiumReduction30.includes('소득분위와 무관')))
+
+// 6. Public contract & SSR layout assertions
 assert.equal(remunerationFields.length, 10)
-const markup = renderToStaticMarkup(<RemunerationWorksheet service={service} employees={employees} />)
+const markup = renderToStaticMarkup(
+  <RemunerationWorksheet service={service} employees={employees} onOpenReductionRates={() => {}} />,
+)
 assert(markup.includes('<select'), '연도 선택은 compact select 드롭다운이어야 함')
 assert(markup.includes('aria-label="보수총액 신고연도"'))
 assert(markup.includes('연간 급여 불러오기'))
@@ -308,5 +416,31 @@ assert(markup.includes('공단 신고서 기재 보수총액'))
 assert(markup.includes('급여대장 vs 공단 차액'))
 assert(markup.includes('공단 신고서 비교 업로드'))
 assert(markup.includes('보수총액신고서 공식 원본 PDF'))
+assert(markup.includes('차액 사유 확인'))
+assert(markup.includes('상세 확인 요망'))
+assert(markup.includes('감면·면제 요율표'))
 
-console.log('✅ Remuneration reconciliation & UI test passed')
+const panelMarkup = renderToStaticMarkup(
+  <InsuranceFilingPanel runs={[runFeb25]} service={service} employees={employees} />,
+)
+assert(panelMarkup.includes('감면·면제 요율표'), '4대보험 신고 메뉴에 감면·면제 요율표 탭이 있어야 함')
+assert(panelMarkup.includes('공단 예상 고지 (감면 반영)'), '개인별 보험료에 공단 예상 고지 열이 있어야 함')
+assert(panelMarkup.includes('보험 감면·고지 이슈'), '개인별 보험료에 감면·고지 이슈 열이 있어야 함')
+assert(panelMarkup.includes('보수총액 연동'), '개인별 보험료에 보수총액 연동 열이 있어야 함')
+
+const ratesMarkup = renderToStaticMarkup(
+  <InsuranceReductionRatesPanel employees={employees} runs={[runFeb25]} service={service} />,
+)
+assert(ratesMarkup.includes('2025~2026 4대보험 감면·면제·경감 요율표'))
+assert(ratesMarkup.includes('노인장기요양보험법 시행령 제5조'))
+assert(ratesMarkup.includes('소득분위와 무관'))
+assert(ratesMarkup.includes('본인부담금 40%/60% 감경'))
+assert(ratesMarkup.includes('두루누리'))
+
+const premiumMarkup = renderToStaticMarkup(
+  <FilingPanel runs={[runFeb25]} service={service} employees={employees} insurance />,
+)
+assert(premiumMarkup.includes('장기요양 30% 감면 (소득분위 무관)'))
+assert(premiumMarkup.includes('보수총액 연동'))
+
+console.log('✅ Remuneration reconciliation, diff verification, reduction rates & UI linkage test passed')

@@ -857,6 +857,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   applyPaidCorrection(input:import('../../modules/payroll/payrollCorrections').PaidCorrectionInput){return applyPaidCorrection(this.requireDb(),input)}
   async payrollCorrections(runId:string){return (await this.getAll<AuditLog>(STORES.auditLogs)).filter(l=>l.entityId===runId&&['PAID_PAYROLL_CORRECTION','REOPEN_PAYROLL_ARCHIVE'].includes(l.action)).sort((a,b)=>a.occurredAt.localeCompare(b.occurredAt)||a.id.localeCompare(b.id))}
   filingTaxProfiles(){return this.getAll<TaxProfile>(STORES.taxProfiles)}
+  listSocialInsuranceProfiles(){return this.getAll<SocialInsuranceProfile>(STORES.socialInsuranceProfiles)}
+  listDependents(){return this.getAll<Dependent>(STORES.dependents)}
   async policyContext(){const [settings,schedules,documents,items,info]=await Promise.all([this.getAll<AttendanceSetting>(STORES.attendanceSettings),this.getAll<WorkSchedule>(STORES.workSchedules),this.operations().then(o=>o.policyDocuments),this.listPayrollItemMasters(),this.companyInfo()]);return {settings,schedules,documents,items,info}}
   async saveWorkContract(employmentId:string,contract:import('../../modules/attendance/workContract').WorkContract,revision:number){const employee=await this.getEmployee(employmentId);if(!employee)throw new Error('직원을 찾을 수 없습니다.');return saveWorkContract(this.requireDb(),employee,contract,revision)}
   async attendanceMonthBasis(employmentId:string,period:string){const employee=await this.getEmployee(employmentId);if(!employee)throw new Error('직원을 찾을 수 없습니다.');const ctx=await this.policyContext(),setting=ctx.settings.find(s=>s.employmentId===employmentId),schedule=ctx.schedules.find(s=>s.id===setting?.workScheduleId);return attendanceBasis(period,employee,setting,schedule,await this.listAttendanceDailyRecords(),(await this.operations()).calendarEvents)}
@@ -1238,7 +1240,62 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.upgradeDemoScenarios()
     await repairDemoOperations(this.requireDb(),await this.listEmployees())
     await seedLemonRetirement(this.requireDb(),await this.listEmployees())
+    await this.ensureDemoInsuranceReductions()
     await this.ensureDemoWorkCompleted()
+  }
+  private async ensureDemoInsuranceReductions(){
+    if(await this.getOne(STORES.meta,'demoInsuranceReductionsV1')||await this.getOne(STORES.meta,'importedData'))return
+    const company0=await this.getCompany()
+    if(!company0.id.startsWith('DEMO')){
+      await this.put(STORES.meta,{id:'demoInsuranceReductionsV1',value:'skip'})
+      return
+    }
+    const [profiles,deps]=await Promise.all([
+      this.getAll<SocialInsuranceProfile>(STORES.socialInsuranceProfiles),
+      this.getAll<Dependent>(STORES.dependents),
+    ])
+    const disabledEmpIds=new Set(deps.filter(d=>d.disabilityStatus).map(d=>d.employmentId))
+    const updates:SocialInsuranceProfile[]=[]
+    for(const p of profiles){
+      if(!/^SI-\d{5}-001$/.test(p.id))continue
+      // Preserve any profile already explicitly configured by user or newer seed
+      if(p.longTermCareReduction!==undefined&&p.longTermCareReductionBasis!==undefined)continue
+      if(p.longTermCareReduction===true&&!p.longTermCareReductionBasis){
+        const hasDisDep=disabledEmpIds.has(p.employmentId)
+        updates.push({
+          ...p,
+          longTermCareReductionBasis:hasDisDep?'DEPENDENT_SEVERE_DISABILITY':'SELF_SEVERE_DISABILITY',
+          longTermCareReductionNote:hasDisDep
+            ?'건강보험 피부양자(등록 심한 장애인·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)'
+            :'근로자 본인 등록 심한 장애인(장애인복지법 제32조·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)',
+          basicLivelihoodReduction:p.basicLivelihoodReduction??false,
+        })
+        continue
+      }
+      if(p.longTermCareReduction===undefined){
+        const isDisDep=disabledEmpIds.has(p.employmentId)
+        const isE3=p.employmentId==='EMPLOY-00003'
+        const isE6=p.employmentId==='EMPLOY-00006'
+        if(isDisDep||isE3||isE6){
+          updates.push({
+            ...p,
+            longTermCareReduction:true,
+            longTermCareReductionBasis:isDisDep?'DEPENDENT_SEVERE_DISABILITY':isE3?'SELF_SEVERE_DISABILITY':'SELF_RARE_DISEASE',
+            longTermCareReductionNote:isDisDep
+              ?'건강보험 피부양자(등록 심한 장애인·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)'
+              :isE3
+                ?'근로자 본인 등록 심한 장애인(장애인복지법 제32조·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)'
+                :'근로자 본인 보건복지부 고시 희귀난치성 질환자(장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (고소득·소득분위 무관)',
+            healthDependentRegistered:isDisDep?true:p.healthDependentRegistered,
+            basicLivelihoodReduction:false,
+          })
+        }
+      }
+    }
+    const tx=this.requireDb().transaction([STORES.socialInsuranceProfiles,STORES.meta],'readwrite'),done=txDone(tx)
+    updates.forEach(u=>tx.objectStore(STORES.socialInsuranceProfiles).put(u))
+    tx.objectStore(STORES.meta).put({id:'demoInsuranceReductionsV1',value:String(updates.length)})
+    await done
   }
   private async ensureDemoWorkCompleted(){
     if(await this.getOne(STORES.meta,DEMO_WORK_META_KEY)||await this.getOne(STORES.meta,'importedData'))return

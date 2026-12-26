@@ -23,6 +23,8 @@ export interface PayrollRepository {
  office():Promise<import('../entitlements/model').Office>
  changeOffice(command:import('../../infrastructure/db/timeOffice').Command):Promise<void>
  filingTaxProfiles():Promise<import("../../domain/types").TaxProfile[]>
+ listSocialInsuranceProfiles():Promise<import("../../domain/types").SocialInsuranceProfile[]>
+ listDependents():Promise<import("../../domain/types").Dependent[]>
 
  policyContext():Promise<{settings:import('../../domain/types').AttendanceSetting[];schedules:import('../../domain/types').WorkSchedule[];documents:import('../operations/operations').PolicyDocument[];items:import('../../domain/types').PayrollItemMaster[];info:import('./companyInfo').CompanyInfo}>
  attendanceMonthBasis(employmentId:string,period:string):Promise<import('../attendance/attendanceBasis').AttendanceBasis>

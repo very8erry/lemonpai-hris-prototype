@@ -5328,11 +5328,11 @@
     },
     {
       "file": "src/domain/masterEdit.ts",
-      "sha256": "19e3b9d6f2f80d578fcc9362cd7181df86b9bd2f5fc026a37b594bb12c7965ee"
+      "sha256": "6d7802aeea7910bea7361c160f568083ad1018719e523b361af702e058ebbc66"
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "9a346044b931d8b0edbf588f4a268ebdbae688cba788c97624d50ce9ad88beb5"
+      "sha256": "dd5d8d2dfbbc106aac97c540472e352734605483c9fb0d986311215f146ea046"
     },
     {
       "file": "src/fixtures/scenarios.ts",
@@ -5340,7 +5340,7 @@
     },
     {
       "file": "src/fixtures/seed.ts",
-      "sha256": "94f792c4b8a97dff5b4f4041053ce3da6697857fa24c953e549df5c60335cac3"
+      "sha256": "48f9feb7dca92ad69678d7065ed182198d23120ea03943ebaeae80cb4b910e3d"
     },
     {
       "file": "src/fixtures/staffNotices.json",
@@ -5368,7 +5368,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "b5ef7ca54d8993c10a00040451f6d669048c41fb4868fbfffe97d5772bfb009c"
+      "sha256": "92227f01047def3ca2cd70a272ec420f9e36822fc933a9b15abdda5d69115ffe"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5428,7 +5428,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "43ad1e59aeeb4b794b160685e92a784004d0e17bc9e65751bc20969f9d09597b"
+      "sha256": "7956dfd714cde5b2504df566f8988ea42205161537aae4d7fa6252a96bfa6b95"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5568,7 +5568,7 @@
     },
     {
       "file": "src/modules/core-hr/EmployeeDetail.tsx",
-      "sha256": "dd567f53327bda8d9ca8054effebde617a96fecd4510f2daabbf2707d16d09d0"
+      "sha256": "95db31f4bd4465faebfbdf125c33b89db98cf6d992671f2bb4c63e46240619b9"
     },
     {
       "file": "src/modules/core-hr/EmployeeRegistration.tsx",
@@ -5588,7 +5588,7 @@
     },
     {
       "file": "src/modules/core-hr/MasterEditor.tsx",
-      "sha256": "32e64ecdf0b013afefc450d1b0eca81a7254f07a633d059450fc58a410584a85"
+      "sha256": "f474aa1368eacdfddd162816bcce1e244f6b133cf4a14a877dd6f409407309ea"
     },
     {
       "file": "src/modules/core-hr/nameValidation.ts",
@@ -5780,7 +5780,7 @@
     },
     {
       "file": "src/modules/payroll/FilingPanel.tsx",
-      "sha256": "61be49ee5be5ce3cea9081fbd58b470ff06f91dc79354c706831bd63ba949c98"
+      "sha256": "c0f7ecf6c4d19ab3b7327a8ab867283e968867b10a7eaf41e89ff7529938bcf6"
     },
     {
       "file": "src/modules/payroll/filingWorksheet.ts",
@@ -5788,11 +5788,19 @@
     },
     {
       "file": "src/modules/payroll/InsuranceFilingPanel.tsx",
-      "sha256": "311d336dc366469d7b5ea64c93595480aa0359934a2e4c5a2b35a507e91f3a2a"
+      "sha256": "0b2befc4bb60ddc39a450fe58682a8807042a60cff19890c3aa5e68f9d177aff"
     },
     {
       "file": "src/modules/payroll/insuranceQualification.ts",
       "sha256": "cc88c092fdad637d3bec968d3e033772eb1c5c3e5bc1deb382c0069848570adb"
+    },
+    {
+      "file": "src/modules/payroll/InsuranceReductionRatesPanel.tsx",
+      "sha256": "1e0131092dfb081053771e73237fadd474707a94001c7d2b8ede2b7f2966df34"
+    },
+    {
+      "file": "src/modules/payroll/insuranceReductions.ts",
+      "sha256": "fe3c64d94b84a1c0a4a9ec576e35ceec8fa0ae177b238a17e70112790cedc60a"
     },
     {
       "file": "src/modules/payroll/insuranceRules.ts",
@@ -5884,7 +5892,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
-      "sha256": "0fa6f361a64476625fa90ab0bd6ddbc3bd5de4bff94fdb2dc02b4619ec7c343d"
+      "sha256": "7c88ea370ef1d8bfe8ee33294b0df8ec62b566fdc4c20cbb187ba9a894b8a744"
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
@@ -5892,7 +5900,7 @@
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "5ca12fc12cdfdb0fd034585841d662f95cdb6d1efcd69c39746fa3180357f5f9"
+      "sha256": "8e199959c77533f741956004a300f3de589dbd310a1a9dbb35065b322ac5ea98"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",
@@ -5916,11 +5924,11 @@
     },
     {
       "file": "src/modules/payroll/remunerationReconciliation.ts",
-      "sha256": "575f9921478f1d89d726d790b45aacf0bfce1be4f3932a0aaeba5cc8e1b40be3"
+      "sha256": "9d496ed73796911e5d787ea17281a894211e5839fb0900a12c2fa6ce86bb8757"
     },
     {
       "file": "src/modules/payroll/RemunerationWorksheet.tsx",
-      "sha256": "5bfa8a4ba2240404493654e25d94f6701d5600bfb155323a9a17dec0d402701f"
+      "sha256": "7fa46aa7bd0db813b3d6e5c481ee103d140574164045d62837b76542f26bf3ea"
     },
     {
       "file": "src/modules/payroll/retirementCalculation.ts",

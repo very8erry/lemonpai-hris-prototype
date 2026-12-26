@@ -8,6 +8,8 @@ export class PayrollService {
  office(){return this.repository.office()}
  async changeOffice(command:import('../../infrastructure/db/timeOffice').Command){await this.repository.changeOffice(command);this.workChanged()}
  filingTaxProfiles(){return this.repository.filingTaxProfiles()}
+ socialInsuranceProfiles(){return this.repository.listSocialInsuranceProfiles()}
+ dependents(){return this.repository.listDependents()}
 
  policyContext(){return this.repository.policyContext()}
  attendanceMonthBasis(employmentId:string,period:string){return this.repository.attendanceMonthBasis(employmentId,period)}

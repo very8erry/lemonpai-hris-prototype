@@ -167,12 +167,20 @@ export interface TaxProfile {
   effectiveEndDate: string | null
 }
 
+export type LongTermCareReductionBasis =
+  | 'SELF_SEVERE_DISABILITY'
+  | 'DEPENDENT_SEVERE_DISABILITY'
+  | 'SELF_RARE_DISEASE'
+  | 'DEPENDENT_RARE_DISEASE'
+
 export interface SocialInsuranceProfile {
   qualificationHistory?:Partial<Record<import('../modules/payroll/insuranceQualification').InsuranceKind,import('../modules/payroll/insuranceQualification').InsuranceQualification[]>>
 
   qualifications?:import('../modules/payroll/insuranceQualification').InsuranceQualifications
 
   longTermCareReduction?:boolean
+  longTermCareReductionBasis?:LongTermCareReductionBasis
+  longTermCareReductionNote?:string
   healthDependentRegistered?:boolean
   basicLivelihoodReduction?:boolean
 

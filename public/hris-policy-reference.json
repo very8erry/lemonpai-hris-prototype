@@ -20,7 +20,7 @@
     },
     {
       "file": "src/fixtures/seed.ts",
-      "sha256": "94f792c4b8a97dff5b4f4041053ce3da6697857fa24c953e549df5c60335cac3"
+      "sha256": "48f9feb7dca92ad69678d7065ed182198d23120ea03943ebaeae80cb4b910e3d"
     },
     {
       "file": "src/infrastructure/db/operationsUpgrade.ts",

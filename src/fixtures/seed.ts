@@ -277,11 +277,34 @@ export function createSeedBundle(): SeedBundle {
       selfBasicDeductionEligible:true, effectiveStartDate:hireDate, effectiveEndDate:null,
     })
 
+    const hasDisabledDependent = i % 97 === 0
+    const isSelfSevereDisability = i === 3
+    const isSelfRareDisease = i === 6
+    const ltcReductionApplied = hasDisabledDependent || isSelfSevereDisability || isSelfRareDisease
+    const ltcReductionBasis = hasDisabledDependent
+      ? ('DEPENDENT_SEVERE_DISABILITY' as const)
+      : isSelfSevereDisability
+        ? ('SELF_SEVERE_DISABILITY' as const)
+        : isSelfRareDisease
+          ? ('SELF_RARE_DISEASE' as const)
+          : undefined
+    const ltcReductionNote = hasDisabledDependent
+      ? '건강보험 피부양자(등록 심한 장애인·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)'
+      : isSelfSevereDisability
+        ? '근로자 본인 등록 심한 장애인(장애인복지법 제32조·장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (소득분위 무관)'
+        : isSelfRareDisease
+          ? '근로자 본인 보건복지부 고시 희귀난치성 질환자(장기요양 비수급자) · 노인장기요양보험법 시행령 제5조 30% 경감 (고소득·소득분위 무관)'
+          : undefined
+
     socialInsuranceProfiles.push({
       id:`SI-${pad(i,5)}-001`, employmentId,
       qualifications:Object.fromEntries(['nationalPension','healthInsurance','employmentInsurance','industrialAccidentInsurance'].map(kind=>[kind,{status:'ELIGIBLE',from:hireDate,to:terminationDate,acquiredOn:hireDate,acquisitionMonthPayment:hireDate.endsWith('-01')?'CHARGE':'NEXT_MONTH',reason:'신규 생성 실습용 근로자 가입 대상 설정',payment:'NORMAL'}])),
       nationalPensionEligible:true, healthInsuranceEligible:true,
       employmentInsuranceEligible:true, industrialAccidentInsuranceEligible:true,
+      longTermCareReduction: ltcReductionApplied,
+      ...(ltcReductionBasis ? { longTermCareReductionBasis: ltcReductionBasis, longTermCareReductionNote: ltcReductionNote } : {}),
+      healthDependentRegistered: hasDisabledDependent,
+      basicLivelihoodReduction: false,
       effectiveStartDate:hireDate, effectiveEndDate:terminationDate,
     })
 

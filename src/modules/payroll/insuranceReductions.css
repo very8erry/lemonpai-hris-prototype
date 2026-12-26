@@ -1,0 +1,421 @@
+.insRedPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.insRedHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.insRedHeader h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.insRedHeader p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--muted-foreground);
+}
+
+.insRedUpdatedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  white-space: nowrap;
+}
+
+.insRedKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.insRedKpiCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.insRedKpiLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.insRedKpiValue {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.insRedKpiSub {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.insRedCallout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 18px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #0f766e;
+  border-radius: 10px;
+}
+
+.insRedCalloutTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.insRedCalloutLead {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.insRedSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.insRedSectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.insRedSectionHead h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+
+.insRedSectionMeta {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.insRedFilterPills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.insRedTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.insRedTable thead th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.insRedTable thead th.center {
+  text-align: center;
+}
+
+.insRedTable tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.insRedTable.compact tbody td {
+  padding: 7px 10px;
+}
+
+.insRedHighlightCell {
+  background: #f0fdfa;
+  color: #0f172a;
+}
+
+.insRedRowFocus td {
+  background: #f0fdfa66;
+}
+
+.insRedMuted {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.insRedCatTag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.insRedRatePill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.insRedDecilePill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.insRedDecilePill.unrelated {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.insRedDecilePill.related {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.insRedBadgeList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.insIssuePill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.insIssuePill.notice {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.insIssuePill.warning {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.insIssuePill.info {
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+
+.insIssuePill.ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.insRedDetailLine {
+  font-size: 12px;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.insRedDetailLine:last-child {
+  margin-bottom: 0;
+}
+
+.insRedActionBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Verification status pills shared between RemunerationWorksheet & FilingPanel */
+.remStatusPill.verified {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.remStatusPill.check {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+/* Linked Personal Insurance (개인별 보험료) enhancements */
+.insPremiumWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.insPremiumToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.insPremiumLeft,
+.insPremiumRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.insPremiumWrap .insPremiumSearch[data-slot='input'] {
+  width: 190px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 12.5px;
+}
+
+.insPremiumWrap .insPremiumSelect[data-slot='native-select'] {
+  width: 128px;
+  min-height: 34px;
+  height: 34px;
+  font-weight: 600;
+}
+
+.insDetailModal {
+  width: min(920px, 95vw) !important;
+  max-width: min(920px, 95vw) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.insIssueCardList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insIssueCard {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.insIssueCard.warning {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.insIssueCard.notice {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+
+.insIssueCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.insIssueCardMeta {
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.insIssueCardBody {
+  font-size: 12.5px;
+  color: #1e293b;
+  line-height: 1.5;
+}
+
+.remReasonCell {
+  min-width: 240px;
+  max-width: 360px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #1e293b;
+}
+
+.remMemoSub {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.remModalActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+  .insRedKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .insRedKpiGrid {
+    grid-template-columns: 1fr;
+  }
+}

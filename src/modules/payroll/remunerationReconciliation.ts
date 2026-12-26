@@ -1,13 +1,20 @@
 import type {
+  AttendanceMonthlySummary,
   DailyWorkRecord,
+  Dependent,
   EmployeeView,
   LeaveCase,
   LeaveKind,
   PayrollEntry,
   PayrollResult,
   PayrollRun,
+  SocialInsuranceProfile,
 } from '../../domain/types'
 import type { CompanyInfo } from './companyInfo'
+import {
+  evaluateEmployeeInsuranceIssues,
+  type EmployeeInsuranceIssueSummary,
+} from './insuranceReductions'
 
 export const remunerationFields = [
   '성명',
@@ -35,7 +42,21 @@ export const summaryFields = [
 
 export type RemunerationFieldKey = (typeof remunerationFields)[number]
 export type ReconciliationStatus = '일치' | '차액 발생' | '휴직 검토' | '공단값 미입력'
+export type DiffVerificationStatus = '일치' | '차액 사유 확인' | '상세 확인 요망' | '공단값 미입력'
 export type AgencySource = 'AUTO_BASE' | 'FILE' | 'MANUAL' | 'NONE'
+
+export interface MonthlyDiffComponent {
+  kind:
+    | 'BASE_MISMATCH'
+    | 'PRORATION'
+    | 'LEAVE_BASE'
+    | 'VARIABLE_PAY'
+    | 'CLASSIFICATION'
+    | 'UNPAID_DEDUCTION'
+  label: string
+  amount: number
+  source: string
+}
 
 export interface MonthlyRemunerationItem {
   period: string
@@ -46,13 +67,27 @@ export interface MonthlyRemunerationItem {
   ledgerTaxable: number
   reportedBase: number
   baseDiff: number
+  monthlyBasePay: number
+  prorationRate: number
   bonus: number
   overtimePay: number
   taxableAllowance: number
+  retroPay: number
+  otherEarnings: number
+  additionalTaxablePay: number
+  unpaidDeduction: number
   nationalPension: number
   healthInsurance: number
   longTermCare: number
   employmentInsurance: number
+  attendanceMemo: string
+  entryMemo: string
+  diffComponents: MonthlyDiffComponent[]
+  explainedDiff: number
+  residualDiff: number
+  verificationStatus: Exclude<DiffVerificationStatus, '공단값 미입력'>
+  verificationDetail: string
+  insuranceIssues: EmployeeInsuranceIssueSummary
 }
 
 export interface RemunerationRow extends Record<RemunerationFieldKey, string | number | null> {
@@ -70,6 +105,11 @@ export interface RemunerationRow extends Record<RemunerationFieldKey, string | n
   agencyEmploymentTotal: number | null
   agencySource: AgencySource
   monthlyBreakdown: MonthlyRemunerationItem[]
+  insuranceIssueCount: number
+  insuranceIssueSummary: string
+  hasLtcReduction: boolean
+  ltcReductionBasisLabel: string
+  annualExpectedNoticeDiff: number
 }
 
 export interface RemunerationDataset {
@@ -92,14 +132,23 @@ export interface EvaluatedRemunerationRow {
   primaryDiff: number | null
   filingVsLedgerDiff: boolean
   status: ReconciliationStatus
+  verificationStatus: DiffVerificationStatus
+  verificationReason: string
+  verifiedDiffMonths: number
+  unexplainedDiffMonths: number
+  agencyVsReportedDiff: number
+  unexplainedDiffAmount: number
 }
 
 export interface RemunerationSummaryStats {
   totalCount: number
   matchedCount: number
   mismatchCount: number
+  verifiedDiffCount: number
+  needsDetailCheckCount: number
   leaveReviewCount: number
   missingAgencyCount: number
+  insuranceIssueRowCount: number
   ledgerGrossSum: number
   ledgerNonTaxSum: number
   ledgerTaxableSum: number
@@ -121,6 +170,28 @@ const leaveKindLabels: Record<LeaveKind, string> = {
   OCCUPATIONAL: '산재휴직',
   PERSONAL: '개인휴직',
   UNCLASSIFIED: '휴직',
+}
+
+const LEGACY_ITEM_CODES = new Set(['P101', 'P138', 'P120', 'P130', 'P132', 'P133', 'P139', 'P140'])
+
+const EXTRA_ITEM_LABELS: Record<string, string> = {
+  P121: '야간수당',
+  P122: '휴일수당',
+  P123: '추가근로수당',
+  P104: '식대(과세분)',
+  P105: '자가운전보조비(과세분)',
+  P108: '직책수당',
+  P109: '자격수당',
+  P110: '직무수당',
+  P111: '해외근무수당',
+  P131: '성과상여',
+  P134: '연차수당',
+  P135: '보육수당(과세분)',
+  P136: '출산지원금(과세분)',
+  P137: '실비정산(과세분)',
+  P141: '연구활동비(과세분)',
+  P142: '보상휴가 정산액',
+  P143: '기타 휴무 정산액',
 }
 
 function makeRowId(): string {
@@ -145,6 +216,11 @@ export function createBlankRemunerationRow(): RemunerationRow {
     agencyEmploymentTotal: null,
     agencySource: 'NONE',
     monthlyBreakdown: [],
+    insuranceIssueCount: 0,
+    insuranceIssueSummary: '',
+    hasLtcReduction: false,
+    ltcReductionBasisLabel: '',
+    annualExpectedNoticeDiff: 0,
     '성명': '',
     '주민(외국인)등록번호': '',
     '① 보험료 부과구분': '',
@@ -182,6 +258,316 @@ export function availableRemunerationYears(runs: PayrollRun[], currentYear: numb
   return [...set].sort((a, b) => b - a)
 }
 
+function buildAttendanceMemoText(summary: AttendanceMonthlySummary | undefined): string {
+  if (!summary) return '기타메모 없음 (근태 특이사항 미기록)'
+  const parts: string[] = []
+  if (summary.issueNote?.trim()) parts.push(summary.issueNote.trim())
+  if ((summary.absenceHours ?? 0) > 0) parts.push(`결근 ${summary.absenceHours}h`)
+  if ((summary.unpaidHours ?? 0) > 0) parts.push(`무급 ${summary.unpaidHours}h`)
+  if ((summary.sickUnpaidHours ?? 0) > 0) parts.push(`무급병가 ${summary.sickUnpaidHours}h`)
+  if (
+    summary.editReason?.trim() &&
+    !summary.editReason.includes('더미 근태 보강') &&
+    !parts.some((p) => p.includes(summary.editReason!.trim()))
+  ) {
+    parts.push(summary.editReason.trim())
+  }
+  return parts.length > 0 ? parts.join(' · ') : '기타메모 특이사항 없음'
+}
+
+function analyzeMonthlyDiff(input: {
+  period: string
+  entry?: PayrollEntry
+  result: PayrollResult
+  reportedBase: number
+  ledgerTaxable: number
+  baseDiff: number
+  attendanceSummary?: AttendanceMonthlySummary
+  leaves: LeaveCase[]
+  employee?: EmployeeView
+}): {
+  monthlyBasePay: number
+  prorationRate: number
+  bonus: number
+  overtimePay: number
+  taxableAllowance: number
+  retroPay: number
+  otherEarnings: number
+  additionalTaxablePay: number
+  unpaidDeduction: number
+  attendanceMemo: string
+  entryMemo: string
+  diffComponents: MonthlyDiffComponent[]
+  explainedDiff: number
+  residualDiff: number
+  verificationStatus: Exclude<DiffVerificationStatus, '공단값 미입력'>
+  verificationDetail: string
+} {
+  const {
+    period,
+    entry,
+    result,
+    reportedBase,
+    baseDiff,
+    attendanceSummary,
+    leaves,
+    employee,
+  } = input
+  const attendanceMemo = buildAttendanceMemoText(attendanceSummary)
+  const entryMemo = entry?.memo?.trim() ?? ''
+  const applied = result.appliedItemAmounts
+
+  const bonus = Math.round(applied?.P130 ?? entry?.bonus ?? 0)
+  const overtimePay = Math.round(applied?.P120 ?? entry?.overtimePay ?? 0)
+  const taxableAllowance = Math.round(applied?.P138 ?? entry?.taxableAllowance ?? 0)
+  const retroPay = Math.round(applied?.P132 ?? entry?.retroPay ?? 0)
+  const otherEarnings = Math.round(applied?.P133 ?? entry?.otherEarnings ?? 0)
+  const unpaidDeduction = Math.round(applied?.P140 ?? entry?.unpaidDeduction ?? 0)
+  const monthlyBasePay = Math.round(entry?.monthlyBasePay ?? reportedBase)
+  const prorationRate = entry ? Math.min(1, Math.max(0, entry.prorationRate)) : 1
+
+  const additionalItems: Array<{ label: string; amount: number }> = []
+  if (result.nonTaxInsuranceBreakdown && result.nonTaxInsuranceBreakdown.length > 0) {
+    for (const row of result.nonTaxInsuranceBreakdown) {
+      if (LEGACY_ITEM_CODES.has(row.code)) continue
+      const amt = Math.round(row.taxable ?? 0)
+      if (amt > 0) {
+        additionalItems.push({
+          label: row.exempt > 0 ? `${row.name} 비과세 한도초과 과세분` : row.name,
+          amount: amt,
+        })
+      }
+    }
+  } else if (applied) {
+    for (const [code, rawAmt] of Object.entries(applied)) {
+      if (LEGACY_ITEM_CODES.has(code)) continue
+      const amt = Math.round(rawAmt ?? 0)
+      if (amt > 0) {
+        additionalItems.push({
+          label: EXTRA_ITEM_LABELS[code] ?? `추가 과세수당(${code})`,
+          amount: amt,
+        })
+      }
+    }
+  }
+  const additionalTaxablePay = additionalItems.reduce((s, x) => s + x.amount, 0)
+
+  if (baseDiff === 0) {
+    return {
+      monthlyBasePay,
+      prorationRate,
+      bonus,
+      overtimePay,
+      taxableAllowance,
+      retroPay,
+      otherEarnings,
+      additionalTaxablePay,
+      unpaidDeduction,
+      attendanceMemo,
+      entryMemo,
+      diffComponents: [],
+      explainedDiff: 0,
+      residualDiff: 0,
+      verificationStatus: '일치',
+      verificationDetail: '급여대장 과세보수와 공단 기신고 보수월액 일치',
+    }
+  }
+
+  if (!entry) {
+    return {
+      monthlyBasePay,
+      prorationRate,
+      bonus,
+      overtimePay,
+      taxableAllowance,
+      retroPay,
+      otherEarnings,
+      additionalTaxablePay,
+      unpaidDeduction,
+      attendanceMemo,
+      entryMemo,
+      diffComponents: [],
+      explainedDiff: 0,
+      residualDiff: baseDiff,
+      verificationStatus: '상세 확인 요망',
+      verificationDetail: `급여 입력원장 미확인으로 차액(${formatSignedWon(baseDiff)}) 검증 불가 · 급여명세 직접 대조 요망`,
+    }
+  }
+
+  const diffComponents: MonthlyDiffComponent[] = []
+  const y = Number(period.slice(0, 4))
+  const m = Number(period.slice(5, 7))
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const monthStart = `${period}-01`
+  const monthEnd = `${period}-${String(daysInMonth).padStart(2, '0')}`
+  const overlappingLeaves = leaves.filter(
+    (l) =>
+      l.employmentId === entry.employmentId &&
+      l.startDate <= monthEnd &&
+      (!l.endDate || l.endDate >= monthStart),
+  )
+
+  // 1. 월 기준급여 vs 공단 기신고 보수월액 차이 (보수월액 변경 미신고/조정)
+  const baseChangeDiff = monthlyBasePay - reportedBase
+  if (baseChangeDiff !== 0) {
+    const leaveWithBaseOverride = overlappingLeaves.find((l) => l.employmentBaseOverride !== null)
+    diffComponents.push({
+      kind: 'BASE_MISMATCH',
+      label: leaveWithBaseOverride
+        ? '휴직기간 공단 보수월액 조정'
+        : `보수월액 변동 미반영 (월기준급여 ${monthlyBasePay.toLocaleString()}원 vs 공단신고 ${reportedBase.toLocaleString()}원)`,
+      amount: baseChangeDiff,
+      source: '기준급여·신고보수 대조',
+    })
+  }
+
+  // 2. 중도 입사·퇴사 일할계산 차액
+  const expectedProratedBase = Math.round(monthlyBasePay * prorationRate)
+  const prorationDiff = expectedProratedBase - monthlyBasePay
+  if (prorationDiff !== 0) {
+    const hireDate = employee?.hireDate || entry.hireDateSnapshot || ''
+    const termDate = employee?.terminationDate ?? entry.terminationDateSnapshot
+    const isMidHire = hireDate.startsWith(period) && Number(hireDate.slice(8, 10)) > 1
+    const isMidTerm = Boolean(termDate && termDate.startsWith(period) && Number(termDate.slice(8, 10)) < daysInMonth)
+    let label = `일할계산 적용 (${(prorationRate * 100).toFixed(1)}%)`
+    if (isMidHire && !isMidTerm) {
+      const workedDays = daysInMonth - Number(hireDate.slice(8, 10)) + 1
+      label = `${hireDate} 중도입사 일할계산 (${workedDays}/${daysInMonth}일)`
+    } else if (isMidTerm && !isMidHire && termDate) {
+      const workedDays = Number(termDate.slice(8, 10))
+      label = `${termDate} 중도퇴사 일할계산 (${workedDays}/${daysInMonth}일)`
+    } else if (isMidHire && isMidTerm && termDate) {
+      const workedDays = Number(termDate.slice(8, 10)) - Number(hireDate.slice(8, 10)) + 1
+      label = `월 중 입·퇴사 일할계산 (${workedDays}/${daysInMonth}일)`
+    }
+    diffComponents.push({
+      kind: 'PRORATION',
+      label,
+      amount: prorationDiff,
+      source: '입·퇴사 일할계산',
+    })
+  }
+
+  // 3. 휴직·육아기 근로시간 단축 등 기본급 차감
+  let leaveDeductionRate = 0
+  if (overlappingLeaves.length > 0) {
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const date = `${period}-${String(d).padStart(2, '0')}`
+      if (
+        date < entry.hireDateSnapshot ||
+        (entry.terminationDateSnapshot && date > entry.terminationDateSnapshot)
+      ) {
+        continue
+      }
+      const matched = overlappingLeaves.find(
+        (l) => l.startDate <= date && (!l.endDate || l.endDate >= date),
+      )
+      if (matched) leaveDeductionRate += (1 - matched.companyPayRate) / daysInMonth
+    }
+  }
+  const expectedBaseWithLeave = Math.round(monthlyBasePay * Math.max(0, prorationRate - leaveDeductionRate))
+  const leaveBaseDiff = expectedBaseWithLeave - expectedProratedBase
+  if (leaveBaseDiff !== 0) {
+    const leaveDesc = overlappingLeaves
+      .filter((l) => l.companyPayRate < 1)
+      .map((l) => {
+        if (l.kind === 'PARENTAL' && l.companyPayRate > 0) {
+          return `육아기 근로시간 단축(기본급 ${Math.round(l.companyPayRate * 100)}%)`
+        }
+        return `${leaveKindLabels[l.kind] ?? '휴직'}(지급률 ${Math.round(l.companyPayRate * 100)}%)`
+      })
+      .join(', ')
+    diffComponents.push({
+      kind: 'LEAVE_BASE',
+      label: leaveDesc || '휴직·단축근무 기본급 차감',
+      amount: leaveBaseDiff,
+      source: '휴직·기타메모 대조',
+    })
+  }
+
+  // 4. 변동급 (상여·연장·과세수당·소급·기타·추가과세항목·정정)
+  if (bonus !== 0) {
+    diffComponents.push({ kind: 'VARIABLE_PAY', label: '정기상여', amount: bonus, source: '변동급' })
+  }
+  if (overtimePay !== 0) {
+    diffComponents.push({ kind: 'VARIABLE_PAY', label: '연장수당', amount: overtimePay, source: '변동급' })
+  }
+  if (taxableAllowance !== 0) {
+    diffComponents.push({ kind: 'VARIABLE_PAY', label: '과세수당', amount: taxableAllowance, source: '변동급' })
+  }
+  if (retroPay !== 0) {
+    diffComponents.push({ kind: 'VARIABLE_PAY', label: '소급지급', amount: retroPay, source: '변동급' })
+  }
+  if (otherEarnings !== 0) {
+    diffComponents.push({ kind: 'VARIABLE_PAY', label: '기타수당', amount: otherEarnings, source: '변동급' })
+  }
+  for (const extra of additionalItems) {
+    diffComponents.push({
+      kind: 'VARIABLE_PAY',
+      label: extra.label,
+      amount: extra.amount,
+      source: '추가 과세항목',
+    })
+  }
+  const classificationAdj = Math.round(entry.classificationAdjustment ?? 0)
+  if (classificationAdj !== 0) {
+    diffComponents.push({
+      kind: 'CLASSIFICATION',
+      label: '과세·비과세 정정',
+      amount: classificationAdj,
+      source: '과세 정정',
+    })
+  }
+
+  // 5. 무급공제 (결근·무급휴무)
+  if (unpaidDeduction > 0) {
+    diffComponents.push({
+      kind: 'UNPAID_DEDUCTION',
+      label: '무급결근·휴무 차감',
+      amount: -unpaidDeduction,
+      source: '근태·기타메모 공제',
+    })
+  }
+
+  const explainedDiff = diffComponents.reduce((sum, c) => sum + c.amount, 0)
+  const residualDiff = baseDiff - explainedDiff
+
+  // Strict verification: NEVER force-fit if residual exceeds 10원 rounding tolerance or no component exists
+  const isVerified = diffComponents.length > 0 && Math.abs(residualDiff) <= 10
+  const verificationStatus: Exclude<DiffVerificationStatus, '공단값 미입력'> = isVerified
+    ? '차액 사유 확인'
+    : '상세 확인 요망'
+
+  const componentText = diffComponents
+    .map((c) => `${c.label} ${formatSignedWon(c.amount)}`)
+    .join(' + ')
+
+  const verificationDetail = isVerified
+    ? `${componentText}${residualDiff === 0 ? ' → 차액 정확 일치' : ` (원단위 차이 ${formatSignedWon(residualDiff)})`}`
+    : diffComponents.length > 0
+      ? `확인 항목(${componentText}) 반영 후 미확인 잔여 차액 ${formatSignedWon(residualDiff)} · 급여명세·기타메모·공단 보수월액 직접 대조 필요`
+      : `기타메모·일할계산·변동급·휴직 차감·보수월액 변동 기준에서 차액(${formatSignedWon(baseDiff)}) 일치 원인을 찾지 못함 · 상세 확인 요망`
+
+  return {
+    monthlyBasePay,
+    prorationRate,
+    bonus,
+    overtimePay,
+    taxableAllowance,
+    retroPay,
+    otherEarnings,
+    additionalTaxablePay,
+    unpaidDeduction,
+    attendanceMemo,
+    entryMemo,
+    diffComponents,
+    explainedDiff,
+    residualDiff,
+    verificationStatus,
+    verificationDetail,
+  }
+}
+
 export function buildRemunerationDataset(input: {
   year: number
   employees: EmployeeView[]
@@ -191,8 +577,23 @@ export function buildRemunerationDataset(input: {
   leaves: LeaveCase[]
   dailyRecords: DailyWorkRecord[]
   companyInfo: CompanyInfo
+  attendanceMonthly?: AttendanceMonthlySummary[]
+  socialInsuranceProfiles?: SocialInsuranceProfile[]
+  dependents?: Dependent[]
 }): RemunerationDataset {
-  const { year, employees, runs, resultsByRun, entriesByRun, leaves, dailyRecords, companyInfo } = input
+  const {
+    year,
+    employees,
+    runs,
+    resultsByRun,
+    entriesByRun,
+    leaves,
+    dailyRecords,
+    companyInfo,
+    attendanceMonthly = [],
+    socialInsuranceProfiles = [],
+    dependents = [],
+  } = input
   const yearPrefix = `${year}-`
   const yearRuns = runs
     .filter((r) => r.period.startsWith(yearPrefix))
@@ -202,6 +603,16 @@ export function buildRemunerationDataset(input: {
   const selectedRuns = paidRuns.length > 0 ? paidRuns : nonDraftRuns.length > 0 ? nonDraftRuns : yearRuns
   const runMode: RemunerationDataset['runMode'] =
     paidRuns.length > 0 ? 'PAID' : selectedRuns.length > 0 ? 'FALLBACK' : 'NONE'
+
+  const empMap = new Map(employees.map((e) => [e.employmentId, e]))
+  const attMap = new Map(attendanceMonthly.map((a) => [`${a.employmentId}|${a.period}`, a]))
+  const profileMap = new Map<string, SocialInsuranceProfile>()
+  for (const p of socialInsuranceProfiles) {
+    const prev = profileMap.get(p.employmentId)
+    if (!prev || p.effectiveStartDate >= prev.effectiveStartDate) {
+      profileMap.set(p.employmentId, p)
+    }
+  }
 
   type Agg = {
     employmentId: string
@@ -226,6 +637,7 @@ export function buildRemunerationDataset(input: {
 
     for (const res of results) {
       const entry = entryMap.get(res.employmentId)
+      const emp = empMap.get(res.employmentId)
       const prev = aggs.get(res.employmentId) ?? {
         employmentId: res.employmentId,
         nameSnapshot: entry?.employeeNameSnapshot ?? '',
@@ -246,6 +658,34 @@ export function buildRemunerationDataset(input: {
       const monthlyReported = Math.round(
         entry?.employmentInsuranceBaseMonthly || entry?.healthBaseMonthly || entry?.monthlyBasePay || 0,
       )
+      const baseDiff = ledgerTaxable - monthlyReported
+      const attendanceSummary = attMap.get(`${res.employmentId}|${run.period}`)
+
+      const analyzed = analyzeMonthlyDiff({
+        period: run.period,
+        entry,
+        result: res,
+        reportedBase: monthlyReported,
+        ledgerTaxable,
+        baseDiff,
+        attendanceSummary,
+        leaves,
+        employee: emp,
+      })
+
+      const insuranceIssues = evaluateEmployeeInsuranceIssues({
+        employee: emp,
+        employmentId: res.employmentId,
+        employeeNumber: emp?.employeeNumber ?? entry?.employeeNumberSnapshot ?? '',
+        employeeName: emp?.name ?? entry?.employeeNameSnapshot ?? '',
+        period: run.period,
+        profile: profileMap.get(res.employmentId),
+        dependents,
+        leaves,
+        entry,
+        result: res,
+      })
+
       prev.paidMonths += 1
       prev.ledgerGrossTotal += grossPay
       prev.ledgerNonTaxTotal += nonTaxable
@@ -259,14 +699,28 @@ export function buildRemunerationDataset(input: {
         nonTaxable,
         ledgerTaxable,
         reportedBase: monthlyReported,
-        baseDiff: ledgerTaxable - monthlyReported,
-        bonus: Math.round(entry?.bonus ?? 0),
-        overtimePay: Math.round(entry?.overtimePay ?? 0),
-        taxableAllowance: Math.round(entry?.taxableAllowance ?? 0),
+        baseDiff,
+        monthlyBasePay: analyzed.monthlyBasePay,
+        prorationRate: analyzed.prorationRate,
+        bonus: analyzed.bonus,
+        overtimePay: analyzed.overtimePay,
+        taxableAllowance: analyzed.taxableAllowance,
+        retroPay: analyzed.retroPay,
+        otherEarnings: analyzed.otherEarnings,
+        additionalTaxablePay: analyzed.additionalTaxablePay,
+        unpaidDeduction: analyzed.unpaidDeduction,
         nationalPension: Math.round(res.nationalPension ?? 0),
         healthInsurance: Math.round(res.healthInsurance ?? 0),
         longTermCare: Math.round(res.longTermCareInsurance ?? 0),
         employmentInsurance: Math.round(res.employmentInsurance ?? 0),
+        attendanceMemo: analyzed.attendanceMemo,
+        entryMemo: analyzed.entryMemo,
+        diffComponents: analyzed.diffComponents,
+        explainedDiff: analyzed.explainedDiff,
+        residualDiff: analyzed.residualDiff,
+        verificationStatus: analyzed.verificationStatus,
+        verificationDetail: analyzed.verificationDetail,
+        insuranceIssues,
       })
       if (!prev.nameSnapshot && entry?.employeeNameSnapshot) prev.nameSnapshot = entry.employeeNameSnapshot
       if (!prev.employeeNumberSnapshot && entry?.employeeNumberSnapshot) {
@@ -281,7 +735,6 @@ export function buildRemunerationDataset(input: {
     }
   }
 
-  const empMap = new Map(employees.map((e) => [e.employmentId, e]))
   const postalCode = extractPostalCode(companyInfo.address)
   const impositionCode = companyInfo.impositionCode ?? ''
   const yearStart = `${year}-01-01`
@@ -305,6 +758,21 @@ export function buildRemunerationDataset(input: {
       const termDate = rawTerm && rawTerm.startsWith(yearPrefix) ? rawTerm : ''
       const reportedSum = agg.reportedBaseSum > 0 ? agg.reportedBaseSum : null
 
+      const uniqueBadges = new Set<string>()
+      let annualExpectedNoticeDiff = 0
+      let hasLtcReduction = false
+      let ltcReductionBasisLabel = ''
+      for (const m of agg.monthlyBreakdown) {
+        annualExpectedNoticeDiff += m.insuranceIssues.noticeDiffTotal
+        if (m.insuranceIssues.hasLtcReduction) {
+          hasLtcReduction = true
+          ltcReductionBasisLabel = m.insuranceIssues.ltcReductionBasisLabel
+        }
+        for (const iss of m.insuranceIssues.issues) {
+          uniqueBadges.add(iss.shortBadge)
+        }
+      }
+
       return {
         id: `rem-${year}-${agg.employmentId}`,
         employmentId: agg.employmentId,
@@ -320,6 +788,11 @@ export function buildRemunerationDataset(input: {
         agencyEmploymentTotal: reportedSum,
         agencySource: reportedSum !== null ? 'AUTO_BASE' : 'NONE',
         monthlyBreakdown: agg.monthlyBreakdown,
+        insuranceIssueCount: uniqueBadges.size,
+        insuranceIssueSummary: [...uniqueBadges].join(' · '),
+        hasLtcReduction,
+        ltcReductionBasisLabel,
+        annualExpectedNoticeDiff,
         '성명': emp?.name ?? agg.nameSnapshot ?? '',
         '주민(외국인)등록번호': emp?.syntheticIdentifier ?? '',
         '① 보험료 부과구분': impositionCode,
@@ -383,6 +856,61 @@ export function evaluateRemunerationRow(row: RemunerationRow): EvaluatedRemunera
     status = '일치'
   }
 
+  const reportedMonthlySum = row.monthlyBreakdown.reduce((s, m) => s + m.reportedBase, 0)
+  const verifiedDiffMonths = row.monthlyBreakdown.filter(
+    (m) => m.verificationStatus === '차액 사유 확인',
+  ).length
+  const unexplainedDiffMonths = row.monthlyBreakdown.filter(
+    (m) => m.verificationStatus === '상세 확인 요망',
+  ).length
+  const agencyBaseForCompare = row.agencyEmploymentTotal ?? row.agencyIndustrialTotal
+  const agencyVsReportedDiff =
+    agencyBaseForCompare === null ? 0 : agencyBaseForCompare - reportedMonthlySum
+  const monthlyResidualSum = row.monthlyBreakdown.reduce((s, m) => s + m.residualDiff, 0)
+  const unexplainedDiffAmount =
+    agencyBaseForCompare === null
+      ? 0
+      : monthlyResidualSum - agencyVsReportedDiff
+
+  let verificationStatus: DiffVerificationStatus
+  let verificationReason: string
+
+  if (status === '공단값 미입력') {
+    verificationStatus = '공단값 미입력'
+    verificationReason = '공단 보수총액 미입력'
+  } else if (
+    (industrialDiff === 0 || industrialDiff === null) &&
+    (employmentDiff === 0 || employmentDiff === null) &&
+    unexplainedDiffMonths === 0 &&
+    Math.abs(agencyVsReportedDiff) <= 10
+  ) {
+    verificationStatus = '일치'
+    verificationReason =
+      verifiedDiffMonths > 0
+        ? `연간 합계 일치 (월별 상계 변동 ${verifiedDiffMonths}개월 검증 완료)`
+        : '급여대장 과세보수와 공단 기신고 보수총액 일치'
+  } else if (row.monthlyBreakdown.length === 0) {
+    verificationStatus = '상세 확인 요망'
+    verificationReason = '연동된 월별 급여 실행 내역 없음 · 급여대장 및 공단 파일 직접 대조 요망'
+  } else if (Math.abs(agencyVsReportedDiff) > 10) {
+    verificationStatus = '상세 확인 요망'
+    verificationReason = `공단 기재액과 당사 기신고 보수월액 누계 차이 ${formatSignedWon(agencyVsReportedDiff)} · 공단 취득·변경신고 이력 직접 확인 요망`
+  } else if (unexplainedDiffMonths > 0) {
+    verificationStatus = '상세 확인 요망'
+    verificationReason = `미확인 차액 ${unexplainedDiffMonths}개월 (잔여 ${formatSignedWon(monthlyResidualSum)}) · 기타메모·급여명세 상세 확인 요망`
+  } else if (verifiedDiffMonths > 0) {
+    verificationStatus = '차액 사유 확인'
+    const topCauses = row.monthlyBreakdown
+      .filter((m) => m.verificationStatus === '차액 사유 확인')
+      .flatMap((m) => m.diffComponents)
+      .slice(0, 3)
+      .map((c) => `${c.label} ${formatSignedWon(c.amount)}`)
+    verificationReason = `${verifiedDiffMonths}개월 차액 사유 검증 완료 (${topCauses.join(', ')})`
+  } else {
+    verificationStatus = '상세 확인 요망'
+    verificationReason = `산재·고용 공단 기재액 상호 불일치 또는 미확인 차액 · 상세 확인 요망`
+  }
+
   return {
     filedIndustrial,
     filedEmployment,
@@ -391,6 +919,12 @@ export function evaluateRemunerationRow(row: RemunerationRow): EvaluatedRemunera
     primaryDiff,
     filingVsLedgerDiff,
     status,
+    verificationStatus,
+    verificationReason,
+    verifiedDiffMonths,
+    unexplainedDiffMonths,
+    agencyVsReportedDiff,
+    unexplainedDiffAmount,
   }
 }
 
@@ -400,8 +934,11 @@ export function summarizeRemuneration(
 ): RemunerationSummaryStats {
   let matchedCount = 0
   let mismatchCount = 0
+  let verifiedDiffCount = 0
+  let needsDetailCheckCount = 0
   let leaveReviewCount = 0
   let missingAgencyCount = 0
+  let insuranceIssueRowCount = 0
   let ledgerGrossSum = 0
   let ledgerNonTaxSum = 0
   let ledgerTaxableSum = 0
@@ -418,6 +955,11 @@ export function summarizeRemuneration(
     else if (ev.status === '차액 발생') mismatchCount += 1
     else if (ev.status === '휴직 검토') leaveReviewCount += 1
     else missingAgencyCount += 1
+
+    if (ev.verificationStatus === '차액 사유 확인') verifiedDiffCount += 1
+    else if (ev.verificationStatus === '상세 확인 요망') needsDetailCheckCount += 1
+
+    if (row.insuranceIssueCount > 0) insuranceIssueRowCount += 1
 
     ledgerGrossSum += row.ledgerGrossTotal
     ledgerNonTaxSum += row.ledgerNonTaxTotal
@@ -443,8 +985,11 @@ export function summarizeRemuneration(
     totalCount: rows.length,
     matchedCount,
     mismatchCount,
+    verifiedDiffCount,
+    needsDetailCheckCount,
     leaveReviewCount,
     missingAgencyCount,
+    insuranceIssueRowCount,
     ledgerGrossSum,
     ledgerNonTaxSum,
     ledgerTaxableSum,
@@ -577,24 +1122,56 @@ export function formatSignedWon(value: number | null): string {
 
 export function summarizeMonthlyDiffCauses(items: MonthlyRemunerationItem[]) {
   const diffMonths = items.filter((m) => m.baseDiff !== 0)
+  const verifiedMonths = diffMonths.filter((m) => m.verificationStatus === '차액 사유 확인')
+  const unexplainedMonths = diffMonths.filter((m) => m.verificationStatus === '상세 확인 요망')
   const totalBonus = diffMonths.reduce((s, m) => s + m.bonus, 0)
   const totalOvertime = diffMonths.reduce((s, m) => s + m.overtimePay, 0)
   const totalAllowance = diffMonths.reduce((s, m) => s + m.taxableAllowance, 0)
+  const totalProrationDiff = diffMonths.reduce(
+    (s, m) => s + m.diffComponents.filter((c) => c.kind === 'PRORATION').reduce((a, b) => a + b.amount, 0),
+    0,
+  )
+  const totalLeaveDiff = diffMonths.reduce(
+    (s, m) => s + m.diffComponents.filter((c) => c.kind === 'LEAVE_BASE').reduce((a, b) => a + b.amount, 0),
+    0,
+  )
+  const totalBaseMismatch = diffMonths.reduce(
+    (s, m) =>
+      s + m.diffComponents.filter((c) => c.kind === 'BASE_MISMATCH').reduce((a, b) => a + b.amount, 0),
+    0,
+  )
+  const totalResidual = diffMonths.reduce((s, m) => s + m.residualDiff, 0)
+
   const parts: string[] = []
+  if (totalProrationDiff !== 0) parts.push(`중도입·퇴사 일할계산 ${formatSignedWon(totalProrationDiff)}`)
+  if (totalLeaveDiff !== 0) parts.push(`휴직·단축근무 차감 ${formatSignedWon(totalLeaveDiff)}`)
+  if (totalBaseMismatch !== 0) parts.push(`보수월액 변동 미반영 ${formatSignedWon(totalBaseMismatch)}`)
   if (totalBonus > 0) parts.push(`상여금 ${totalBonus.toLocaleString()}원`)
   if (totalOvertime > 0) parts.push(`연장·야간·휴일수당 ${totalOvertime.toLocaleString()}원`)
   if (totalAllowance > 0) parts.push(`과세수당 ${totalAllowance.toLocaleString()}원`)
-  const causeText =
-    diffMonths.length === 0
-      ? '모든 지급월이 공단 기신고 보수월액과 일치합니다.'
-      : parts.length > 0
-        ? `차액 발생 ${diffMonths.length}개월 · 주요 변동 요인: ${parts.join(', ')}`
-        : `차액 발생 ${diffMonths.length}개월 (일할계산·보수월액 변경 또는 소급분 확인 필요)`
+
+  let causeText: string
+  if (diffMonths.length === 0) {
+    causeText = '모든 지급월이 공단 기신고 보수월액과 일치합니다.'
+  } else if (unexplainedMonths.length === 0) {
+    causeText = `차액 사유 확인 (${verifiedMonths.length}개월 정확 검증) · ${parts.join(', ')}`
+  } else {
+    causeText = `상세 확인 요망 (${unexplainedMonths.length}개월 미확인 잔여 ${formatSignedWon(totalResidual)}${
+      parts.length > 0 ? ` · 확인 항목: ${parts.join(', ')}` : ''
+    })`
+  }
+
   return {
     diffMonths,
+    verifiedMonths,
+    unexplainedMonths,
     totalBonus,
     totalOvertime,
     totalAllowance,
+    totalProrationDiff,
+    totalLeaveDiff,
+    totalBaseMismatch,
+    totalResidual,
     causeText,
   }
 }
