@@ -74,10 +74,22 @@ export function PayrollPage({service,onNotice,employees,organizations}:{service:
   const totals=useMemo(()=>results.reduce((acc,v)=>({gross:acc.gross+v.grossPay,ded:acc.ded+v.totalDeductions,net:acc.net+v.netPay,warnings:acc.warnings+v.warnings.length,errors:acc.errors+v.errors.length}),{gross:0,ded:0,net:0,warnings:0,errors:0}),[results])
 
   const refreshRuns=async()=>setRuns(await service.runs())
-  const refreshSelected=async(id:string)=>{ setEntries(await service.entries(id)); setResults(await service.results(id)) }
+  // A detail dialog captures its row at click time. Publish inputs and results together.
+  const activeRun=useRef<string|null>(null)
+  const refreshSelected=async(id:string)=>{
+    const [inputs,calculated]=await Promise.all([service.entries(id),service.results(id)])
+    if(activeRun.current!==id)return
+    setEntries(inputs)
+    setResults(calculated)
+  }
   const refreshReference=async()=>{const [a,l,r,y,i]=await Promise.all([service.attendance(),service.annualLeave(),service.retirementSettlements(),service.yearEndTaxCases(),service.itemMasters()]);setAttendance(a);setLeave(l);setRetirement(r);setYearEnd(y);setItems(i)}
   useEffect(()=>{void Promise.all([refreshRuns(),refreshReference()])},[])
-  useEffect(()=>{if(selectedId)void refreshSelected(selectedId);else{setEntries([]);setResults([]);setSelectedRows(new Set())}},[selectedId])
+  useEffect(()=>{
+    activeRun.current=selectedId
+    if(selectedId)void refreshSelected(selectedId)
+    else{setEntries([]);setResults([]);setSelectedRows(new Set())}
+    return ()=>{activeRun.current=null}
+  },[selectedId])
 
   const act=async(fn:()=>Promise<unknown>,message?:string)=>{ setBusy(true); try{await fn();await refreshRuns();await refreshReference();if(selectedId)await refreshSelected(selectedId);if(message)onNotice(message)}catch(err){onNotice(err instanceof Error?err.message:'급여 처리 중 오류가 발생했습니다.')}finally{setBusy(false)} }
 

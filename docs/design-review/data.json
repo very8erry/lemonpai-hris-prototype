@@ -5933,7 +5933,7 @@
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "45727662f7f46d0d6853b21d1fc8d8325e9539fdc7d15388a457dc961583ce6d"
+      "sha256": "833579892d04afd30020374b9eb0773ede584e80b257f5cf58975b23cfea1ae4"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
