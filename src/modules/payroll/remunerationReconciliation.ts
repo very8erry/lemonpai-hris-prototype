@@ -329,7 +329,7 @@ function analyzeMonthlyDiff(input: {
   const additionalItems: Array<{ label: string; amount: number }> = []
   if (result.nonTaxInsuranceBreakdown && result.nonTaxInsuranceBreakdown.length > 0) {
     for (const row of result.nonTaxInsuranceBreakdown) {
-      if (LEGACY_ITEM_CODES.has(row.code)) continue
+      if (!row.code.startsWith('P') || LEGACY_ITEM_CODES.has(row.code)) continue
       const amt = Math.round(row.taxable ?? 0)
       if (amt > 0) {
         additionalItems.push({
@@ -340,7 +340,7 @@ function analyzeMonthlyDiff(input: {
     }
   } else if (applied) {
     for (const [code, rawAmt] of Object.entries(applied)) {
-      if (LEGACY_ITEM_CODES.has(code)) continue
+      if (!code.startsWith('P') || LEGACY_ITEM_CODES.has(code)) continue
       const amt = Math.round(rawAmt ?? 0)
       if (amt > 0) {
         additionalItems.push({

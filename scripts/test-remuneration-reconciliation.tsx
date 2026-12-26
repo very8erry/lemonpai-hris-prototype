@@ -1,6 +1,7 @@
 import React from 'react'
 import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { IndexedDbHrRepository } from '../src/infrastructure/db/indexedDb'
 import { PayrollService } from '../src/modules/payroll/payrollService'
@@ -472,4 +473,120 @@ assert(cellCurrencyHtml.includes('currencyCellInput'), '테이블 금액 입력�
 assert(cellCurrencyHtml.includes('inputMode="numeric"'), '모바일 숫자 키패드 힌트(inputMode="numeric")가 있어야 함')
 assert(!markup.includes('type="number"'), '보수총액신고서의 금액 입력칸에 type="number"가 남지 않아야 함')
 
-console.log('✅ Remuneration reconciliation, diff verification, reduction rates, currency UX & UI linkage test passed')
+// 8. Regression: deduction codes (T101~T107) in appliedItemAmounts must NEVER leak into additionalItems
+const emp2 = employees.find((e) => e.employeeNumber === 'E00002')!
+const runOct26 = makeRun(2026, 10, 'PAID')
+const entryOct26: PayrollEntry = {
+  ...makeEntry(runOct26, emp2, 4916667),
+  taxableAllowance: 244000,
+  nonTaxableAllowance: 0,
+  memo: '가상 계절수당',
+}
+const resOct26: PayrollResult = {
+  ...makeResult(runOct26, emp2, 5160667, 0),
+  basePay: 4916667,
+  nationalPension: 233510,
+  healthInsurance: 176750,
+  longTermCareInsurance: 23220,
+  employmentInsurance: 44250,
+  incomeTax: 280000,
+  localIncomeTax: 28000,
+  appliedItemAmounts: {
+    P101: 4916667,
+    P138: 244000,
+    T101: 280000,
+    T102: 28000,
+    T103: 233510,
+    T104: 176750,
+    T105: 23220,
+    T106: 44250,
+  },
+  nonTaxInsuranceBreakdown: [],
+}
+const dsOct26Regression = buildRemunerationDataset({
+  year: 2026,
+  employees,
+  runs: [runOct26],
+  resultsByRun: new Map([[runOct26.id, [resOct26]]]),
+  entriesByRun: new Map([[runOct26.id, [entryOct26]]]),
+  leaves: [],
+  dailyRecords: [],
+  companyInfo,
+})
+const e2Oct = dsOct26Regression.rows[0].monthlyBreakdown[0]
+assert.equal(e2Oct.baseDiff, 244000)
+assert.equal(e2Oct.additionalTaxablePay, 0, 'T* 공제 코드가 추가 과세수당에 합산되지 않아야 함')
+assert.equal(e2Oct.residualDiff, 0, '과세수당 +244,000원이 정확히 소명되어 잔여 차액 0원이어야 함')
+assert.equal(e2Oct.verificationStatus, '차액 사유 확인')
+assert(
+  !e2Oct.verificationDetail.includes('T103') && !e2Oct.verificationDetail.includes('T101'),
+  '검증 문구에 공제 코드(T101/T103)가 노출되지 않아야 함',
+)
+assert(
+  !e2Oct.diffComponents.some((c) => c.label.includes('T10')),
+  '차액 사유 항목에 공제 코드(T10*)가 포함되지 않아야 함',
+)
+
+// 8b. Check real seeded 2026 payroll runs for E00002 (no T* leakage across seeded runs)
+const allRuns = await repo.listPayrollRuns()
+const seed2026Runs = allRuns.filter((r) => r.period.startsWith('2026-'))
+const seedResultsByRun = new Map<string, PayrollResult[]>()
+const seedEntriesByRun = new Map<string, PayrollEntry[]>()
+for (const r of seed2026Runs) {
+  seedResultsByRun.set(r.id, await repo.listPayrollResults(r.id))
+  seedEntriesByRun.set(r.id, await repo.listPayrollEntries(r.id))
+}
+const seedDs26 = buildRemunerationDataset({
+  year: 2026,
+  employees,
+  runs: seed2026Runs,
+  resultsByRun: seedResultsByRun,
+  entriesByRun: seedEntriesByRun,
+  leaves: await repo.listLeaveCases(),
+  dailyRecords: await repo.listDailyWorkRecords(),
+  companyInfo,
+})
+const seedE2 = seedDs26.rows.find((r) => r.employeeNumber === 'E00002')
+if (seedE2) {
+  for (const m of seedE2.monthlyBreakdown) {
+    assert(
+      !m.verificationDetail.includes('T103') && !m.verificationDetail.includes('T101'),
+      `시드 데이터 E00002 ${m.period}에 공제 코드 오혼입이 없어야 함: ${m.verificationDetail}`,
+    )
+  }
+  const seedE2Oct = seedE2.monthlyBreakdown.find((m) => m.period === '2026-10')
+  if (seedE2Oct) {
+    assert.equal(
+      seedE2Oct.verificationStatus,
+      '차액 사유 확인',
+      `시드 데이터 E00002 2026-10은 차액 사유 확인이어야 함 (실제: ${seedE2Oct.verificationStatus} / ${seedE2Oct.verificationDetail})`,
+    )
+    assert.equal(seedE2Oct.residualDiff, 0)
+  }
+}
+
+// 9. Static assertions for detail modal wrapping & whitespace reallocation
+const worksheetSrc = readFileSync(
+  new URL('../src/modules/payroll/RemunerationWorksheet.tsx', import.meta.url),
+  'utf8',
+)
+const remCssSrc = readFileSync(
+  new URL('../src/modules/payroll/remuneration.css', import.meta.url),
+  'utf8',
+)
+assert(worksheetSrc.includes('remDetailTable'), '월별 상세 모달 테이블은 remDetailTable 클래스를 사용해야 함')
+assert(worksheetSrc.includes('isCompactIssue'), '이슈가 없는 경우 공단 고지·감면 이슈 열을 축소해야 함')
+assert(worksheetSrc.includes('remVerifyCell'), '차액 사유 검증 열은 remVerifyCell 클래스를 사용해야 함')
+assert(worksheetSrc.includes('remIssueCol'), '공단 고지·감면 이슈 열은 remIssueCol 클래스를 사용해야 함')
+assert(!worksheetSrc.includes('remReasonCell'), '잘림을 유발하던 공용 remReasonCell을 제거해야 함')
+assert(
+  remCssSrc.includes('.dataTableViewport .remDetailTable td.remVerifyCell') &&
+    remCssSrc.includes('white-space: normal;'),
+  'remVerifyCell은 dataTableViewport nowrap을 덮어써 줄바꿈되어야 함',
+)
+assert(
+  remCssSrc.includes('.dataTableViewport .remDetailTable.isCompactIssue td.remIssueCol'),
+  '이슈 없는 경우 remIssueCol이 컴팩트하게 축소되는 CSS가 있어야 함',
+)
+
+console.log('✅ Remuneration reconciliation, diff verification, reduction rates, currency UX, T* filter & detail modal layout test passed')

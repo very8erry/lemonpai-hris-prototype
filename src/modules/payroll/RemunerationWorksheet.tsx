@@ -1053,21 +1053,27 @@ export function RemunerationWorksheet({
 
               {detailRow.monthlyBreakdown.length === 0 ? (
                 <p className="remStatusNote">연동된 월별 급여 실행 내역이 없습니다. (수기 추가 또는 공단 단독 행)</p>
-              ) : (
+              ) : (() => {
+                const hasAnyMonthlyIssue = detailRow.monthlyBreakdown.some(
+                  (m) => m.insuranceIssues.issues.length > 0,
+                )
+                return (
                 <ScrollTable>
-                  <table className="remTable">
+                  <table className={`remTable remDetailTable${hasAnyMonthlyIssue ? '' : ' isCompactIssue'}`}>
                     <thead>
                       <tr>
-                        <th>귀속월</th>
-                        <th className="center">차액 검증</th>
-                        <th className="num">급여대장 과세보수</th>
-                        <th className="num">공단 기신고 보수월액</th>
-                        <th className="num">월 보수 차액</th>
-                        <th>차액 사유 검증 · 기타메모 대조</th>
-                        <th className="num">국민연금</th>
-                        <th className="num">건강·장기요양</th>
-                        <th className="num">고용보험(공제)</th>
-                        <th>공단 고지·감면 이슈</th>
+                        <th className="remDetailCompactCol">귀속월</th>
+                        <th className="center remDetailCompactCol">차액 검증</th>
+                        <th className="num remDetailCompactCol">급여대장 과세보수</th>
+                        <th className="num remDetailCompactCol">공단 기신고 보수월액</th>
+                        <th className="num remDetailCompactCol">월 보수 차액</th>
+                        <th className="remVerifyCol">차액 사유 검증 · 기타메모 대조</th>
+                        <th className="num remDetailCompactCol">국민연금</th>
+                        <th className="num remDetailCompactCol">건강·장기요양</th>
+                        <th className="num remDetailCompactCol">고용보험(공제)</th>
+                        <th className={`remIssueCol${hasAnyMonthlyIssue ? '' : ' center'}`}>
+                          공단 고지·감면 이슈
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1082,25 +1088,25 @@ export function RemunerationWorksheet({
                                 : ''
                           }
                         >
-                          <td>
+                          <td className="remDetailCompactCol">
                             <strong>{m.period}</strong>
                             <div className="remEmployeeSub">지급 {m.payDate}</div>
                           </td>
-                          <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                          <td className="remDetailCompactCol" style={{ textAlign: 'center' }}>
                             <span
                               className={`remStatusPill ${verificationPillClass(m.verificationStatus)}`}
                             >
                               {m.verificationStatus}
                             </span>
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             <strong>{m.ledgerTaxable.toLocaleString()}원</strong>
                             <div className="remLedgerSub">비과세 {m.nonTaxable.toLocaleString()}원</div>
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             {m.reportedBase.toLocaleString()}원
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             <span
                               className={`remDiffValue ${
                                 m.baseDiff === 0 ? 'zero' : m.baseDiff > 0 ? 'pos' : 'neg'
@@ -1109,17 +1115,17 @@ export function RemunerationWorksheet({
                               {formatSignedWon(m.baseDiff)}
                             </span>
                           </td>
-                          <td className="remReasonCell">
-                            <div>{m.verificationDetail}</div>
-                            <div className="remMemoSub">
-                              근태 기타메모: {m.attendanceMemo}
-                              {m.entryMemo ? ` · 급여메모: ${m.entryMemo}` : ''}
-                            </div>
+                          <td className="remVerifyCell">
+                            <div className="remVerifyMain">{m.verificationDetail}</div>
+                            <div className="remMemoSub">근태 기타메모: {m.attendanceMemo}</div>
+                            {m.entryMemo && (
+                              <div className="remMemoSub">급여메모: {m.entryMemo}</div>
+                            )}
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             {m.nationalPension.toLocaleString()}원
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             {m.healthInsurance.toLocaleString()}원
                             <div className="remLedgerSub">
                               장기 {m.longTermCare.toLocaleString()}원
@@ -1128,10 +1134,10 @@ export function RemunerationWorksheet({
                                 : ''}
                             </div>
                           </td>
-                          <td className="num" style={{ textAlign: 'right' }}>
+                          <td className="num remDetailCompactCol" style={{ textAlign: 'right' }}>
                             {m.employmentInsurance.toLocaleString()}원
                           </td>
-                          <td className="remReasonCell">
+                          <td className="remIssueCol">
                             {m.insuranceIssues.issues.length === 0 ? (
                               <span className="insIssuePill ok">정상</span>
                             ) : (
@@ -1155,21 +1161,22 @@ export function RemunerationWorksheet({
                     </tbody>
                     <tfoot>
                       <tr>
-                        <td>연간 합계</td>
-                        <td />
-                        <td className="num">{mSum.gross.toLocaleString()}원</td>
-                        <td className="num">{mSum.base.toLocaleString()}원</td>
-                        <td className="num">{formatSignedWon(mSum.diff)}</td>
-                        <td />
-                        <td className="num">{mSum.np.toLocaleString()}원</td>
-                        <td className="num">{(mSum.hi + mSum.ltc).toLocaleString()}원</td>
-                        <td className="num">{mSum.ei.toLocaleString()}원</td>
-                        <td>고지차액 {formatSignedWon(mSum.noticeDiff)}</td>
+                        <td className="remDetailCompactCol">연간 합계</td>
+                        <td className="remDetailCompactCol" />
+                        <td className="num remDetailCompactCol">{mSum.gross.toLocaleString()}원</td>
+                        <td className="num remDetailCompactCol">{mSum.base.toLocaleString()}원</td>
+                        <td className="num remDetailCompactCol">{formatSignedWon(mSum.diff)}</td>
+                        <td className="remVerifyCell" />
+                        <td className="num remDetailCompactCol">{mSum.np.toLocaleString()}원</td>
+                        <td className="num remDetailCompactCol">{(mSum.hi + mSum.ltc).toLocaleString()}원</td>
+                        <td className="num remDetailCompactCol">{mSum.ei.toLocaleString()}원</td>
+                        <td className="remIssueCol">고지차액 {formatSignedWon(mSum.noticeDiff)}</td>
                       </tr>
                     </tfoot>
                   </table>
                 </ScrollTable>
-              )}
+                )
+              })()}
             </div>
           </Modal>
         )

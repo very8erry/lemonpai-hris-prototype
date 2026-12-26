@@ -560,11 +560,77 @@
 }
 
 .remDetailModal {
-  width: min(1080px, 95vw) !important;
-  max-width: min(1080px, 95vw) !important;
+  width: min(1240px, 96vw) !important;
+  max-width: min(1240px, 96vw) !important;
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.dataTableViewport .remDetailTable {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.dataTableViewport .remDetailTable th,
+.dataTableViewport .remDetailTable td {
+  padding: 7px 8px;
+  vertical-align: top;
+}
+
+.dataTableViewport .remDetailTable th.remDetailCompactCol,
+.dataTableViewport .remDetailTable td.remDetailCompactCol {
+  width: 1%;
+  white-space: nowrap;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.dataTableViewport .remDetailTable th.remVerifyCol,
+.dataTableViewport .remDetailTable td.remVerifyCell {
+  width: auto;
+  min-width: 300px;
+  max-width: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.45;
+}
+
+.dataTableViewport .remDetailTable.isCompactIssue th.remVerifyCol,
+.dataTableViewport .remDetailTable.isCompactIssue td.remVerifyCell {
+  min-width: 340px;
+}
+
+.dataTableViewport .remDetailTable th.remIssueCol,
+.dataTableViewport .remDetailTable td.remIssueCol {
+  min-width: 168px;
+  max-width: 240px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.4;
+}
+
+.dataTableViewport .remDetailTable.isCompactIssue th.remIssueCol,
+.dataTableViewport .remDetailTable.isCompactIssue td.remIssueCol {
+  width: 1%;
+  min-width: 92px;
+  max-width: 116px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.remVerifyMain {
+  font-size: 12px;
+  color: #0f172a;
+  line-height: 1.45;
 }
 
 .remDetailHeader {

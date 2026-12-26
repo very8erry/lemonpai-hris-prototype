@@ -393,12 +393,21 @@
   font-size: 11.5px;
   line-height: 1.45;
   color: #1e293b;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .remMemoSub {
   margin-top: 3px;
   font-size: 11px;
   color: #64748b;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  line-height: 1.4;
 }
 
 .remModalActions {
