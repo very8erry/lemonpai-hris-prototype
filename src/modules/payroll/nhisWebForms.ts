@@ -1,4 +1,5 @@
 import type {
+  Dependent,
   EmployeeView,
   LeaveCase,
   LeaveKind,
@@ -7,10 +8,19 @@ import type {
   PayrollRun,
 } from '../../domain/types'
 import type { CompanyInfo } from './companyInfo'
-import type { EdiRow } from './ediFiling'
+import { ediFields, emptyEdi, type EdiRow } from './ediFiling'
+import {
+  buildDependentsTableRows,
+  buildEdiLabeledRowFromEmployee,
+  ediRowsToLabeledRows,
+  labeledRowsToEdiRows,
+  type LossRemunerationTotal,
+} from './nhisInsuranceFiling'
 import { renderOfficialEdiHtml, renderOfficialNhisFormHtml } from './nhisOfficialRenderer'
 
 export type NhisFormId =
+  | 'ACQUISITION'
+  | 'LOSS'
   | 'DEPENDENT'
   | 'ACQUISITION_WITH_DEP'
   | 'WORKPLACE_CHANGE'
@@ -24,7 +34,7 @@ export type NhisFormId =
 
 export interface NhisFormCatalogItem {
   menuNo: string
-  id: NhisFormId | 'LINK_ACQUISITION' | 'LINK_LOSS'
+  id: NhisFormId
   title: string
   shortTitle: string
   formCode: string
@@ -52,12 +62,12 @@ export const nhisFormCatalog: NhisFormCatalogItem[] = [
   },
   {
     menuNo: '2-1',
-    id: 'LINK_ACQUISITION',
+    id: 'ACQUISITION',
     title: '직장가입자 자격취득신고서 (4대보험 통합)',
     shortTitle: '자격취득신고 (EDI 연동)',
     formCode: '국민건강보험법 시행규칙 [별지 제6호서식]',
-    revisionBadge: '자격취득 탭 통합 업그레이드',
-    post2024Note: '기존 4대보험 신고 > 자격취득 탭과 통합되어 EDI 엑셀·기신고자 조회·별지 제6호 공식 서식 인쇄를 한 번에 제공합니다.',
+    revisionBadge: '자격취득 탭 통합 · EDI·별지 제6호 자동 작성',
+    post2024Note: '기존 4대보험 신고 > 자격취득 탭을 통합했습니다. 가입예정자 불러오기, EDI 39열 엑셀 검증·내보내기, 별지 제6호 공식 서식 자동 분할 인쇄를 한 화면에서 제공합니다.',
     processingPeriod: '3일 (고용·산재 5일)',
     nhisUrl: 'https://www.nhis.or.kr/static/html/wbdb/f/wbdbf0101.html',
     shared4Insure: true,
@@ -78,12 +88,12 @@ export const nhisFormCatalog: NhisFormCatalogItem[] = [
   },
   {
     menuNo: '3',
-    id: 'LINK_LOSS',
+    id: 'LOSS',
     title: '직장가입자 자격상실신고서 (4대보험 통합)',
     shortTitle: '자격상실신고 (EDI 연동)',
     formCode: '국민건강보험법 시행규칙 [별지 제8호서식]',
     revisionBadge: '자격상실 탭 통합 · 보수총액 자동집계',
-    post2024Note: '기존 4대보험 신고 > 자격상실 탭과 통합되어 퇴사자의 당해/전년도 보수총액·근무개월수를 급여대장에서 자동 산출하고 별지 제8호 인쇄를 지원합니다.',
+    post2024Note: '기존 4대보험 신고 > 자격상실 탭을 통합했습니다. 상실예정자 불러오기, 당해/전년도 보수총액 자동집계, EDI 22열 엑셀 검증·내보내기, 별지 제8호 공식 서식 자동 분할 인쇄를 제공합니다.',
     processingPeriod: '3일 (고용·산재 7일)',
     nhisUrl: 'https://www.nhis.or.kr/static/html/wbdb/f/wbdbf0201.html',
     shared4Insure: true,
@@ -241,6 +251,9 @@ export function getFormFieldDefs(formId: NhisFormId): NhisFormFieldDef[] {
   ]
 
   switch (formId) {
+    case 'ACQUISITION':
+    case 'LOSS':
+      return baseCompany
     case 'DEPENDENT':
       return [
         ...baseCompany.slice(0, 3),
@@ -358,8 +371,26 @@ export function autoBuildNhisForm(input: {
   leaves: LeaveCase[]
   today: string
   selectedEmployeeId?: string
+  dependents?: Dependent[]
+  targetPeriod?: string
+  targetEmployees?: EmployeeView[]
+  lossTotalsByEmp?: Map<string, LossRemunerationTotal>
 }): NhisFormDraftState {
-  const { formId, companyInfo, employees, runs, entriesByRun, resultsByRun, leaves, today, selectedEmployeeId } = input
+  const {
+    formId,
+    companyInfo,
+    employees,
+    runs,
+    entriesByRun,
+    resultsByRun,
+    leaves,
+    today,
+    selectedEmployeeId,
+    dependents = [],
+    targetPeriod,
+    targetEmployees,
+    lossTotalsByEmp,
+  } = input
   const activeEmps = employees.filter((e) => e.status !== 'TERMINATED')
   const sortedByHireDesc = [...activeEmps].sort((a, b) => b.hireDate.localeCompare(a.hireDate))
   const pickedEmp =
@@ -397,7 +428,45 @@ export function autoBuildNhisForm(input: {
     autoNote: '',
   }
 
+  if (formId === 'ACQUISITION' || formId === 'LOSS') {
+    const ediCols = ediFields(formId)
+    const tableHeaders = ediCols.map((c) => c.label)
+    const latestRun = [...runs].sort((a, b) => b.period.localeCompare(a.period))[0]
+    const latestEntries = latestRun ? (entriesByRun.get(latestRun.id) ?? []) : []
+    const entryByEmp = new Map(latestEntries.map((e) => [e.employmentId, e]))
+
+    const resolvedTargets = targetEmployees ?? []
+    const builtRows = resolvedTargets.length
+      ? resolvedTargets.map((emp) =>
+          buildEdiLabeledRowFromEmployee({
+            kind: formId,
+            employee: emp,
+            companyInfo,
+            entry: entryByEmp.get(emp.employmentId),
+            lossTotals: lossTotalsByEmp?.get(emp.employmentId),
+          }),
+        )
+      : ediRowsToLabeledRows(formId, [emptyEdi(formId)])
+
+    const periodLabel = targetPeriod ?? today.slice(0, 7)
+    return {
+      ...baseState,
+      tableHeaders,
+      rows: builtRows,
+      sourceEmployeeIds: resolvedTargets.map((e) => e.employmentId),
+      autoNote:
+        resolvedTargets.length > 0
+          ? formId === 'ACQUISITION'
+            ? `${periodLabel} 가입예정자 ${resolvedTargets.length}명을 자동 작성했습니다. (EDI 39열·별지 제6호 공식 서식 동시 반영, 4명 초과 시 별지 자동 분할)`
+            : `${periodLabel} 상실예정자 ${resolvedTargets.length}명을 자동 작성했습니다. (당해/전년도 보수총액 자동집계·EDI 22열·별지 제8호 동시 반영)`
+          : formId === 'ACQUISITION'
+            ? `상단 '가입예정자 불러오기'로 미신고 입사자를 선택하거나, '명세 표·엑셀 연동'에서 엑셀 업로드 또는 공식 서식에 직접 입력할 수 있습니다.`
+            : `상단 '상실예정자 불러오기'로 미신고 퇴사자를 선택하거나, '명세 표·엑셀 연동'에서 엑셀 업로드 또는 공식 서식에 직접 입력할 수 있습니다.`,
+    }
+  }
+
   if (formId === 'DEPENDENT') {
+    const depRows = buildDependentsTableRows(pickedEmp, dependents, 'DEPENDENT', today)
     return {
       ...baseState,
       agencies: { nps: false, nhis: true, ei: false, iai: false },
@@ -408,23 +477,26 @@ export function autoBuildNhisForm(input: {
         subscriberPhone: pickedEmp?.mobile ?? '',
       },
       tableHeaders: ['⑦ 관계', '⑧ 성명', '⑨ 주민(외국인)등록번호', '⑩ 취득(상실)일', '⑪ 취득(상실)부호', '⑫ 장애인·유공자', '⑬ 외국인(국적·체류자격)'],
-      rows: [
-        {
-          '⑦ 관계': '배우자',
-          '⑧ 성명': '',
-          '⑨ 주민(외국인)등록번호': '',
-          '⑩ 취득(상실)일': today,
-          '⑪ 취득(상실)부호': '05 (직장가입자 취득)',
-          '⑫ 장애인·유공자': '',
-          '⑬ 외국인(국적·체류자격)': '',
-        },
-      ],
+      rows: depRows.length
+        ? depRows
+        : [
+            {
+              '⑦ 관계': '배우자',
+              '⑧ 성명': '',
+              '⑨ 주민(외국인)등록번호': '',
+              '⑩ 취득(상실)일': today,
+              '⑪ 취득(상실)부호': '05 (직장가입자 취득)',
+              '⑫ 장애인·유공자': '',
+              '⑬ 외국인(국적·체류자격)': '',
+            },
+          ],
       sourceEmployeeIds: pickedEmp ? [pickedEmp.employmentId] : [],
-      autoNote: `${pickedEmp?.name ?? '선택 직원'} 기준 사업장·가입자 정보 자동 채움 · 피부양자 성명·식별번호·소득/재산 요건(연 2,000만 원 이하) 확인 후 제출하세요. (처리기간 최대 7일)`,
+      autoNote: `${pickedEmp?.name ?? '선택 직원'} 기준 사업장·가입자 정보${depRows.length ? ` 및 등록 피부양자 ${depRows.length}명` : ''} 자동 채움 · 피부양자 성명·식별번호·소득/재산 요건(연 2,000만 원 이하) 확인 후 제출하세요. (처리기간 최대 7일)`,
     }
   }
 
   if (formId === 'ACQUISITION_WITH_DEP') {
+    const depRows = buildDependentsTableRows(pickedEmp, dependents, 'ACQUISITION_WITH_DEP', today)
     return {
       ...baseState,
       agencies: { nps: false, nhis: true, ei: false, iai: false },
@@ -435,19 +507,21 @@ export function autoBuildNhisForm(input: {
         hireDate: pickedEmp?.hireDate ?? today,
       },
       tableHeaders: ['관계', '성명', '주민(외국인)등록번호', '장애인·유공자 종별부호', '등록일', '외국인 국적', '체류자격·체류기간'],
-      rows: [
-        {
-          관계: '자녀',
-          성명: '',
-          '주민(외국인)등록번호': '',
-          '장애인·유공자 종별부호': '',
-          등록일: '',
-          '외국인 국적': '',
-          '체류자격·체류기간': '',
-        },
-      ],
+      rows: depRows.length
+        ? depRows
+        : [
+            {
+              관계: '자녀',
+              성명: '',
+              '주민(외국인)등록번호': '',
+              '장애인·유공자 종별부호': '',
+              등록일: '',
+              '외국인 국적': '',
+              '체류자격·체류기간': '',
+            },
+          ],
       sourceEmployeeIds: pickedEmp ? [pickedEmp.employmentId] : [],
-      autoNote: `신규 입사자(${pickedEmp?.name ?? ''}, 입사일 ${pickedEmp?.hireDate ?? ''}) 기준 자동 작성 · 자격취득신고서(별지 제6호)와 함께 제출하세요.`,
+      autoNote: `신규 입사자(${pickedEmp?.name ?? ''}, 입사일 ${pickedEmp?.hireDate ?? ''})${depRows.length ? ` 및 등록 피부양자 ${depRows.length}명` : ''} 기준 자동 작성 · 자격취득신고서(별지 제6호)와 함께 제출하세요.`,
     }
   }
 
@@ -730,6 +804,28 @@ export function buildNhisPrintableHtml(
   state: NhisFormDraftState,
   options?: { includeToolbar?: boolean },
 ): string {
+  if (state.formId === 'ACQUISITION' || state.formId === 'LOSS') {
+    const f = state.fields
+    const ediRows = labeledRowsToEdiRows(state.formId, state.rows)
+    return renderOfficialEdiHtml({
+      kind: state.formId,
+      companyInfo: {
+        name: f.companyName ?? '',
+        businessNumber: f.businessNumber ?? '',
+        managementNumber: f.managementNumber ?? '',
+        address: f.address ?? '',
+        representative: state.declarant || f.representative || '',
+        telephone: f.telephone ?? '',
+        occupationCode: '',
+        insuranceCode: 5,
+        departureCode: 1,
+        leavePolicy: 'FAVORABLE',
+      },
+      ediRows,
+      today: state.filingDate,
+      includeToolbar: options?.includeToolbar,
+    })
+  }
   return renderOfficialNhisFormHtml(state, options)
 }
 

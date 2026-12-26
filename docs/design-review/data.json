@@ -5285,7 +5285,7 @@
     },
     {
       "file": "src/components/DownloadActions.tsx",
-      "sha256": "846fadc4198973539dde93b80cddc2a5f5fd3acc54ceec35e54ca6ee846e231d"
+      "sha256": "80693c27c80fdc9af810ccacd98eaf4bd0352b3293e1becd9391bda47b517968"
     },
     {
       "file": "src/components/MemoReference.tsx",
@@ -5349,7 +5349,7 @@
     },
     {
       "file": "src/components/WorkbookActions.tsx",
-      "sha256": "2990691111304620942246febefe35f1c8f482c4d0eb62534e07e0e3ad63f73a"
+      "sha256": "b6cb47edf5b390bbb8b7fff246e4c13f74361d233349a2b0e4928702f091f595"
     },
     {
       "file": "src/domain/attachments.ts",
@@ -5485,7 +5485,7 @@
     },
     {
       "file": "src/modules/attendance/attendanceFiles.ts",
-      "sha256": "3dd9a4251cfaf609282ed6742576d5db23f6adafd917d2f400f9a98b78f73c34"
+      "sha256": "1707e82a3cb329d2e71c85f16c4f28cfb81ab465d773a406a0a2d77e422e996e"
     },
     {
       "file": "src/modules/attendance/AttendancePage.tsx",
@@ -5825,7 +5825,7 @@
     },
     {
       "file": "src/modules/payroll/InsuranceFilingPanel.tsx",
-      "sha256": "0b2befc4bb60ddc39a450fe58682a8807042a60cff19890c3aa5e68f9d177aff"
+      "sha256": "e4ce88a85a8a1699a0860f748a64d61c180952c34c5bbff2410f1a3d9fbee80e"
     },
     {
       "file": "src/modules/payroll/insuranceQualification.ts",
@@ -5864,12 +5864,16 @@
       "sha256": "7ca04c50f8222c9b2560d997607ab7bcd89c6b74684519c7415ea9fe82f81a76"
     },
     {
+      "file": "src/modules/payroll/nhisInsuranceFiling.ts",
+      "sha256": "48db2543833aa36a71a5a5fa8a6dce30e8d44013e6ac662c1ce0f730c001f84f"
+    },
+    {
       "file": "src/modules/payroll/NhisOfficialFormFrame.tsx",
-      "sha256": "dd8c89cae3bec549df3590ecec3ef58f627d5ad30f626e5829551cf7f08162ab"
+      "sha256": "8fdcc26e5ed0eb7a0e441aae42482f0bf5b74822ef8188b6923da042d493a17e"
     },
     {
       "file": "src/modules/payroll/nhisOfficialRenderer.ts",
-      "sha256": "740f3af0d9e2fca0807b58590211d71030527f932d986ddc161af66e9147cd03"
+      "sha256": "b041bc0141818885544418e3ea90014d38c6313a10884fce382cfe77016419d0"
     },
     {
       "file": "src/modules/payroll/nhisOfficialTemplates.json",
@@ -5877,11 +5881,11 @@
     },
     {
       "file": "src/modules/payroll/nhisWebForms.ts",
-      "sha256": "56c76c79c8076821163b401a391469718045e02be83130d3c7fdddd5336430cc"
+      "sha256": "370a73bc5e5bd01e44508a95ed003c1828f0dd15baf4abd75120ebbbc1c6b286"
     },
     {
       "file": "src/modules/payroll/NhisWebFormsPanel.tsx",
-      "sha256": "03043bfa57b35cc2b9a7228a35ee4d5336f989e09888f41170a81b4daff27ad9"
+      "sha256": "0b1c8d10a58e1e7d7b0a3e9d42e040e10a6ae91a2b6257b1598f22997176cc32"
     },
     {
       "file": "src/modules/payroll/nonTaxRules.ts",

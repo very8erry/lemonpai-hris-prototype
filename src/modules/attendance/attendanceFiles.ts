@@ -25,10 +25,42 @@ export async function exportTable(name:string,headers:string[],rows:unknown[][],
   const {default:ExcelJS}=await import('exceljs');const book=new ExcelJS.Workbook();const sheet=book.addWorksheet('자료');sheet.addRow(headers);rows.forEach(r=>{const added=sheet.addRow(r);r.forEach((v,i)=>{if(typeof v==='string')added.getCell(i+1).numFmt='@'})});sheet.views=[{state:'frozen',ySplit:1}];sheet.getRow(1).font={bold:true};sheet.columns.forEach(c=>c.width=20)
   const buffer=await book.xlsx.writeBuffer();downloadBlob(new Blob([buffer as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`${name}.xlsx`)
 }
+function excelCellToValue(cell: unknown): unknown {
+  if (cell == null) return ''
+  if (typeof cell === 'object') {
+    const obj = cell as Record<string, unknown>
+    if (Array.isArray(obj.richText)) {
+      return obj.richText.map((part) => String((part as { text?: unknown }).text ?? '')).join('')
+    }
+    if ('result' in obj && obj.result !== undefined) return obj.result
+    if ('text' in obj && obj.text !== undefined) return String(obj.text)
+    if (cell instanceof Date) return cell.toISOString().slice(0, 10)
+  }
+  return cell
+}
+function parseHtmlTableRows(html: string): string[][] {
+  if (typeof DOMParser === 'undefined') return []
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const trs = Array.from(doc.querySelectorAll('tr'))
+  return trs
+    .map((tr) => Array.from(tr.querySelectorAll('th,td')).map((c) => (c.textContent ?? '').trim()))
+    .filter((row) => row.some((v) => v !== ''))
+}
 export async function readTable(file:File):Promise<Record<string,unknown>[]> {
-  if(file.name.toLowerCase().endsWith('.json')){const data=JSON.parse(await file.text());if(!Array.isArray(data))throw new Error('근태 JSON은 행 배열이어야 합니다. 전체 백업은 JSON 백업 가져오기를 사용하세요.');return data}
+  const lower=file.name.toLowerCase()
+  if(lower.endsWith('.json')){const data=JSON.parse(await file.text());if(!Array.isArray(data))throw new Error('근태 JSON은 행 배열이어야 합니다. 전체 백업은 JSON 백업 가져오기를 사용하세요.');return data}
   let matrix:unknown[][]
-  if(file.name.toLowerCase().endsWith('.xlsx')){const {default:ExcelJS}=await import('exceljs');const book=new ExcelJS.Workbook();await book.xlsx.load(await file.arrayBuffer());const sheet=book.worksheets[0];if(!sheet)throw new Error('워크시트가 없습니다.');matrix=[];sheet.eachRow(r=>{const v=r.values as unknown[];matrix.push(v.slice(1))})}
+  if(lower.endsWith('.xlsx')){const {default:ExcelJS}=await import('exceljs');const book=new ExcelJS.Workbook();await book.xlsx.load(await file.arrayBuffer());const sheet=book.worksheets[0];if(!sheet)throw new Error('워크시트가 없습니다.');matrix=[];sheet.eachRow(r=>{const v=r.values as unknown[];matrix.push(v.slice(1).map(excelCellToValue))})}
+  else if(lower.endsWith('.xls')){
+    const buf=await file.arrayBuffer()
+    const head=new Uint8Array(buf.slice(0,8))
+    const isOle2=head.length>=4&&head[0]===0xd0&&head[1]===0xcf&&head[2]===0x11&&head[3]===0xe0
+    if(isOle2)throw new Error('구형 .xls(BIFF) 바이너리 파일은 브라우저에서 직접 파싱할 수 없습니다. 엑셀에서 .xlsx 또는 .csv로 다른 이름으로 저장 후 업로드해 주세요.')
+    const text=new TextDecoder('utf-8').decode(buf)
+    if(/<table\b/i.test(text))matrix=parseHtmlTableRows(text)
+    else if(text.includes('\t')&&!text.includes(','))matrix=text.split(/\r?\n/).map(line=>line.split('\t').map(s=>s.trim())).filter(r=>r.some(Boolean))
+    else matrix=csvDecode(text)
+  }
   else matrix=csvDecode(await file.text())
   const headers=matrix.shift()?.map(v=>String(v??'').trim())??[]
   if(new Set(headers).size!==headers.length)throw new Error('중복된 열 이름이 있습니다.')

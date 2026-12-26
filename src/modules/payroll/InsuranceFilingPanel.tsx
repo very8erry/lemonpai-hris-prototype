@@ -1,4 +1,3 @@
-import { EdiInsuranceWorksheet } from './EdiInsuranceWorksheet'
 import { NhisWebFormsPanel } from './NhisWebFormsPanel'
 import { RemunerationWorksheet } from './RemunerationWorksheet'
 import { InsuranceWorksheet } from './InsuranceWorksheet'
@@ -14,6 +13,7 @@ import { DownloadActions } from '../../components/DownloadActions'
 import { ScrollTable } from '../../components/ScrollTable'
 import { insuranceRules } from './insuranceRules'
 import { occupationCode, type FilingDraft } from '../operations/operations'
+import type { NhisFormId } from './nhisWebForms'
 
 export type InsurancePanelTab = FilingDraft['kind'] | 'PREMIUM' | 'REDUCTION_RATES'
 
@@ -37,7 +37,11 @@ export function InsuranceFilingPanel({
   service: PayrollService
   employees: EmployeeView[]
 }) {
-  const [kind, setKind] = useState<InsurancePanelTab>(initialKind)
+  const mappedInitialKind: InsurancePanelTab =
+    initialKind === 'ACQUISITION' || initialKind === 'LOSS' ? 'NHIS_WEB_FORM' : initialKind
+  const mappedInitialFormId: NhisFormId =
+    initialKind === 'ACQUISITION' || initialKind === 'LOSS' ? initialKind : 'ACQUISITION'
+  const [kind, setKind] = useState<InsurancePanelTab>(mappedInitialKind)
   const [period, setPeriod] = useState(runs[0]?.period ?? new Date().toISOString().slice(0, 7))
   const [drafts, setDrafts] = useState<FilingDraft[]>([])
   const [preview, setPreview] = useState<FilingDraft | null>(null)
@@ -168,12 +172,10 @@ export function InsuranceFilingPanel({
         {(
           [
             ['PREMIUM', '개인별 보험료'],
-            ['ACQUISITION', '자격취득'],
-            ['LOSS', '자격상실'],
+            ['NHIS_WEB_FORM', '4대보험 민원서식 (11종)'],
             ['REMUNERATION', '보수총액'],
             ['SEPARATION', '이직확인서'],
             ['REDUCTION_RATES', '감면·면제 요율표'],
-            ['NHIS_WEB_FORM', '건강보험 민원서식 (11종)'],
           ] as const
         ).map(([k, l]) => (
           <Button
@@ -199,14 +201,6 @@ export function InsuranceFilingPanel({
           onOpenRemuneration={openRemunerationFor}
           onOpenReductionRates={openReductionRates}
         />
-      ) : kind === 'ACQUISITION' || kind === 'LOSS' ? (
-        <EdiInsuranceWorksheet
-          key={kind}
-          kind={kind}
-          employees={employees}
-          runs={runs}
-          service={service}
-        />
       ) : kind === 'REMUNERATION' ? (
         <RemunerationWorksheet
           employees={employees}
@@ -228,7 +222,7 @@ export function InsuranceFilingPanel({
           employees={employees}
           runs={runs}
           service={service}
-          onJumpEdi={(t) => setKind(t)}
+          initialFormId={mappedInitialFormId}
         />
       ) : ['SEPARATION'].includes(kind) ? (
         <InsuranceWorksheet

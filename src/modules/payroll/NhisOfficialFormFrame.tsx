@@ -1,10 +1,12 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
-import { serializeLiveIframeHtml } from './nhisOfficialRenderer'
+import { extractDraftFromIframeDocument, serializeLiveIframeHtml } from './nhisOfficialRenderer'
+import type { NhisFormDraftState } from './nhisWebForms'
 
 export interface NhisOfficialFormFrameHandle {
   print: () => void
   downloadHtml: (filename: string) => void
   captureLiveHtml: () => string
+  extractDraft: (current: NhisFormDraftState) => NhisFormDraftState
 }
 
 export const NhisOfficialFormFrame = forwardRef<
@@ -42,6 +44,11 @@ export const NhisOfficialFormFrame = forwardRef<
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     },
     captureLiveHtml,
+    extractDraft: (current: NhisFormDraftState) => {
+      const doc = iframeRef.current?.contentDocument
+      if (!doc) return current
+      return extractDraftFromIframeDocument(doc, current)
+    },
   }))
 
   return (

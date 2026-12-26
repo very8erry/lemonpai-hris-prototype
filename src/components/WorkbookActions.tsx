@@ -7,6 +7,7 @@ type WorkbookProps = {
   name: string
   headers: string[]
   rows: unknown[][]
+  sampleRows?: unknown[][]
   onImport: (rows: Record<string, unknown>[]) => Promise<void>
   label?: string
   uploadDisabled?: boolean
@@ -14,7 +15,7 @@ type WorkbookProps = {
   children?: ReactNode
 }
 
-export function WorkbookActions({name, headers, rows, onImport, label='목록 다운로드', uploadDisabled, onImportBusy, children}: WorkbookProps) {
+export function WorkbookActions({name, headers, rows, sampleRows, onImport, label='목록 다운로드', uploadDisabled, onImportBusy, children}: WorkbookProps) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const generation = useRef(0)
@@ -44,13 +45,13 @@ export function WorkbookActions({name, headers, rows, onImport, label='목록 �
 
   return <>
     <div className="workbookActions">
-      <DownloadActions name={name} headers={headers} rows={rows} label={label}/>
+      <DownloadActions name={name} headers={headers} rows={rows} label={label} sampleRows={sampleRows}/>
       <label className="fileButton" aria-disabled={uploadDisabled || busy || undefined}>
         <Upload size={15}/>파일 업로드
-        <input aria-label={name+' 파일 업로드'} type="file" disabled={busy || uploadDisabled} accept=".xlsx,.csv,.json"
+        <input aria-label={name+' 파일 업로드'} type="file" disabled={busy || uploadDisabled} accept=".xlsx,.xls,.csv,.json"
           onChange={e => {
             const file = e.target.files?.[0]
-            e.target.value = ''
+            e.currentTarget.value = ''
             if (file) void upload(file)
           }}/>
       </label>
