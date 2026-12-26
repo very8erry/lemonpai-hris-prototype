@@ -1,3 +1,4 @@
+import {demoPayrollAmounts} from '../../fixtures/demoPayrollAmounts'
 import { LetterRepository, checkBook, restoreBook } from '../../modules/contracts/repository'
 import {ReviewRepository,applyDelivered,verifyRecord,key as reviewKeyId,type RecordRow} from '../../modules/performance/repository'
 import {terminationReview} from '../../modules/entitlements/model'
@@ -1201,9 +1202,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     }catch(e){try{tx.abort()}catch{}await done.catch(()=>{});throw e}
   }
   private demoEntry(entry:PayrollEntry,run:PayrollRun,items:PayrollItemMaster[],leaves:LeaveCase[],dependents:Dependent[]){
-    const month=Number(run.period.slice(5)),seq=Number(entry.employeeNumberSnapshot.replace(/\D/g,''))||1
-    const seasonal=[0,120000,70000,0,180000,90000,0,150000,50000,220000,80000,300000][month-1]
-    const next={...entry,taxableAllowance:seasonal+(seq%7)*12000,bonus:month===2||month===9?Math.round(entry.monthlyBasePay*(0.1+(seq%3)*0.05)):0,memo:'가상 계절수당 · 국세청 간이세액표'}
+    const {taxableAllowance,bonus}=demoPayrollAmounts(run.period,entry.employeeNumberSnapshot,entry.monthlyBasePay)
+    const next={...entry,taxableAllowance,bonus,memo:'가상 계절수당 · 국세청 간이세액표'}
     if(entry.employeeNumberSnapshot==='E00001'&&run.period>='2026-10'&&!run.itemSnapshot&&!['PAID','CLOSED','CONFIRMED'].includes(run.status)){next.itemAmounts={...next.itemAmounts,P141:240000};next.nonTaxEligibility={...next.nonTaxEligibility,researchCategory:'GENERAL'};next.memo+=' · 가상 기술 연구 프로젝트 연구활동비(과세)';}
     const ds=dependents.filter(d=>d.employmentId===entry.employmentId&&d.basicDeductionEligible&&inEffect(d.effectiveStartDate,d.effectiveEndDate,run.payDate)),children=ds.filter(d=>d.relation==='자녀'&&Number(run.payDate.slice(0,4))-Number(d.birthDate.slice(0,4))>=8&&Number(run.payDate.slice(0,4))-Number(d.birthDate.slice(0,4))<=20).length
     next.basicDeductionCount=ds.length+1;next.childDeductionCount=children;const full=leaves.find(l=>l.employmentId===entry.employmentId&&l.companyPayRate===0&&l.startDate<=monthStart(run.period)&&(!l.endDate||l.endDate>=monthEnd(run.period)));if(full)next.employmentInsuranceBaseMonthly=next.taxableAllowance+next.bonus+next.otherEarnings
