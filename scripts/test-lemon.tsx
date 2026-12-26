@@ -45,4 +45,23 @@ await seedLemonRetirement(idb,employees);assert.deepEqual(await getAllFromStore(
 tx=idb.transaction([STORES.meta,STORES.occupationCodeMappings],'readwrite');done=transactionDone(tx);tx.objectStore(STORES.meta).delete('lemonOps20261011');const custom={id:'USER-OCC',organizationId:employees[0].organizationId,job:employees[0].job,defaultOccupationCode:'132',effectiveFrom:'2025-01-01',source:'user',manualOverride:true};tx.objectStore(STORES.occupationCodeMappings).put(custom);await done;await upgradeLemonOperations(idb,employees);await repairLemonOccupationMapping(idb,employees);assert.deepEqual(await getOneFromStore(idb,STORES.occupationCodeMappings,'USER-OCC'),custom);assert.equal((await getOneFromStore<any>(idb,STORES.calendarEvents,calendarSeed()[0].id)).title,'사용자 변경 공휴일');
 const dcDraft=rows.find(r=>r.planType==='DC'&&r.demoSource);tx=idb.transaction(STORES.retirementSettlements,'readwrite');done=transactionDone(tx);tx.objectStore(STORES.retirementSettlements).delete(dcDraft.id);tx.objectStore(STORES.retirementSettlements).put({...dcDraft,id:'CUSTOM-DC',dcAnnualWages:48000000,dcPaidContribution:3000000,dcAccountBalance:12000000});await done;const recalculated=await repo.calculateRetirementSettlement(dcDraft.employmentId);assert.equal(recalculated.id,'CUSTOM-DC');assert.equal(recalculated.retirementPay,13000000);assert.equal((await repo.listRetirementSettlements()).filter(r=>r.employmentId===dcDraft.employmentId).length,1);await assert.rejects(()=>repo.calculateRetirementSettlement(saved.employmentId),/확정/);
 const markup=renderToStaticMarkup(<RetirementPanel rows={rows} employees={employees} onSave={async()=>{}} onCalculate={async()=>{}} onConfirm={async()=>{}}/>);assert(markup.includes('DC 법정부담금'));assert(markup.includes('DB · 확정급여형'));assert(markup.includes('DC · 확정기여형'));
-idb.close();console.log('PASS lemonpAI: DB/DC independent calculations, inclusive one-year eligibility, incomplete-source review, exclusion guards, 136 official occupation codes, business-day schedules, chart 50-unit ticks/accessibility, additive/idempotent DB+DC dummy seeding and confirmed/custom data preservation')
+idb.close()
+assert(markup.includes('퇴직일</th><th>사직서</th><th>계산일'))
+const employee=employees.find(e=>e.terminationDate)!
+const doc={employmentId:employee.employmentId,terminationDate:employee.terminationDate!,
+ file:{id:'sample1',name:'letter.pdf',type:'application/pdf',size:5,dataUrl:'data:application/pdf;base64,JVBERi0=',uploadedAt:new Date().toISOString()}}
+const beforeFiles=await repo.listRetirementSettlements()
+await assert.rejects(repo.saveResignation({...doc,terminationDate:'1990-01-01'}),/퇴직일/)
+await assert.rejects(repo.saveResignation({...doc,file:{...doc.file,size:0}}),/용량/)
+await repo.saveResignation(doc)
+await assert.rejects(repo.saveResignation(doc),/변경/)
+const replacement={...doc,file:{...doc.file,id:'sample2',name:'changed.pdf'}}
+await repo.saveResignation(replacement,doc.file.id)
+assert.deepEqual(await repo.listRetirementSettlements(),beforeFiles)
+const savedFiles=await repo.exportDatabase()
+assert.deepEqual(savedFiles.data.resignations,[replacement])
+await repo.importDatabase(savedFiles)
+assert.deepEqual(await repo.resignationFiles(),[replacement])
+assert.deepEqual(await repo.listRetirementSettlements(),beforeFiles)
+console.log('PASS resignation date, size, replacement, concurrent write, backup and unchanged settlements')
+console.log('PASS lemonpAI: DB/DC independent calculations, inclusive one-year eligibility, incomplete-source review, exclusion guards, 136 official occupation codes, business-day schedules, chart 50-unit ticks/accessibility, additive/idempotent DB+DC dummy seeding and confirmed/custom data preservation')

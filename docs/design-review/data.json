@@ -5369,7 +5369,7 @@
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "dd5d8d2dfbbc106aac97c540472e352734605483c9fb0d986311215f146ea046"
+      "sha256": "95cc07037b87185b4daed5923892d51162bceaa950f0bff18c4a9d591b733e4b"
     },
     {
       "file": "src/fixtures/demoPayrollAmounts.ts",
@@ -5409,7 +5409,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "eb3150bc99252cbf5d627cbdb622bbd25425e687f68fbc3938ffc839cb64dcd9"
+      "sha256": "a3e3e475363190ecfaf634d81b1804fa96b80b0bcaa066e56d9cc8637b3718dc"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5861,7 +5861,7 @@
     },
     {
       "file": "src/modules/payroll/ManualLedger.tsx",
-      "sha256": "c2be1f6c2f91ff81a1fef23a2fdf102e806092eac76be428311c625ff04c8ab0"
+      "sha256": "9b9d0c3549e767cf695a5a1ac021c09412775b277e80937ade906f042ad2d4d9"
     },
     {
       "file": "src/modules/payroll/multiPagePdf.ts",
@@ -5929,7 +5929,7 @@
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "396e30b64a94f53c31dd439302e7b50e741503b832f10d241d684b9897ba7abe"
+      "sha256": "45727662f7f46d0d6853b21d1fc8d8325e9539fdc7d15388a457dc961583ce6d"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -5937,7 +5937,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
-      "sha256": "7c88ea370ef1d8bfe8ee33294b0df8ec62b566fdc4c20cbb187ba9a894b8a744"
+      "sha256": "2d2e66e5adec9b484058b32b05fae9db6d497f1958f0a49de8a22aee189c215a"
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
@@ -5945,7 +5945,7 @@
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "8e199959c77533f741956004a300f3de589dbd310a1a9dbb35065b322ac5ea98"
+      "sha256": "8ec47cd81baf2808d4be35936ddf32c4a1ef96f027f643272ca757391977a80d"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",
@@ -5976,6 +5976,14 @@
       "sha256": "44cc20892d1f7d809536c9c229ac03b8f195ffa8fc8ffaaf8de6e093c832afcd"
     },
     {
+      "file": "src/modules/payroll/resignation.ts",
+      "sha256": "20d66524e84077e8228466ff736ad7e44ffdad7422a9116ef44d4b38aa0da326"
+    },
+    {
+      "file": "src/modules/payroll/ResignationCell.tsx",
+      "sha256": "3901adabc394874cecff373f95b9fb9e25d16960c8f6cf8d79caef0c3fe1347b"
+    },
+    {
       "file": "src/modules/payroll/retirementCalculation.ts",
       "sha256": "704a48e259c4e827cef3ee12f34c2120a5ac18109083558316aa07d6283a4473"
     },
@@ -5985,7 +5993,7 @@
     },
     {
       "file": "src/modules/payroll/SettlementPanels.tsx",
-      "sha256": "78582fdcd3607f432a4afc6ebf96879743d329ef8c1ab7e55a02ac0e1918cbb6"
+      "sha256": "d8aac40f987b3332ccfdd46f6fa37f5c1caba914d45c6c1b92b889ce68755035"
     },
     {
       "file": "src/modules/payroll/settlementRules.ts",
