@@ -26,6 +26,15 @@ const legacy={...row,result:{...result,appliedItemAmounts:undefined,calculationE
 const batchTime=new Date(Date.parse(result.calculatedAt)+1000).toISOString()
 assert.deepEqual(statementPresentation({...legacy,run:{...legacy.run,calculatedAt:batchTime},entry:{...entry,updatedAt:batchTime}}).issues,[])
 assert.throws(()=>wageStatementHtml({...legacy,entry:{...entry,employmentId:'another'}},'회사'),/일치/)
+const sampleEntry={...entry,employeeNumberSnapshot:'E00020',monthlyBasePay:3083333,prorationRate:1,taxableAllowance:122000,bonus:616667,memo:'가상 계절수당 · 국세청 간이세액표',attendanceBasisSnapshot:undefined,attendanceRevision:1}
+const sample={...row,run:{...row.run,note:'가상 월별 실습 급여'},entry:sampleEntry,result:calculatePayrollEntry(sampleEntry,run.period,items)}
+const month={period:run.period,employmentId:entry.employmentId,confirmedAt:batchTime,revision:1,workedHours:160} as import('../src/domain/types').AttendanceMonthlySummary
+const copy=wageStatementHtml(sample,'회사',month)
+for(const value of ['160시간','항목별 계산 방법','50,000원 + 개인별 가산액 72,000원','20% = 616,667원','3,822,000'])assert(copy.includes(value),value)
+for(const mismatch of [{revision:2},{employmentId:'different'},{period:'2026-08'},{confirmedAt:undefined}]){
+ assert(!wageStatementHtml(sample,'회사',{...month,...mismatch}).includes('160시간'))
+}
+assert(!wageStatementHtml({...sample,run:row.run},'회사').includes('개인별 가산액'))
 const saved=JSON.stringify(legacy),p=statementPresentation(legacy)
 assert.equal(p.legacy,true);assert.deepEqual(p.issues,[]);assert.equal(p.payments[0].amount,result.basePay)
 assert(wageStatementHtml(legacy,'회사').includes(result.basePay.toLocaleString('ko-KR')))

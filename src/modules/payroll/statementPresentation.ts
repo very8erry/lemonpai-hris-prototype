@@ -1,3 +1,4 @@
+import {demoPayrollAmounts} from '../../fixtures/demoPayrollAmounts'
 import type {PayrollRow} from './payrollColumns'
 import {standardFormula} from './itemCalculation'
 import {verifiedTraces,wageStatementAudit} from './wageStatementAudit'
@@ -67,7 +68,7 @@ function methodFor({code,variables:v,formula,amount}:Trace){
  const total=' = '+num(amount)+'원'
  if(formula===standardFormula(code)){
   if(code==='P101'){
-   if(v.일할비율===1&&!v.휴직차감비율)return ''
+   if(v.일할비율===1&&!v.휴직차감비율)return '월 기본급 '+num(v.월기준급여)+'원 × 100%'+total
    const ratio=v.휴직차감비율?`(일할 ${num(v.일할비율)} − 휴직 차감 ${num(v.휴직차감비율)})`:num(v.일할비율)
    return `월 기본급 ${num(v.월기준급여)}원 × ${ratio}${total}`
   }
@@ -80,7 +81,7 @@ function methodFor({code,variables:v,formula,amount}:Trace){
    return hourly+' × '+hours+(rate===undefined?'':' × '+num(rate))+total
   }
  }
- if(Object.hasOwn(v,formula))return ''
+ if(Object.hasOwn(v,formula))return hourKeys[code]?'':formula+' 적용액 '+num(amount)+'원'
  const labels:Record<string,string>={round:'반올림',floor:'버림',ceil:'올림',floor10:'10원 미만 버림',max:'최댓값',min:'최솟값'}
  return formula.replace(/[A-Za-z_가-힣][A-Za-z_가-힣0-9]*/g,t=>Object.hasOwn(v,t)?num(v[t]):labels[t]??t)
   .replaceAll('*','×').replaceAll('/','÷')+total
@@ -131,6 +132,18 @@ export function statementPresentation(row:PayrollRow){
     if(!same(Math.round(entry.monthlyBasePay*entry.prorationRate),value))issues.push('기본급 일할·휴직 산출근거 미보관')
     else if(entry.prorationRate!==1)method=`월 기본급 ${num(entry.monthlyBasePay)}원 × ${num(entry.prorationRate)} = ${num(value)}원`
    }
+  }
+  if(historical&&!method&&!hourKeys[code]&&code!=='P140'){
+   method=code==='P101'&&entry.prorationRate===1?'월 기본급 '+num(value)+'원 전액 지급':'개별 지급액 '+num(value)+'원'
+  }
+  // Only explain the sample components if their saved direct amounts reconcile exactly.
+  if(run.note==='가상 월별 실습 급여'&&entry.memo?.startsWith('가상 계절수당 ·')&&
+     (historical||(traces.length===1&&traces[0].formula===(code==='P130'?'상여':'과세수당')))){
+   const demo=demoPayrollAmounts(run.period,entry.employeeNumberSnapshot,entry.monthlyBasePay)
+   if(code==='P138'&&value===demo.taxableAllowance&&entry.taxableAllowance===value)
+    method='계절수당 '+num(demo.seasonal)+'원 + 개인별 가산액 '+num(demo.individual)+'원 = '+num(value)+'원'
+   if(code==='P130'&&value===demo.bonus&&entry.bonus===value)
+    method='월 기본급 '+num(entry.monthlyBasePay)+'원 × '+num(demo.rate*100)+'% = '+num(value)+'원 (원 단위 반올림)'
   }
   payments.push({code,name,amount:code==='P140'?-value:value,method,hours})
  }
