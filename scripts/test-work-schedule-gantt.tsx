@@ -438,9 +438,11 @@ assert(summaryCalHtml.includes('급여 외'))
 assert(summaryCalHtml.includes('긴급 추가'))
 
 const pageHtml = renderToStaticMarkup(<WorkSchedulePage service={service} />)
-for (const text of ['월 전체', '특정일', '긴급 추가', '수기입력', `${seoulDate().slice(0, 7)} 전체 적용업무표`]) {
+for (const text of ['월 전체', '1일', '15일', '31일', '긴급 추가', '수기입력', `${seoulDate().slice(0, 7)} 전체 적용업무표`]) {
   assert(pageHtml.includes(text), `WorkSchedulePage should include "${text}"`)
 }
+assert(!pageHtml.includes('aria-label="특정일 검색"'), 'WorkSchedulePage should not render redundant date input')
+assert(!pageHtml.includes('>특정일<'), 'WorkSchedulePage should not render redundant 특정일 button')
 assert(!pageHtml.includes('변경안 검토'))
 assert(!pageHtml.includes('기존 기획 예시'))
 assert(!pageHtml.includes('직원별 연차 촉진'))

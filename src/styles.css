@@ -178,9 +178,24 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 
 .timeBreakdown{margin:12px 0 20px;padding:16px 18px;border:1px solid #d9e1e5;border-radius:10px;background:#f8fafb;color:#223643}.timeBreakdown h4{margin:0 0 10px}.timeBreakdownContract{padding:8px 0}.timeBreakdown p{font-size:12px;margin:7px 0;color:#52636f}.timeEquation{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:14px}.timeEquation span{background:white;border:1px solid #dde6e9;padding:6px 9px;border-radius:6px}.timeActualGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.timeActualGrid dt{font-size:12px;color:#596b78}.timeActualGrid dd{margin:5px 0 0;font-weight:600}.timeBreakdown small{color:#52636f}.statementActions{margin:8px 0 16px}.statementActions .toolbar{gap:10px;flex-wrap:wrap}.statementActions strong{margin-right:auto;font-size:13px}@media(max-width:720px){.timeActualGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Work schedule PM Gantt timeline, month/day scope toggle, and daily count chips */
-.workScopeToggle{display:inline-flex;gap:4px;align-items:center}
-.workDateSearch{width:155px!important;flex:0 0 auto!important;min-width:140px!important}
+/* Work schedule Gantt timeline, day selector, 12-month overview, and daily count chips */
+.workDaySelect{width:108px!important;flex:0 0 auto!important;min-width:96px!important}
+.workAnnualPanel{border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.workAnnualHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.workAnnualHead strong{display:block;font-size:13px;color:#0f172a}
+.workAnnualHead small{display:block;font-size:11px;color:#64748b;margin-top:2px}
+.workAnnualPanel .workAnnual{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.workAnnualPanel .workAnnual button{min-height:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s,background .15s}
+.workAnnualPanel .workAnnual button:hover{border-color:#94a3b8;background:#fff}
+.workAnnualPanel .workAnnual button.active{border-color:#2563eb;background:#eff6ff}
+.workAnnualTop{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:6px}
+.workAnnualTop strong{font-size:13px;color:#0f172a}
+.workAnnualTop span{font-size:12px;font-weight:700;color:#1d4ed8;font-variant-numeric:tabular-nums}
+.workAnnualMeta{display:flex;align-items:center;gap:8px;width:100%;font-size:11px}
+.workAnnualMeta small{color:#64748b;font-variant-numeric:tabular-nums}
+.workAnnualMeta small.late{color:#dc2626;font-weight:600}
+@media(max-width:960px){.workAnnualPanel .workAnnual{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.workAnnualPanel .workAnnual{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .workTableTitleRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .workTableTitleRow h3{margin:0}
 .workTableTitleRow small{color:#64748b;font-weight:500}
