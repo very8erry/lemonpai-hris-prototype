@@ -378,7 +378,18 @@ assert(atsMarkup.includes('외부 연동'))
 assert(!atsMarkup.includes('상용 ATS 공통 6종 + 5대 벤더 강점 모듈 통합'), '헤더 안내 배지가 제거되어야 함')
 assert(!atsMarkup.includes('로컬 분리됨'), '로컬 분리 배지가 제거되어야 함')
 assert(!atsMarkup.includes('ATS 공통 모듈 6종 &amp; 글로벌·국내 5대 벤더 차별 강점 매핑'), '기능 비교표 패널이 제거되어야 함')
-assert(atsMarkup.includes('그리팅 강점'))
+const atsSrc = await fs.readFile('src/modules/recruiting/EnterpriseAtsPage.tsx', 'utf8')
+for (const banned of [
+  '그리팅 강점',
+  'Greenhouse 강점',
+  '나인하이어 강점',
+  'Lever 강점',
+  'Ashby 강점',
+  '(Ashby 분석)',
+  '(그리팅)',
+]) {
+  assert(!atsMarkup.includes(banned) && !atsSrc.includes(banned), `ATS 벤더 강점 문구 '${banned}'가 제거되어야 함`)
+}
 const appSrc = await fs.readFile('src/app/App.tsx', 'utf8')
 assert(appSrc.includes('채용 (로컬)') && appSrc.includes('업무 변동 추적'))
 

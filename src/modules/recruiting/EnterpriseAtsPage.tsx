@@ -79,7 +79,7 @@ export function EnterpriseAtsPage() {
         x.id === c.id ? { ...x, kakaoSentCount: x.kakaoSentCount + 1 } : x,
       ),
     }
-    commit(next, `[그리팅 강점] ${c.name}님에게 '${c.stage}' 단계 카카오 알림톡을 발송(시뮬레이션)했습니다.`)
+    commit(next, `${c.name}님에게 '${c.stage}' 단계 카카오 알림톡을 발송(시뮬레이션)했습니다.`)
   }
 
   const toggleBlind = (c: AtsCandidate) => {
@@ -89,7 +89,7 @@ export function EnterpriseAtsPage() {
         x.id === c.id ? { ...x, blindLocked: !x.blindLocked } : x,
       ),
     }
-    commit(next, `[Greenhouse 강점] ${c.name}님의 블라인드 피드백 잠금을 ${!c.blindLocked ? '설정' : '해제'}했습니다.`)
+    commit(next, `${c.name}님의 블라인드 피드백 잠금을 ${!c.blindLocked ? '설정' : '해제'}했습니다.`)
   }
 
   const convertTalentToPipeline = (talentId: string) => {
@@ -119,7 +119,7 @@ export function EnterpriseAtsPage() {
         t.id === talentId ? { ...t, replyStatus: '파이프라인전환' } : t,
       ),
     }
-    commit(next, `[Lever 강점] ${talent.name}님을 '${targetJob.title}' 파이프라인으로 전환했습니다.`)
+    commit(next, `${talent.name}님을 '${targetJob.title}' 파이프라인으로 전환했습니다.`)
   }
 
   return (
@@ -152,7 +152,7 @@ export function EnterpriseAtsPage() {
           <strong>{analytics.totalCandidates}명</strong>
         </div>
         <div className="eatsKpiCard">
-          <span>병목 단계 (Ashby 분석)</span>
+          <span>병목 단계</span>
           <strong style={{ fontSize: 16 }}>
             {analytics.bottleneck ? `${analytics.bottleneck.stage} (${analytics.bottleneck.avgDays}일)` : '없음'}
           </strong>
@@ -200,7 +200,6 @@ export function EnterpriseAtsPage() {
                 </option>
               ))}
             </NativeSelect>
-            <span className="eatsBadge vendor">그리팅 강점: 채용절차법 파기 타이머 · 카카오 알림톡</span>
             <span className="eatsBadge">카드를 눌러 상세·단계 이동·알림톡 발송</span>
           </div>
 
@@ -336,7 +335,6 @@ export function EnterpriseAtsPage() {
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="eatsTitleRow">
             <h3 style={{ margin: 0 }}>구조화 면접 키트 & 블라인드 스코어카드</h3>
-            <span className="eatsBadge vendor">Greenhouse 강점</span>
           </div>
           <p style={{ margin: 0, fontSize: 12.5, color: '#64748b' }}>
             면접관별 필수 질문·채점 기준(문제해결/협업/직무적합)을 표준화하고, 본인 평가 제출 전까지 타 면접관 의견을 잠금(Blind) 처리해 확증편향을 방지합니다.
@@ -400,7 +398,6 @@ export function EnterpriseAtsPage() {
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="eatsTitleRow">
             <h3 style={{ margin: 0 }}>Trigger → Condition → Action 노코드 워크플로우</h3>
-            <span className="eatsBadge vendor">나인하이어 강점</span>
           </div>
           {state.automations.map((rule) => (
             <div className="eatsRuleCard" key={rule.id}>
@@ -485,7 +482,6 @@ export function EnterpriseAtsPage() {
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="eatsTitleRow">
             <h3 style={{ margin: 0 }}>TRM 잠재 후보자 · Silver Medalist 관계 관리</h3>
-            <span className="eatsBadge vendor">Lever 강점</span>
           </div>
           <ScrollTable>
             <table>
@@ -547,7 +543,6 @@ export function EnterpriseAtsPage() {
                 <BarChart3 size={15} style={{ verticalAlign: 'middle', marginRight: 5 }} />
                 채용 퍼널 · 단계별 평균 체류일
               </h3>
-              <span className="eatsBadge vendor">Ashby 강점</span>
             </div>
             {analytics.stageCounts.map((s) => (
               <div className="eatsFunnelRow" key={s.stage}>
@@ -703,7 +698,7 @@ export function EnterpriseAtsPage() {
                 </NativeSelect>
               </label>
               <label>
-                채용절차법 파기 잔여일 (그리팅)
+                채용절차법 파기 잔여일
                 <Input readOnly value={`D-${selectedCandidate.retentionDaysLeft}`} />
               </label>
             </div>
