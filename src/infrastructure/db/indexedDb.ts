@@ -1,3 +1,4 @@
+import {resignationPrefix,resignationKey,validateResignation,type Resignation} from '../../modules/payroll/resignation'
 import {demoPayrollAmounts} from '../../fixtures/demoPayrollAmounts'
 import { LetterRepository, checkBook, restoreBook } from '../../modules/contracts/repository'
 import {ReviewRepository,applyDelivered,verifyRecord,key as reviewKeyId,type RecordRow} from '../../modules/performance/repository'
@@ -355,9 +356,14 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const tx = db.transaction(names, 'readwrite')
     const done = txDone(tx)
     try {
+    const files=bundle.resignations??[]
+    if(!Array.isArray(files)||new Set(files.map(resignationKey)).size!==files.length)throw new Error('사직서 백업 형식 또는 중복을 확인하세요.')
+    // Preserve archived evidence when HR has corrected the exit date. Only the exact dated key is displayed.
+    for(const file of files)validateResignation(file,bundle.employments.find(e=>e.id===file.employmentId),true)
     if(bundle.employmentLetters!==undefined)checkBook(bundle.employmentLetters,bundle)
     if(bundle.performance?.length)verifyRecord(bundle.performance,bundle.company.id)
     names.forEach((name) => tx.objectStore(name).clear())
+    for(const file of files)tx.objectStore(STORES.meta).put({id:resignationKey(file),value:file})
     if(bundle.employmentLetters)restoreBook(tx.objectStore(STORES.meta),bundle.employmentLetters)
     if(bundle.performance?.length)tx.objectStore(STORES.meta).put(bundle.performance[0])
 
@@ -2004,6 +2010,27 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   private async saveManualLedger(store:string,rows:unknown[],before:unknown[],reason:string):Promise<void>{
     const tx=this.requireDb().transaction([store,STORES.auditLogs],'readwrite'),done=txDone(tx);rows.forEach(r=>tx.objectStore(store).put(r));tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_MANUAL_LEDGER',entityType:store,entityId:store,detail:JSON.stringify({reason,before,after:rows})});await done
   }
+  async resignationFiles():Promise<Resignation[]>{
+    const tx=this.requireDb().transaction(STORES.meta,'readonly')
+    const range=IDBKeyRange.bound(resignationPrefix,resignationPrefix+'\uffff')
+    const rows=await requestToPromise<{value:Resignation}[]>(tx.objectStore(STORES.meta).getAll(range))
+    return rows.map(r=>r.value)
+  }
+  async saveResignation(record:Resignation,expectedId?:string){
+    const tx=this.requireDb().transaction([STORES.meta,STORES.employments,STORES.auditLogs],'readwrite')
+    const done=txDone(tx),store=tx.objectStore(STORES.meta),id=resignationKey(record)
+    try{
+      const worker=await requestToPromise<Employment|undefined>(tx.objectStore(STORES.employments).get(record.employmentId))
+      validateResignation(record,worker)
+      const old=await requestToPromise<{value:Resignation}|undefined>(store.get(id))
+      if(old?.value.file.id!==expectedId)throw new Error('사직서가 변경되었습니다. 퇴직정산을 다시 열어 주세요.')
+      store.put({id,value:record})
+      tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',
+        action:old?'REPLACE_RESIGNATION':'ADD_RESIGNATION',entityType:'employment',entityId:record.employmentId,
+        detail:JSON.stringify({terminationDate:record.terminationDate,fileId:record.file.id,priorFileId:expectedId})})
+    }catch(error){tx.abort();await done.catch(()=>{});throw error}
+    await done
+  }
   async saveRetirementBatch(rows:RetirementSettlement[],reason:string):Promise<void>{
     if(!reason.trim())throw new Error('퇴직정산 수정 사유를 입력하세요.');const employees=await this.listEmployees(),existing=await this.listRetirementSettlements(),seen=new Set<string>()
     const next=rows.map(r=>{const e=employees.find(e=>e.employmentId===r.employmentId);if(!e?.terminationDate||r.terminationDate!==e.terminationDate)throw new Error('직원 퇴사일을 확인하세요.');if(existing.some(x=>x.employmentId===r.employmentId&&x.status==='CONFIRMED'))throw new Error('확정된 퇴직정산은 수정할 수 없습니다.');if(seen.has(r.employmentId))throw new Error('중복 퇴직정산입니다.');seen.add(r.employmentId);if(r.planType&&!['DB','DC'].includes(r.planType))throw new Error('DB 또는 DC 제도를 선택하세요.');if([r.dcAnnualWages,r.dcAdditionalWages,r.dcPaidContribution,r.dcAccountBalance,r.dcExcludedMonths,r.dcExcludedWages,r.dcPriorAnnualContribution,r.weeklyContractHours].some(v=>v!=null&&(!Number.isFinite(v)||v<0))||(r.dcExcludedMonths??0)>12)throw new Error('DC 부담금 기초자료를 확인하세요.');if([r.serviceDays,r.averageDailyWage,r.ordinaryDailyWage,r.appliedDailyWage,r.retirementPay].some(v=>!Number.isFinite(v)||v<0)||!Number.isInteger(r.serviceDays))throw new Error('퇴직정산 숫자를 확인하세요.');if(!/^\d{4}-\d{2}-\d{2}$/.test(r.calculationDate)||!Number.isFinite(Date.parse(r.calculationDate))||new Date(r.calculationDate).toISOString().slice(0,10)!==r.calculationDate)throw new Error('계산일을 확인하세요.');return {...r,id:existing.find(x=>x.employmentId===r.employmentId)?.id??`RET-${r.employmentId}`,status:'DRAFT' as const,manualEdited:true,updatedAt:new Date().toISOString(),editReason:reason}})
@@ -2082,7 +2109,8 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     ])
     const reviews=await this.getOne<RecordRow>(STORES.meta,reviewKeyId)
     const letters=await this.letters().backup()
-    return {...(letters?{employmentLetters:letters}:{}),...(reviews?{performance:[reviews]}:{}),...await this.operations(),attendanceDailyRecords:await this.listAttendanceDailyRecords(),leaveCases:await this.listLeaveCases(),payrollSettingsHistory:await this.getAll(STORES.payrollSettingsHistory),company,organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters}
+    const resignations=await this.resignationFiles()
+    return {...(resignations.length?{resignations}:{}),...(letters?{employmentLetters:letters}:{}),...(reviews?{performance:[reviews]}:{}),...await this.operations(),attendanceDailyRecords:await this.listAttendanceDailyRecords(),leaveCases:await this.listLeaveCases(),payrollSettingsHistory:await this.getAll(STORES.payrollSettingsHistory),company,organizations,persons,addresses,dependents,visas,bankAccounts,employments,assignments,compensations,taxProfiles,socialInsuranceProfiles,militaryServiceProfiles,educations,careers,certifications,skills,resumes,workSchedules,attendanceSettings,managerRelationships,personnelEvents,auditLogs,payrollRuns,payrollEntries,payrollResults,attendanceMonthlySummaries,annualLeaveLedgers,dailyWorkers,dailyWorkRecords,retirementSettlements,yearEndTaxCases,payrollItemMasters}
   }
 
   async exportDatabase(): Promise<DatabaseExport> {

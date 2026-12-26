@@ -630,6 +630,7 @@ export interface PayrollDependentInfo {
 }
 
 export interface SeedBundle extends Partial<OperationsData> {
+  resignations?: import('../modules/payroll/resignation').Resignation[]
   employmentLetters?: import('../modules/contracts/repository').Book
   performance?: import('../modules/performance/repository').RecordRow[]
   company: Company
