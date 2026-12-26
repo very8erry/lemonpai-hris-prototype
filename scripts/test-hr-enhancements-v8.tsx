@@ -51,6 +51,8 @@ import {
 import type { Round } from '../src/modules/performance/model'
 import { createCatalog } from '../src/modules/performance/structure'
 import { compactIssueItems, compactIssueNote, groupMemoDailyRecords } from '../src/modules/attendance/memoGrouping'
+import { reconcileAttendanceWithMemos } from '../src/modules/attendance/memoReconciliation'
+import { MemoReconciliationCell } from '../src/modules/attendance/MemoReconciliationCell'
 import { attendanceIssue } from '../src/modules/attendance/attendanceFiles'
 import type { AttendanceDailyRecord, PayrollEntry, PayrollResult, PayrollRun } from '../src/domain/types'
 
@@ -496,5 +498,56 @@ assert.equal(groupedMemo[2].dateLabel, '2026-12-11')
 const issueBoardSrc = await fs.readFile('src/app/EmployeeIssueBoard.tsx', 'utf8')
 assert(issueBoardSrc.includes('issueBarTrack') && issueBoardSrc.includes('issueBarFill'))
 assert(!issueBoardSrc.includes('<meter'), '네이티브 <meter> 대신 테마 통일 막대 그래프를 사용해야 함')
+
+// 13. Memo-aware attendance reconciliation formula (e.g. childcare 2h reduction × 18 days = 36h -> 144 - 36 = 108 = worked 108 -> MATCHED)
+const childcareDays = [
+  '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04',
+  '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11',
+  '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18',
+  '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24',
+].map((d) => ({
+  id: `CC-${d}`,
+  employmentId: 'EMP-CC',
+  workDate: d,
+  activity: 'WORK',
+  payTreatment: 'PAID',
+  workedHours: 6,
+  overtimeHours: 0,
+  nightHours: 0,
+  holidayHours: 0,
+  paidCreditHours: 0,
+  note: '육아기 근로시간 단축 · 1일 6시간 / 주 30시간 · 단축계약 적용',
+})) as unknown as AttendanceDailyRecord[]
+const childcareSummary = {
+  id: 'ATT-CC',
+  employmentId: 'EMP-CC',
+  period: '2026-12',
+  scheduledHours: 176,
+  workedHours: 108,
+  overtimeHours: 0,
+  nightHours: 0,
+  holidayHours: 0,
+  leaveDays: 0,
+  paidCreditHours: 0,
+  absenceHours: 0,
+  lateMinutes: 0,
+  earlyLeaveMinutes: 0,
+  basis: { plannedDays: 22, plannedHours: 176, unpaidShortfallHours: 36, missingDates: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31'] },
+  issueNote: rawRepeated,
+} as unknown as import('../src/domain/types').AttendanceMonthlySummary
+const ccRec = reconcileAttendanceWithMemos(childcareSummary, childcareDays)
+assert.equal(ccRec.baseScheduledHours, 144)
+assert.equal(ccRec.reductionHours, 36)
+assert.equal(ccRec.requiredWorkHours, 108)
+assert.equal(ccRec.fulfilledHours, 108)
+assert.equal(ccRec.remainingShortfallHours, 0)
+assert.equal(ccRec.verdict, 'MATCHED')
+assert(ccRec.badgeText.includes('검토 일치') && ccRec.badgeText.includes('36시간'))
+const cellMarkup = renderToStaticMarkup(
+  <MemoReconciliationCell summary={childcareSummary} daily={childcareDays} employeeName="서서준" />,
+)
+assert(cellMarkup.includes('검토 일치 (단축 36시간 반영)'))
+const attPageSrc = await fs.readFile('src/modules/attendance/AttendancePage.tsx', 'utf8')
+assert(attPageSrc.includes('메모 반영 검토') && attPageSrc.includes('MemoReconciliationCell'))
 
 console.log('✅ All v8 HR enhancements & invariants verified')
