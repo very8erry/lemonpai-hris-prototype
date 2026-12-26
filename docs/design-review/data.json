@@ -6012,15 +6012,19 @@
     },
     {
       "file": "src/modules/performance/Decisions.tsx",
-      "sha256": "42bec2496118f6f1e3ff7e82e646b49b4f2221b7fbc005235b0cffb026ccb016"
+      "sha256": "9c0200be01430133d3ecf36d7052dd5111fe11b2b4dbb8c540ec3d2aaadfdc4b"
     },
     {
       "file": "src/modules/performance/demo.ts",
-      "sha256": "69c5f4f0e6e45c0bad6d0c499ae0d4a9b44e939a463774a9253e576957092715"
+      "sha256": "e0c97d9013ca3d9c98a5030608c2b4811321eb3ab16f0ab3d144bcbf0cc4d712"
+    },
+    {
+      "file": "src/modules/performance/EligibilityModal.tsx",
+      "sha256": "b033ac6fc71814437fad77672d301e66502fc5290c218dc15740bef764508282"
     },
     {
       "file": "src/modules/performance/EvidenceInspectorModal.tsx",
-      "sha256": "b515626cdfbaefe67e1d3279db342bf8b7925a1413e1576ca19ccbe6dbbe81cc"
+      "sha256": "23cd772b6d9ae09da52a2a507d3d73dda8b925e961841718a810eb56144442b2"
     },
     {
       "file": "src/modules/performance/model.ts",
@@ -6028,23 +6032,23 @@
     },
     {
       "file": "src/modules/performance/PerformancePage.tsx",
-      "sha256": "73f711cb3fa8dfbe1c53f330f37b6a5d2ea872230056bf48c0fae7154375a3a0"
+      "sha256": "3da99ddd91ba0d6dd544fc63f578ec6c373129a1b3a3cafb5d14a41c4353de04"
     },
     {
       "file": "src/modules/performance/repository.ts",
-      "sha256": "304600b20e970cdad7a2d43e65ade6655143c9af1d6ca6b6b37f61a2291c6e49"
+      "sha256": "d5d142da5316ff0434a24a95b4847080acd1d2d53ae6e0161d4c5ffe005f0363"
     },
     {
       "file": "src/modules/performance/Results.tsx",
-      "sha256": "d47ad7ff1bfe9bc87e238ff70449999a5ef912b5a66e4a2a2ac5f1cfd5202d4a"
+      "sha256": "21b6e06efc594a5bf6fc61314ec5d7769eb58234d6b2204cbea0bcb0f82bdea4"
     },
     {
       "file": "src/modules/performance/ReviewForms.tsx",
-      "sha256": "fc4e70dd357aaaac1caf2dccbbe8a1fe328a1ebf678494ddcce8abe38d6a8302"
+      "sha256": "7539cebf8f3408996a4a209c0a9d664c5e75ab102d3284b5bd058aae5efc2a83"
     },
     {
       "file": "src/modules/performance/rubrics.ts",
-      "sha256": "3774b477f339332ed5fa5a142e00afa826c724a8de07cf89001d5aa6f560f3be"
+      "sha256": "1a96070c4ff0b22f112858ffce37859185606dadf381ca362f9c49cfb9b6a73d"
     },
     {
       "file": "src/modules/performance/scoring.ts",
@@ -6052,11 +6056,19 @@
     },
     {
       "file": "src/modules/performance/Setup.tsx",
-      "sha256": "7a0c978bdc977888503be53066c92e8558e4b58aa3b6d941cb2346756d53c184"
+      "sha256": "790e42812d277fa2b4ba7f53a8081ea332d1087181749321300f4f323ba3b29e"
+    },
+    {
+      "file": "src/modules/performance/StageDetailPanel.tsx",
+      "sha256": "9eb7ba1d6133f0e7274a0e97dce67d5483f836cb98a6bce82a2c21d5eae35633"
     },
     {
       "file": "src/modules/performance/structure.ts",
-      "sha256": "83af6a9ba8dbfafafb7293d419a1dc7888b9ab93a3c4736827ec58a56d4690ef"
+      "sha256": "6ab7a8b40b2ded35b995d6a719547e8f168358f8ae350e24a5afaac2b9a18c75"
+    },
+    {
+      "file": "src/modules/performance/TheoryReference.tsx",
+      "sha256": "b9dfd54669b7dfa93c474829bcce804a3a579ff8851122d74d9ce2a6a75b2046"
     },
     {
       "file": "src/modules/performance/ui.tsx",

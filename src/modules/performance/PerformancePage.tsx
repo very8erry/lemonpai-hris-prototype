@@ -10,6 +10,9 @@ import { Dictionary, PolicyView, RoundForm } from './Setup'
 import { Forms, Goals, Roster } from './ReviewForms'
 import { Results, Analysis, HistoryView } from './Results'
 import { Promotions, Rewards } from './Decisions'
+import { EligibilityModal, TargetCountChip } from './EligibilityModal'
+import { StageDetailPanel } from './StageDetailPanel'
+import { TheoryReference } from './TheoryReference'
 import './review.css'
 
 const pages: Record<string, (ctx: Context) => React.ReactNode> = {
@@ -23,6 +26,7 @@ const pages: Record<string, (ctx: Context) => React.ReactNode> = {
   '보상 시뮬레이션': Rewards,
   분석: Analysis,
   이력: HistoryView,
+  '평가 이론·로직': TheoryReference,
   '내 결과': Results,
 }
 const committeePages = [
@@ -34,6 +38,7 @@ const committeePages = [
   '보상 시뮬레이션',
   '분석',
   '이력',
+  '평가 이론·로직',
 ]
 export function PerformancePage({
   repo,
@@ -109,7 +114,9 @@ function Workspace({
   const [rid, select] = useState(''),
     [page, go] = useState('평가 현황'),
     [a, actor] = useState<Actor>(admin),
-    [modal, edit] = useState('')
+    [modal, edit] = useState(''),
+    [stageView, setStageView] = useState<number | null>(null),
+    [showEligibility, setShowEligibility] = useState(false)
   const [org, setOrg] = useState(''),
     [grade, level] = useState(''),
     [job, setJob] = useState(''),
@@ -330,12 +337,27 @@ function Workspace({
                 )}
               </div>
               <ol className="ev-steps">
-                {phases.map((t, i) => (
-                  <li key={t} className={i < r.phase ? 'done' : i === r.phase ? 'current' : ''}>
-                    <span>{i < r.phase ? '✓' : i + 1}</span>
-                    {t}
-                  </li>
-                ))}
+                {phases.map((t, i) => {
+                  const win = r.windows[i]
+                  return (
+                    <li key={t} className={i < r.phase ? 'done' : i === r.phase ? 'current' : ''}>
+                      <button
+                        type="button"
+                        className="ev-step-btn"
+                        title={`${i + 1}단계 ${t} (${win?.from ?? ''} ~ ${win?.to ?? ''}) 수행 내역 보기`}
+                        onClick={() => setStageView(i)}
+                      >
+                        <span>{i < r.phase ? '✓' : i + 1}</span>
+                        {t}
+                        {win && (
+                          <small>
+                            {win.from.slice(5)}~{win.to.slice(5)}
+                          </small>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
               </ol>
               <div className="ev-progress">
                 <span className={late ? 'ev-warn' : ''}>
@@ -347,12 +369,19 @@ function Workspace({
                   {done} / {forms.length}건 제출
                 </b>
                 <span>
-                  대상 {subjects.length}명　제외 {r.subjects.length - subjects.length}명
+                  대상 {subjects.length}명　제외 {r.subjects.length - subjects.length}명{' '}
+                  <button
+                    type="button"
+                    className="ev-evidence-link-btn"
+                    onClick={() => setShowEligibility(true)}
+                  >
+                    전체 재직 {all.length}명 중 선정 사유
+                  </button>
                 </span>
               </div>
             </div>
           )}
-          {manager && !['직무·역량', '평가제도', '이력'].includes(page) && (
+          {manager && !['직무·역량', '평가제도', '이력', '평가 이론·로직'].includes(page) && (
             <div className="ev-line ev-search">
               <Field
                 name="조직"
@@ -393,12 +422,30 @@ function Workspace({
               />
               <Field name="직원 검색" width={140} value={query} on={search} hint="이름 또는 사번" />
               <Btn onClick={clear}>필터 해제</Btn>
+              <TargetCountChip
+                filteredCount={rows.length}
+                totalEnrolled={people.length}
+                totalEligible={all.length}
+                isFiltered={Boolean(org || job || grade || status || query.trim())}
+                onOpenReason={() => setShowEligibility(true)}
+              />
             </div>
           )}
           <div className="ev-content">
             <Sheet key={page + r.id + st.rev + a.id} {...ctx} />
           </div>
         </>
+      )}
+      {stageView !== null && (
+        <StageDetailPanel
+          ctx={ctx}
+          phaseIdx={stageView}
+          onChangePhase={setStageView}
+          close={() => setStageView(null)}
+        />
+      )}
+      {showEligibility && (
+        <EligibilityModal ctx={ctx} close={() => setShowEligibility(false)} />
       )}
       {modal && (
         <RoundForm

@@ -16,6 +16,9 @@ export function Promotions(ctx: Context) {
     step = r.candidates[id]?.step
   const action = !step ? '추천' : step === '추천' ? '검토' : step === '검토' ? '승인' : '발령'
   const stats = rows.map((x) => eligibility(st, r, x, true))
+  const skillNames = new Map(r.catalog.skills.map((sk) => [sk.code, sk.name]))
+  const formatReason = (text: string) =>
+    text.replace(/\b(CORE|LEAD|JOB-\d+)\b/g, (code) => skillNames.get(code) ?? code)
   return (
     <>
       {hr && (
@@ -120,7 +123,7 @@ export function Promotions(ctx: Context) {
               </td>
               <td>
                 {e?.reviewReason ||
-                  z.reasons.join(' · ') ||
+                  z.reasons.map(formatReason).join(' · ') ||
                   p?.reason ||
                   r.promotion.condition ||
                   '요건 충족'}
@@ -134,7 +137,7 @@ export function Promotions(ctx: Context) {
           <h4>
             {s.person.grade} → {q.next || '상위 직급 없음'}
           </h4>
-          <p>{q.reasons.join(' · ') || '요건 충족'}</p>
+          <p>{q.reasons.map(formatReason).join(' · ') || '요건 충족'}</p>
           {r.promotion.condition && (
             <label>
               <Tick title="추가 요건 확인" value={qualified} on={ok} /> {r.promotion.condition}

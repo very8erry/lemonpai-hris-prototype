@@ -27,7 +27,7 @@ import {
 import { execute, subject, unresolved, type Command } from './workflow'
 import { initialState } from './demo'
 import { calculate, validatePolicy } from './scoring'
-import { validateCatalog } from './structure'
+import { buildStageWindows, validateCatalog } from './structure'
 import { eligibility, readyToApprove } from '../compensation/decisions'
 
 export const key = 'performance-v1'
@@ -220,8 +220,35 @@ export class ReviewRepository {
       const src = await source(tx, saved)
       const state = saved ?? initialState(src)
       check(state.company === src.company, '회사 정보 불일치')
-      if (!saved)
+      let upgraded = false
+      if (saved) {
+        for (const r of state.rounds) {
+          if (
+            r.sample &&
+            r.windows.length === 8 &&
+            r.windows.every((w) => w.from === r.start && w.to === r.end)
+          ) {
+            r.windows = buildStageWindows(r.start, r.end)
+            if (r.purpose === '승진 및 보상 심사') {
+              r.purpose = '승진 및 보상 심사 (정규직 1년 이상 표본 18명)'
+            }
+            if (r.end === '2026-06-30' && r.reward.date === '2027-01-01') {
+              r.reward.date = '2026-07-01'
+              for (const sc of r.scenarios) {
+                if (sc.state === '모의' && sc.rule.date === '2027-01-01') {
+                  sc.rule.date = '2026-07-01'
+                }
+              }
+            }
+            upgraded = true
+          }
+        }
+      }
+      if (!saved) {
         write(tx, state, { id: 'SYSTEM', role: '인사담당자' }, '직무사전 및 실습 회차 구성', '')
+      } else if (upgraded) {
+        tx.objectStore(S.meta).put({ id: key, value: state } satisfies RecordRow)
+      }
       return { state, src }
     })
   }

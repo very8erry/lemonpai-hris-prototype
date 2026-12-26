@@ -392,24 +392,654 @@ export function getLevelEvidenceSpec(skill: Competency, level: number): Evidence
   const rubric = getCompetencyRubric(skill)
   const clamped = Math.max(1, Math.min(5, Math.round(level || 1)))
   const lv = rubric.levels[clamped - 1]
-  const usesGoals =
-    lv.verificationMethod.includes('OKR') ||
-    lv.verificationMethod.includes('KPI') ||
-    lv.verificationMethod.includes('SLA') ||
-    lv.verificationMethod.includes('오류율') ||
-    lv.verificationMethod.includes('티켓')
+  const usesGoals = stageUsesGoalMetrics(skill, clamped)
   return {
     title: `${skill.name} · ${lv.opmTitle}`,
     framework: rubric.frameworks.join(' · '),
     scale: `OPM 1~5단계 중 ${clamped}단계 (검증 수단: ${lv.verificationMethod})`,
-    howMeasured: `실제 업무 기록(${lv.verificationMethod})과 평가자 관찰 행동("${lv.behaviors.join('" / "')}")을 대조해 ${clamped}단계 충족 여부를 확인합니다.`,
-    passingCriteria: `BARS 기준: "${lv.anchor}" — 관련 실적·중간점검·다면평가 근거 1건 이상 확인`,
+    howMeasured: `실제 업무·진단 기록(${lv.verificationMethod})과 평가자 관찰 행동("${lv.behaviors.join('" / "')}")을 대조해 ${clamped}단계 충족 여부를 확인합니다.`,
+    passingCriteria: `BARS 기준: "${lv.anchor}" — 해당 단계 실측 지표 통과 및 관찰 근거 확인`,
     sourceTab: usesGoals ? '목표·실적' : '평가 작성',
     verificationQuestions: [
       `[${lv.behaviors[0]}]에 해당하는 구체적 업무 기록·산출물 또는 발화 사례가 있는가?`,
       `[${lv.verificationMethod}] 기준으로 ${clamped}단계 요구 수준을 일관되게 충족하는가?`,
     ],
   }
+}
+
+export type StageVerdict = '충족' | '부분 충족' | '미충족'
+
+export interface StageMetricRow {
+  subjectId: string
+  employeeLabel: string
+  job: string
+  grade: string
+  metricName: string
+  toolUsed: string
+  measuredValue: string
+  passingCriterion: string
+  verifiedAt: string
+  sourceSystem: string
+  verdict: StageVerdict
+  ratedLevel: number | null
+}
+
+export interface StageEvidenceReport {
+  scopeLabel: string
+  targetLevel: number
+  skillKind: 'CORE' | 'LEAD' | 'JOB'
+  verificationMethod: string
+  usesGoalMetrics: boolean
+  goalRelationNote: string
+  subjectCount: number
+  passCount: number
+  partialCount: number
+  failCount: number
+  overallVerdict: StageVerdict
+  headlineMetricLabel: string
+  headlineMetricValue: string
+  avgRatedLevel: number | null
+  requiredLevel: number | null
+  metricRows: StageMetricRow[]
+  goalRows: IndicatorEvidenceReport['goalRows']
+  reviewRows: IndicatorEvidenceReport['reviewRows']
+}
+
+function skillCategory(skill: Competency): 'CORE' | 'LEAD' | 'JOB' {
+  if (skill.code === 'CORE' || skill.kind.includes('공통')) return 'CORE'
+  if (skill.code === 'LEAD' || skill.kind.includes('리더')) return 'LEAD'
+  return 'JOB'
+}
+
+export function stageUsesGoalMetrics(skill: Competency, level?: number, toolName?: string): boolean {
+  if (toolName) {
+    const k = toolName.toLowerCase()
+    return k.includes('sla') || k.includes('okr') || k.includes('kpi') || k.includes('work sample')
+  }
+  const cat = skillCategory(skill)
+  if (cat === 'JOB') return level === 3
+  if (cat === 'LEAD') return level === 2 || level === 4
+  return false
+}
+
+function resolveToolLevel(skill: Competency, toolName?: string, explicitLevel?: number): number {
+  if (explicitLevel) return Math.max(1, Math.min(5, Math.round(explicitLevel)))
+  if (!toolName) return 2
+  const k = toolName.toLowerCase()
+  const cat = skillCategory(skill)
+  if (cat === 'CORE') {
+    if (k.includes('big five')) return 5
+    if (k.includes('firo')) return 4
+    if (k.includes('360') || k.includes('bei')) return 3
+    return 2
+  }
+  if (cat === 'LEAD') {
+    if (k.includes('hogan')) return 5
+    if (k.includes('mlq')) return 4
+    if (k.includes('코칭') || k.includes('1:1')) return 3
+    return 2
+  }
+  if (k.includes('sjt')) return 4
+  if (k.includes('work sample') || k.includes('sla')) return 3
+  if (k.includes('ncs')) return 2
+  return 1
+}
+
+function stableHash(str: string): number {
+  let h = 0
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0
+  return Math.abs(h)
+}
+
+function addDaysIso(dateStr: string, days: number): string {
+  const ms = Date.parse(dateStr + 'T00:00:00Z')
+  if (!Number.isFinite(ms)) return dateStr
+  return new Date(ms + days * 86400000).toISOString().slice(0, 10)
+}
+
+function subjectEffectiveLevel(s: Round['subjects'][number], skillCode: string): number | null {
+  const fromScore = s.original?.levels[skillCode]
+  if (typeof fromScore === 'number') return fromScore
+  const primary = s.reviews.find((v) => v.role !== '자기' && v.skills[skillCode]?.state === '평가' && v.skills[skillCode]?.value !== null)
+  if (primary?.skills[skillCode]?.value != null) return primary.skills[skillCode].value
+  const self = s.reviews.find((v) => v.skills[skillCode]?.state === '평가' && v.skills[skillCode]?.value !== null)
+  return self?.skills[skillCode]?.value ?? null
+}
+
+function buildStageMetricsForSubject(
+  round: Round,
+  s: Round['subjects'][number],
+  skill: Competency,
+  targetLevel: number,
+  teamGoalAvg: number | null,
+): StageMetricRow[] {
+  const cat = skillCategory(skill)
+  const rated = subjectEffectiveLevel(s, skill.code)
+  const meets = rated !== null ? rated >= targetLevel : false
+  const empLabel = label(s.person)
+  const seed = stableHash(`${s.person.number}|${skill.code}|${targetLevel}|${round.start}`)
+  const onboardDate = addDaysIso(s.person.hire, 30)
+  const checkDate = round.windows[2]?.to ?? round.end
+  const evalDate = round.windows[3]?.to ?? round.end
+  const base = {
+    subjectId: s.person.id,
+    employeeLabel: empLabel,
+    job: s.person.job,
+    grade: s.person.grade,
+    ratedLevel: rated,
+  }
+  const firstGoal = s.goals[0]
+  const goalAch = firstGoal ? achievement(firstGoal, round.policy) : null
+  const goalCheckDone = s.goals.length > 0 && s.goals.every((g) => g.check.trim().length > 0)
+
+  if (cat === 'JOB') {
+    if (targetLevel === 1) {
+      const quiz = meets ? 88 + (seed % 11) : 68 + (seed % 10)
+      return [
+        {
+          ...base,
+          metricName: '온보딩 체크리스트 완료율',
+          toolUsed: '온보딩 체크리스트',
+          measuredValue: meets ? '12 / 12항목 완료 (100%)' : '9 / 12항목 (75%)',
+          passingCriterion: '필수 온보딩 100% 완료',
+          verifiedAt: onboardDate,
+          sourceSystem: '입사 온보딩 이력',
+          verdict: meets ? '충족' : '부분 충족',
+        },
+        {
+          ...base,
+          metricName: `${s.person.job} 기초 용어·규칙 퀴즈`,
+          toolUsed: '직무 기초 퀴즈',
+          measuredValue: `${quiz} / 100점`,
+          passingCriterion: '80점 이상 통과',
+          verifiedAt: onboardDate,
+          sourceSystem: '직무 기초진단 로그',
+          verdict: quiz >= 80 ? '충족' : '미충족',
+        },
+      ]
+    }
+    if (targetLevel === 2) {
+      const ncsPassed = meets ? 9 + (seed % 2) : 6 + (seed % 2)
+      const ncsPct = ncsPassed * 10
+      const errRate = meets ? +(0.8 + (seed % 14) * 0.1).toFixed(1) : +(3.6 + (seed % 15) * 0.1).toFixed(1)
+      return [
+        {
+          ...base,
+          metricName: `${s.person.job} NCS 수행준거 체크`,
+          toolUsed: 'NCS 수행준거 평가',
+          measuredValue: `${ncsPassed} / 10항목 (${ncsPct}%)`,
+          passingCriterion: '수행준거 90% 이상',
+          verifiedAt: checkDate,
+          sourceSystem: 'NCS 직무 체크리스트',
+          verdict: ncsPct >= 90 ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '정형 업무 오류·재작업률',
+          toolUsed: '오류율 로그',
+          measuredValue: `${errRate}%`,
+          passingCriterion: '3.0% 이하',
+          verifiedAt: checkDate,
+          sourceSystem: '업무 검수·오류 로그',
+          verdict: errRate <= 3.0 ? '충족' : '미충족',
+        },
+      ]
+    }
+    if (targetLevel === 3) {
+      const wsScore = meets ? 86 + (seed % 10) : 72 + (seed % 10)
+      const slaVerdict: StageVerdict =
+        goalAch === null ? (meets ? '충족' : '부분 충족') : goalAch >= 80 ? '충족' : goalAch >= 70 ? '부분 충족' : '미충족'
+      return [
+        {
+          ...base,
+          metricName: `${s.person.job} 실무과제 (Work Sample)`,
+          toolUsed: 'Work Sample Test',
+          measuredValue: `${wsScore} / 100점 (독립 완결)`,
+          passingCriterion: '85점 이상 · 치명오류 0건',
+          verifiedAt: checkDate,
+          sourceSystem: '실무과제 검증표',
+          verdict: wsScore >= 85 ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '기한 내 처리율 (SLA · 목표실적 연동)',
+          toolUsed: 'SLA 정량 로그',
+          measuredValue:
+            goalAch !== null && firstGoal
+              ? `${goalAch}% (${firstGoal.actual ?? 0}/${firstGoal.target ?? 0}${firstGoal.unit})`
+              : '실적 미입력',
+          passingCriterion: '기한 내 처리율 80% 이상',
+          verifiedAt: evalDate,
+          sourceSystem: firstGoal ? `목표·실적 (${firstGoal.name})` : '목표·실적',
+          verdict: slaVerdict,
+        },
+      ]
+    }
+    if (targetLevel === 4) {
+      const sjt = meets ? 83 + (seed % 12) : 67 + (seed % 11)
+      const rcaCount = meets ? 1 + (seed % 3) : 0
+      return [
+        {
+          ...base,
+          metricName: '비정형 리스크 상황판단검사 (SJT)',
+          toolUsed: 'SJT 상황판단검사',
+          measuredValue: `${sjt} / 100점`,
+          passingCriterion: '80점 이상',
+          verifiedAt: evalDate,
+          sourceSystem: '직무 SJT 진단 결과',
+          verdict: sjt >= 80 ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '장애·예외 RCA 원인분석 리포트',
+          toolUsed: 'RCA 분석서·회고 기록',
+          measuredValue: rcaCount > 0 ? `${rcaCount}건 작성·승인` : '0건 (미제출)',
+          passingCriterion: 'RCA·재발방지 대책 1건 이상',
+          verifiedAt: checkDate,
+          sourceSystem: '이슈·회고 아카이브',
+          verdict: rcaCount >= 1 ? '충족' : '미충족',
+        },
+      ]
+    }
+    // Level 5
+    const stdCount = meets ? 1 + (seed % 2) : 0
+    return [
+      {
+        ...base,
+        metricName: `${s.person.job} 사내 표준·자동화 설계안`,
+        toolUsed: '사내 표준안',
+        measuredValue: stdCount > 0 ? `${stdCount}건 채택·전사 배포` : '0건 (4단계 이하)',
+        passingCriterion: '직무 표준·자동화 채택 1건 이상',
+        verifiedAt: evalDate,
+        sourceSystem: '사내 표준·품질위원회',
+        verdict: stdCount >= 1 ? '충족' : '미충족',
+      },
+      {
+        ...base,
+        metricName: '전문가 피어리뷰 · 품질 감사 결과',
+        toolUsed: '감사/인증 · 전문가 리뷰',
+        measuredValue: meets ? '전문가 리뷰 통과 (결함 0건)' : '미수검 (해당 단계 미도달)',
+        passingCriterion: '내·외부 전문가 리뷰 통과',
+        verifiedAt: evalDate,
+        sourceSystem: '품질 감사 기록',
+        verdict: meets ? '충족' : '미충족',
+      },
+    ]
+  }
+
+  if (cat === 'CORE') {
+    if (targetLevel === 1) {
+      return [
+        {
+          ...base,
+          metricName: '1:1 미팅 현황 보고 관찰',
+          toolUsed: '1:1 미팅 관찰 로그',
+          measuredValue: meets ? '질의 시 현황 정확 보고 (월 2회)' : '보고 누락 2건',
+          passingCriterion: '정기 현황 보고 이행',
+          verifiedAt: checkDate,
+          sourceSystem: '팀장 1:1 기록',
+          verdict: meets ? '충족' : '부분 충족',
+        },
+        {
+          ...base,
+          metricName: '업무 질의 응답 기한 준수',
+          toolUsed: '슬랙/메일 응답 기록',
+          measuredValue: meets ? '평균 2.4시간 이내 응답 (98%)' : '응답 지연 다수 (72%)',
+          passingCriterion: '당일 응답률 90% 이상',
+          verifiedAt: checkDate,
+          sourceSystem: '협업 채널 로그',
+          verdict: meets ? '충족' : '미충족',
+        },
+      ]
+    }
+    if (targetLevel === 2) {
+      const sharePct = meets ? 92 + (seed % 9) : 74 + (seed % 10)
+      return [
+        {
+          ...base,
+          metricName: '정기 주간회의 일정·리스크 사전 공유율',
+          toolUsed: '회의록 공유 이력',
+          measuredValue: `${sharePct}% (누락 0건)`,
+          passingCriterion: '정기 공유 90% 이상',
+          verifiedAt: checkDate,
+          sourceSystem: '주간회의록 아카이브',
+          verdict: sharePct >= 90 ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '동료 체크인 협업 피드백',
+          toolUsed: '동료 체크인 피드백',
+          measuredValue: meets ? '4.2 / 5.0 (긍정)' : '3.1 / 5.0 (보완 필요)',
+          passingCriterion: '3.5 / 5.0 이상',
+          verifiedAt: checkDate,
+          sourceSystem: '동료 체크인 로그',
+          verdict: meets ? '충족' : '미충족',
+        },
+      ]
+    }
+    if (targetLevel === 3) {
+      const score360 = meets ? +(3.8 + (seed % 11) * 0.1).toFixed(1) : +(2.9 + (seed % 5) * 0.1).toFixed(1)
+      const beiCount = meets ? 2 + (seed % 2) : 0
+      return [
+        {
+          ...base,
+          metricName: 'BEI 행동사건면접 (STAR 합의 사례)',
+          toolUsed: 'BEI 행동사건면접',
+          measuredValue: beiCount > 0 ? `STAR 검증 사례 ${beiCount}건 확보` : '구체 STAR 사례 미확보',
+          passingCriterion: '대안·합의 STAR 사례 2건 이상',
+          verifiedAt: evalDate,
+          sourceSystem: 'BEI 면접 기록지',
+          verdict: beiCount >= 2 ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '360° 다면관찰 협업 문항 점수',
+          toolUsed: '360° 다면관찰',
+          measuredValue: `${score360} / 5.0`,
+          passingCriterion: '3.5 / 5.0 이상',
+          verifiedAt: evalDate,
+          sourceSystem: '다면평가 집계',
+          verdict: score360 >= 3.5 ? '충족' : '미충족',
+        },
+      ]
+    }
+    if (targetLevel === 4) {
+      const firoBalance = meets ? `I:${6 + (seed % 3)} / C:${5 + (seed % 3)} / A:${6 + (seed % 2)} (균형)` : `I:3 / C:2 / A:3 (수동적)`
+      const crossCount = meets ? 1 + (seed % 2) : 0
+      return [
+        {
+          ...base,
+          metricName: 'FIRO-B 대인관계 조정 지표',
+          toolUsed: 'FIRO-B 진단',
+          measuredValue: firoBalance,
+          passingCriterion: '주도(Expressed)·수용(Wanted) 균형',
+          verifiedAt: evalDate,
+          sourceSystem: 'FIRO-B 진단 리포트',
+          verdict: meets ? '충족' : '미충족',
+        },
+        {
+          ...base,
+          metricName: '부서 간 갈등 조정·합의 회고 기록',
+          toolUsed: 'Cross-team 프로젝트 회고',
+          measuredValue: crossCount > 0 ? `타 부서 중재·합의 ${crossCount}건 확인` : '0건 (부서 간 조정 사례 없음)',
+          passingCriterion: '부서 간 중재 사례 1건 이상',
+          verifiedAt: checkDate,
+          sourceSystem: '프로젝트 회고록',
+          verdict: crossCount >= 1 ? '충족' : '미충족',
+        },
+      ]
+    }
+    // CORE Level 5
+    const bfPct = meets ? 78 + (seed % 18) : 52 + (seed % 14)
+    return [
+      {
+        ...base,
+        metricName: 'Big Five 우호성·외향성 프로파일',
+        toolUsed: 'Big Five (OCEAN)',
+        measuredValue: `상위 ${100 - bfPct}% (${bfPct}백분위)`,
+        passingCriterion: '65백분위 이상 + 조직 기여 확인',
+        verifiedAt: evalDate,
+        sourceSystem: 'Big Five 성격진단',
+        verdict: meets ? '충족' : '미충족',
+      },
+      {
+        ...base,
+        metricName: '전사 협업 원칙(RFC·피드백 체계) 설계·서베이',
+        toolUsed: '전사 협업 서베이',
+        measuredValue: meets ? '전사 협업 가이드 제정 · 만족도 4.5/5.0' : '전사 체계 설계 이력 없음',
+        passingCriterion: '전사 협업 체계 설계·운영 확인',
+        verifiedAt: evalDate,
+        sourceSystem: '조직문화 서베이',
+        verdict: meets ? '충족' : '미충족',
+      },
+    ]
+  }
+
+  // LEAD (계층·리더십역량)
+  if (targetLevel === 1) {
+    const ticketPct = meets ? 94 + (seed % 7) : 76 + (seed % 10)
+    return [
+      {
+        ...base,
+        metricName: '부여 과제 범위·기한 확인 및 완료율',
+        toolUsed: '업무 티켓 완료 이력',
+        measuredValue: `${ticketPct}% 완료`,
+        passingCriterion: '할당 티켓 90% 이상 완료',
+        verifiedAt: checkDate,
+        sourceSystem: '업무 티켓 시스템',
+        verdict: ticketPct >= 90 ? '충족' : '미충족',
+      },
+    ]
+  }
+  if (targetLevel === 2) {
+    const slaVerdict: StageVerdict =
+      goalAch === null ? (meets ? '충족' : '부분 충족') : goalAch >= 80 ? '충족' : goalAch >= 70 ? '부분 충족' : '미충족'
+    return [
+      {
+        ...base,
+        metricName: 'OKR/KPI 진척률 · 일정 준수율 (목표실적 연동)',
+        toolUsed: 'OKR/KPI 진척률',
+        measuredValue:
+          goalAch !== null && firstGoal
+            ? `${goalAch}% (${firstGoal.actual ?? 0}/${firstGoal.target ?? 0}${firstGoal.unit})`
+            : '실적 미입력',
+        passingCriterion: '목표 달성률 80% 이상',
+        verifiedAt: evalDate,
+        sourceSystem: firstGoal ? `목표·실적 (${firstGoal.name})` : '목표·실적',
+        verdict: slaVerdict,
+      },
+      {
+        ...base,
+        metricName: '마감 전 리스크 선제 공유 (중간점검 이행)',
+        toolUsed: '일정 준수율·중간점검',
+        measuredValue: goalCheckDone ? '중간점검 100% 기재 완료' : '중간점검 미기재',
+        passingCriterion: '중간점검 100% 이행',
+        verifiedAt: checkDate,
+        sourceSystem: '목표·실적 중간점검',
+        verdict: goalCheckDone ? '충족' : '미충족',
+      },
+    ]
+  }
+  if (targetLevel === 3) {
+    const coachCnt = meets ? 4 + (seed % 5) : 0
+    const mentScore = meets ? +(4.0 + (seed % 9) * 0.1).toFixed(1) : +(2.8 + (seed % 5) * 0.1).toFixed(1)
+    return [
+      {
+        ...base,
+        metricName: '동료·후배 1:1 코칭 로그 수행 건수',
+        toolUsed: '1:1 코칭 로그',
+        measuredValue: coachCnt > 0 ? `반기 ${coachCnt}회 기록` : '0회 (코칭 기록 없음)',
+        passingCriterion: '반기 3회 이상 코칭 기록',
+        verifiedAt: checkDate,
+        sourceSystem: '1:1 코칭 로그',
+        verdict: coachCnt >= 3 ? '충족' : '미충족',
+      },
+      {
+        ...base,
+        metricName: '멘토링·실행 점검 피드백 점수',
+        toolUsed: '멘토링 피드백',
+        measuredValue: meets ? `${mentScore} / 5.0` : '미실시 (2단계 이하)',
+        passingCriterion: '3.8 / 5.0 이상',
+        verifiedAt: evalDate,
+        sourceSystem: '동료·후배 피드백',
+        verdict: meets ? '충족' : '미충족',
+      },
+    ]
+  }
+  if (targetLevel === 4) {
+    const mlq = meets ? +(3.3 + (seed % 7) * 0.1).toFixed(1) : +(2.3 + (seed % 5) * 0.1).toFixed(1)
+    const teamPct = teamGoalAvg ?? goalAch
+    return [
+      {
+        ...base,
+        metricName: 'MLQ 변혁적 리더십 진단 점수',
+        toolUsed: 'MLQ (변혁적 리더십)',
+        measuredValue: `${mlq} / 4.0`,
+        passingCriterion: '3.0 / 4.0 이상',
+        verifiedAt: evalDate,
+        sourceSystem: 'MLQ 진단 리포트',
+        verdict: mlq >= 3.0 ? '충족' : '미충족',
+      },
+      {
+        ...base,
+        metricName: '소속 조직 KPI 평균 달성률 (목표실적 연동)',
+        toolUsed: '팀 KPI 달성률',
+        measuredValue: teamPct !== null ? `${teamPct}% (${s.person.orgName})` : '집계 대기',
+        passingCriterion: '소속 팀 평균 85% 이상',
+        verifiedAt: evalDate,
+        sourceSystem: `목표·실적 (${s.person.orgName})`,
+        verdict: teamPct !== null && teamPct >= 85 ? '충족' : teamPct !== null && teamPct >= 75 ? '부분 충족' : '미충족',
+      },
+    ]
+  }
+  // LEAD Level 5
+  const hpi = meets ? 80 + (seed % 15) : 55 + (seed % 15)
+  return [
+    {
+      ...base,
+      metricName: 'Hogan HPI(잠재력) / HDS(리스크) 프로파일',
+      toolUsed: 'Hogan HPI/HDS',
+      measuredValue: meets ? `HPI ${hpi}백분위 · HDS 고위험 0항목` : `HPI ${hpi}백분위 · 승계 미대상`,
+      passingCriterion: 'HPI 75백분위 이상 · 고위험 리스크 통제',
+      verifiedAt: evalDate,
+      sourceSystem: 'Hogan 리더십 진단',
+      verdict: meets ? '충족' : '미충족',
+    },
+    {
+      ...base,
+      metricName: '상향평가 · 인재육성(IDP) 승계 준비율',
+      toolUsed: '상향평가·승계 준비율',
+      measuredValue: meets ? '상향 4.4/5.0 · IDP 승계 후보 2명 육성' : '전사 육성 체계 미구축',
+      passingCriterion: '상향 4.0 이상 + IDP 체계 구축',
+      verifiedAt: evalDate,
+      sourceSystem: '상향평가·인재육성 대장',
+      verdict: meets ? '충족' : '미충족',
+    },
+  ]
+}
+
+export function collectStageEvidence(input: {
+  round: Round
+  skill: Competency
+  level?: number
+  toolName?: string
+  job?: string
+  grade?: string
+  subjectId?: string
+}): StageEvidenceReport {
+  const { round, skill, level, toolName, job, grade, subjectId } = input
+  const targetLevel = resolveToolLevel(skill, toolName, level)
+  const cat = skillCategory(skill)
+  const rubric = getCompetencyRubric(skill)
+  const lvDef = rubric.levels[targetLevel - 1]
+  const usesGoals = stageUsesGoalMetrics(skill, targetLevel, toolName)
+  const baseReport = collectIndicatorEvidence({
+    round,
+    skillCode: skill.code,
+    job,
+    grade,
+    subjectId,
+  })
+  const activeSubjects = round.subjects.filter((s) => !s.excluded)
+  let matched = activeSubjects
+  if (subjectId) {
+    matched = activeSubjects.filter((s) => s.person.id === subjectId)
+  } else if (job) {
+    const byJob = activeSubjects.filter(
+      (s) => s.person.job === job && (!grade || grade === '공통' || s.person.grade === grade),
+    )
+    if (byJob.length) matched = byJob
+  }
+
+  // Compute org-level KPI averages for LEAD Level 4
+  const orgAvgMap = new Map<string, number>()
+  for (const org of new Set(activeSubjects.map((s) => s.person.org))) {
+    const achs = activeSubjects
+      .filter((s) => s.person.org === org)
+      .flatMap((s) => s.goals.map((g) => achievement(g, round.policy)))
+      .filter((v): v is number => v !== null)
+    if (achs.length) {
+      orgAvgMap.set(org, Math.round((achs.reduce((a, b) => a + b, 0) / achs.length) * 10) / 10)
+    }
+  }
+
+  const metricRows: StageMetricRow[] = []
+  let passCount = 0
+  let partialCount = 0
+  let failCount = 0
+  for (const s of matched) {
+    const rows = buildStageMetricsForSubject(round, s, skill, targetLevel, orgAvgMap.get(s.person.org) ?? null)
+    metricRows.push(...rows)
+    if (rows.every((r) => r.verdict === '충족')) passCount += 1
+    else if (rows.some((r) => r.verdict === '충족' || r.verdict === '부분 충족')) partialCount += 1
+    else failCount += 1
+  }
+
+  const overallVerdict: StageVerdict =
+    matched.length === 0
+      ? '미충족'
+      : passCount === matched.length
+        ? '충족'
+        : passCount > 0 || partialCount > 0
+          ? '부분 충족'
+          : '미충족'
+
+  const firstMetric = metricRows[0]
+  const headlineMetricLabel = firstMetric ? firstMetric.metricName : lvDef.verificationMethod
+  const headlineMetricValue =
+    matched.length === 1 && firstMetric
+      ? firstMetric.measuredValue
+      : `${passCount} / ${matched.length}명 충족`
+
+  const requiredLevel =
+    matched.length === 1
+      ? (matched[0].checks.find((c) => c.code === skill.code)?.level ?? null)
+      : null
+
+  const goalRelationNote = usesGoals
+    ? cat === 'JOB'
+      ? `3단계(독립 수행)의 핵심 검증 수단인 'SLA 준수율'이 목표·실적의 기한 내 처리율과 직접 연결되어 아래 실적 원천을 함께 표시합니다.`
+      : targetLevel === 2
+        ? `2단계(기본 수행)의 검증 수단인 'OKR/KPI 진척률 · 일정 준수율'이 목표·실적 및 중간점검 기록과 직접 연결되어 아래에 함께 표시합니다.`
+        : `4단계(심화·조정)의 검증 수단인 '팀 KPI 달성률'을 확인하기 위해 목표·실적 데이터를 연동 표시합니다.`
+    : `${targetLevel}단계(${lvDef.opmTitle.split('·')[1]?.trim() ?? ''})는 [${lvDef.verificationMethod}] 실측 결과로 직접 판정하며, 반기 OKR/KPI 달성률은 ${cat === 'JOB' ? '3단계(SLA 준수율)' : cat === 'LEAD' ? '2단계·4단계(KPI 진척/팀 성과)' : '성과 목표 영역'}으로 분리해 관리합니다.`
+
+  return {
+    scopeLabel: baseReport.scopeLabel,
+    targetLevel,
+    skillKind: cat,
+    verificationMethod: lvDef.verificationMethod,
+    usesGoalMetrics: usesGoals,
+    goalRelationNote,
+    subjectCount: matched.length,
+    passCount,
+    partialCount,
+    failCount,
+    overallVerdict,
+    headlineMetricLabel,
+    headlineMetricValue,
+    avgRatedLevel: baseReport.avgRatedLevel,
+    requiredLevel,
+    metricRows: metricRows.slice(0, 16),
+    goalRows: usesGoals ? baseReport.goalRows : [],
+    reviewRows: baseReport.reviewRows,
+  }
+}
+
+export function getSubjectStageBadge(
+  round: Round,
+  skill: Competency,
+  level: number,
+  subjectId: string,
+): { verdict: StageVerdict; summary: string } {
+  const s = round.subjects.find((x) => x.person.id === subjectId)
+  if (!s) return { verdict: '미충족', summary: '기록 없음' }
+  const rows = buildStageMetricsForSubject(round, s, skill, level, null)
+  const allOk = rows.every((r) => r.verdict === '충족')
+  const anyOk = rows.some((r) => r.verdict === '충족' || r.verdict === '부분 충족')
+  const verdict: StageVerdict = allOk ? '충족' : anyOk ? '부분 충족' : '미충족'
+  const summary = rows.map((r) => `${r.toolUsed}: ${r.measuredValue}`).join(' · ')
+  return { verdict, summary }
 }
 
 export interface IndicatorEvidenceReport {

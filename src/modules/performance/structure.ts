@@ -17,7 +17,85 @@ import {
   type Requirement,
   type Review,
   type ReviewerRule,
+  type Window,
 } from './model'
+
+export function buildStageWindows(start: string, end: string): Window[] {
+  const sMs = Date.parse(start + 'T00:00:00Z')
+  const eMs = Date.parse(end + 'T00:00:00Z')
+  if (!Number.isFinite(sMs) || !Number.isFinite(eMs) || eMs <= sMs) {
+    return Array.from({ length: 8 }, (_, phase) => ({ phase, from: start, to: end }))
+  }
+  const dayMs = 86400000
+  const totalDays = Math.round((eMs - sMs) / dayMs)
+  const fmt = (offsetDays: number) => {
+    const clamped = Math.max(0, Math.min(totalDays, Math.round(offsetDays)))
+    return new Date(sMs + clamped * dayMs).toISOString().slice(0, 10)
+  }
+  const y = start.slice(0, 4)
+  // Canonical HR schedules for standard full-year, H1, and H2 evaluation cycles
+  if (start === `${y}-01-01` && end === `${y}-06-30`) {
+    const fixed: [string, string][] = [
+      [`${y}-01-02`, `${y}-01-14`], // 0. 평가 준비
+      [`${y}-01-15`, `${y}-01-31`], // 1. 목표 확정
+      [`${y}-02-01`, `${y}-06-05`], // 2. 평가 진행
+      [`${y}-06-08`, `${y}-06-15`], // 3. 평가 제출
+      [`${y}-06-16`, `${y}-06-18`], // 4. 점수 산출
+      [`${y}-06-19`, `${y}-06-24`], // 5. 검증 및 조정
+      [`${y}-06-25`, `${y}-06-26`], // 6. 최종 확정
+      [`${y}-06-29`, `${y}-06-30`], // 7. 결과 공개
+    ]
+    return fixed.map(([from, to], phase) => ({ phase, from, to }))
+  }
+  if (start === `${y}-07-01` && end === `${y}-12-31`) {
+    const fixed: [string, string][] = [
+      [`${y}-07-01`, `${y}-07-14`], // 0. 평가 준비
+      [`${y}-07-15`, `${y}-07-31`], // 1. 목표 확정
+      [`${y}-08-01`, `${y}-12-18`], // 2. 평가 진행 (12/18 실무 기준일 정렬)
+      [`${y}-12-19`, `${y}-12-23`], // 3. 평가 제출
+      [`${y}-12-24`, `${y}-12-25`], // 4. 점수 산출
+      [`${y}-12-26`, `${y}-12-28`], // 5. 검증 및 조정
+      [`${y}-12-29`, `${y}-12-29`], // 6. 최종 확정
+      [`${y}-12-30`, `${y}-12-31`], // 7. 결과 공개
+    ]
+    return fixed.map(([from, to], phase) => ({ phase, from, to }))
+  }
+  if (start === `${y}-01-01` && end === `${y}-12-31`) {
+    const fixed: [string, string][] = [
+      [`${y}-01-02`, `${y}-01-15`], // 0. 평가 준비
+      [`${y}-01-16`, `${y}-01-31`], // 1. 목표 확정
+      [`${y}-02-01`, `${y}-11-30`], // 2. 평가 진행
+      [`${y}-12-01`, `${y}-12-10`], // 3. 평가 제출
+      [`${y}-12-11`, `${y}-12-15`], // 4. 점수 산출
+      [`${y}-12-16`, `${y}-12-22`], // 5. 검증 및 조정
+      [`${y}-12-23`, `${y}-12-26`], // 6. 최종 확정
+      [`${y}-12-27`, `${y}-12-31`], // 7. 결과 공개
+    ]
+    return fixed.map(([from, to], phase) => ({ phase, from, to }))
+  }
+  // Proportional sequential schedule for arbitrary custom ranges
+  const ratios: [number, number][] = [
+    [0.0, 0.07],
+    [0.08, 0.16],
+    [0.17, 0.80],
+    [0.81, 0.87],
+    [0.88, 0.90],
+    [0.91, 0.94],
+    [0.95, 0.97],
+    [0.98, 1.0],
+  ]
+  let prevFrom = 0
+  let prevTo = 0
+  return ratios.map(([rFrom, rTo], phase) => {
+    const rawFrom = Math.round(totalDays * rFrom)
+    const rawTo = phase === 7 ? totalDays : Math.round(totalDays * rTo)
+    const fromOff = Math.max(prevFrom, Math.min(totalDays, rawFrom))
+    const toOff = Math.max(fromOff, prevTo, Math.min(totalDays, rawTo))
+    prevFrom = fromOff
+    prevTo = toOff
+    return { phase, from: fmt(fromOff), to: fmt(toOff) }
+  })
+}
 const gradeList = ['사원', '대리', '과장', '차장', '부장']
 const groups = ['공통역량', '계층·리더십역량', '전문직무역량']
 const domains: Record<string, [string, string, string, string]> = {
@@ -450,7 +528,7 @@ export function emptyRound(company: string, catalog: Catalog, year: number): Rou
     end,
     asOf: end,
     phase: 0,
-    windows: Array.from({ length: 8 }, (_, phase) => ({ phase, from: start, to: end })),
+    windows: buildStageWindows(start, end),
     policy: {
       version: '',
       scope: '회사',

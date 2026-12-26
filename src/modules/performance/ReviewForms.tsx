@@ -13,7 +13,12 @@ import {
 } from './model'
 import { inScope, flags, newGoal } from './structure'
 import { previous, achievement, goalPoints } from './scoring'
-import { getCompetencyRubric, qualitativeGoalChecklist, recommendLevelFromChecklist } from './rubrics'
+import {
+  getCompetencyRubric,
+  getSubjectStageBadge,
+  qualitativeGoalChecklist,
+  recommendLevelFromChecklist,
+} from './rubrics'
 import { EvidenceInspectorModal } from './EvidenceInspectorModal'
 import { template, parseSheet, download } from './workbook'
 import { FileDown, Upload } from 'lucide-react'
@@ -710,6 +715,9 @@ function MarkLine({
   auto,
   bars,
   rubric,
+  round,
+  skill,
+  subjectId,
   disabled,
   onInspect,
 }: {
@@ -719,13 +727,26 @@ function MarkLine({
   auto?: number
   bars?: string[]
   rubric?: ReturnType<typeof getCompetencyRubric>
+  round?: Context['r']
+  skill?: Competency
+  subjectId?: string
   disabled: boolean
   onInspect?: (target: { level?: number; toolName?: string }) => void
 }) {
-  const [checkedIds, setCheckedIds] = useState<string[]>([])
   const checklist = rubric ? rubric.checklist : auto === undefined && !bars ? qualitativeGoalChecklist : null
+  const [checkedIds, setCheckedIds] = useState<string[]>(() => {
+    if (!checklist || m.state !== '평가' || m.value === null) return []
+    return checklist.filter((item) => item.indicatorLevel <= m.value!).map((item) => item.id)
+  })
   const tools = rubric ? rubric.psychometricTools : ['STAR 행동근거', '기대성과 체크리스트']
   const rec = checklist ? recommendLevelFromChecklist(checkedIds, checklist, tools) : null
+
+  const selectLevel = (lvl: number) => {
+    on({ ...m, value: lvl, state: '평가' })
+    if (checklist) {
+      setCheckedIds(checklist.filter((item) => item.indicatorLevel <= lvl).map((item) => item.id))
+    }
+  }
 
   return (
     <>
@@ -735,7 +756,10 @@ function MarkLine({
           disabled={disabled}
           options={['미평가', '평가', '해당 없음', '평가 제외']}
           value={m.state}
-          on={(v) => on({ ...m, state: v as Mark['state'], value: null })}
+          on={(v) => {
+            on({ ...m, state: v as Mark['state'], value: null })
+            if (v !== '평가') setCheckedIds([])
+          }}
         />
         {auto !== undefined ? (
           <strong>{auto}점</strong>
@@ -745,7 +769,13 @@ function MarkLine({
             disabled={disabled || m.state !== '평가'}
             value={m.value}
             options={opts(['1', '2', '3', '4', '5'])}
-            on={(v) => on({ ...m, value: v ? +v : null })}
+            on={(v) => {
+              const lvl = v ? +v : null
+              on({ ...m, value: lvl })
+              if (checklist && lvl !== null) {
+                setCheckedIds(checklist.filter((item) => item.indicatorLevel <= lvl).map((item) => item.id))
+              }
+            }}
           />
         ) : (
           <Field
@@ -769,7 +799,16 @@ function MarkLine({
       {checklist && (
         <div className="ev-rubric-box">
           <div className="ev-rubric-head">
-            <strong>{rubric ? '지표 기준 메뉴판 (행동·발화·심리/직무 진단 체크)' : '정성 성과 STAR 기준 메뉴판'}</strong>
+            <div>
+              <strong>
+                {rubric ? '지표 기준 메뉴판 (행동·발화·심리/직무 진단 체크)' : '정성 성과 STAR 기준 메뉴판'}
+              </strong>
+              {m.state === '평가' && m.value !== null && (
+                <small style={{ marginLeft: 8 }}>
+                  평정 {m.value}단계 기준 확인 항목 {checkedIds.length}/{checklist.length}건
+                </small>
+              )}
+            </div>
             <div className="ev-rubric-tags">
               {tools.map((t) =>
                 onInspect ? (
@@ -806,7 +845,10 @@ function MarkLine({
                     }
                   />
                   <span>
-                    <b>[{item.category} · {item.indicatorLevel}단계]</b> {item.label}
+                    <b>
+                      [{item.category} · {item.indicatorLevel}단계]
+                    </b>{' '}
+                    {item.label}
                     <small>{item.evidenceHint}</small>
                   </span>
                 </label>
@@ -816,7 +858,11 @@ function MarkLine({
           {!disabled && rec && (
             <div className="ev-rubric-apply">
               <span>
-                체크 기준 추천: <strong>{Math.min(bars ? 5 : max, rec.level)}{bars ? '단계' : '점'}</strong>
+                체크 기준 추천:{' '}
+                <strong>
+                  {Math.min(bars ? 5 : max, rec.level)}
+                  {bars ? '단계' : '점'}
+                </strong>
               </span>
               <Btn
                 primary
@@ -839,11 +885,30 @@ function MarkLine({
       {bars && (
         <ol className="ev-bars">
           {bars.map((b, i) => {
+            const lvl = i + 1
             const detail = rubric?.levels[i]
+            const badge =
+              round && skill && subjectId
+                ? getSubjectStageBadge(round, skill, lvl, subjectId)
+                : null
+            const tone =
+              badge?.verdict === '충족'
+                ? 'ok'
+                : badge?.verdict === '부분 충족'
+                  ? 'pending'
+                  : 'fail'
             return (
-              <li key={i} className={m.value === i + 1 ? 'selected' : ''}>
-                <button disabled={disabled} onClick={() => on({ ...m, value: i + 1, state: '평가' })}>
-                  <strong>{detail ? detail.opmTitle : `${i + 1}단계`}</strong> · {b}
+              <li key={i} className={`ev-bar-card${m.value === lvl ? ' selected' : ''}`}>
+                <button
+                  type="button"
+                  className="ev-bar-select"
+                  disabled={disabled}
+                  onClick={() => selectLevel(lvl)}
+                >
+                  <span className="ev-bar-title">
+                    {m.value === lvl && <span className="ev-bar-check">✓</span>}
+                    <strong>{detail ? detail.opmTitle : `${lvl}단계`}</strong> · {b}
+                  </span>
                   {detail && (
                     <span className="ev-bar-sub">
                       행동·발화 예: {detail.behaviors.join(' / ')} · 검증: {detail.verificationMethod}
@@ -851,13 +916,22 @@ function MarkLine({
                   )}
                 </button>
                 {detail && onInspect && (
-                  <div style={{ padding: '0 10px 8px' }}>
+                  <div className="ev-bar-footer">
+                    {badge && (
+                      <div className="ev-bar-verdict">
+                        <span className={`ev-goal-pill ${tone}`}>{badge.verdict}</span>
+                        <small>{badge.summary}</small>
+                      </div>
+                    )}
                     <button
                       type="button"
                       className="ev-evidence-link-btn"
-                      onClick={() => onInspect({ level: i + 1 })}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onInspect({ level: lvl })
+                      }}
                     >
-                      {i + 1}단계 지표 근거 확인 ↗
+                      {lvl}단계 지표 근거 확인 ↗
                     </button>
                   </div>
                 )}
@@ -951,6 +1025,9 @@ function Rate({
                 m={d.skills[q.code] ?? blank()}
                 bars={skill.bars}
                 rubric={rubric}
+                round={r}
+                skill={skill}
+                subjectId={s.person.id}
                 on={(m) => change((v) => (v.skills[q.code] = m))}
                 onInspect={(target) => setInspector({ skill, ...target })}
               />

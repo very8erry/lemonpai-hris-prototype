@@ -3,7 +3,7 @@ import { Btn, Field, Num, Table, Panel, Tick, Stat, money, type Context } from '
 import { label, finalScore, mean, round, sum, type Subject } from './model'
 import { Gap } from './ReviewForms'
 import { pending } from './workflow'
-import { anomalies, distribution, previous, recommendations, reviewerScore } from './scoring'
+import { anomalies, distribution, grade as resolveGrade, previous, recommendations, reviewerScore } from './scoring'
 import { results, download } from './workbook'
 import { FileDown } from 'lucide-react'
 
@@ -52,7 +52,18 @@ function ReviewDetail({ ctx, s, close }: { ctx: Context; s: Subject; close: () =
               <div className="ev-line">
                 {hr && !p && (
                   <>
-                    <Num name="변경 점수" n={score} on={set} />
+                    <Num
+                      name="변경 점수"
+                      n={score}
+                      on={(nextScore) => {
+                        set(nextScore)
+                        if (Number.isFinite(nextScore) && nextScore >= 0 && nextScore <= 100) {
+                          try {
+                            setRank(resolveGrade(r.policy, nextScore))
+                          } catch {}
+                        }
+                      }}
+                    />
                     <Field
                       name="등급"
                       value={rank}

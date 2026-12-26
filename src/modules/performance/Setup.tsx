@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Btn, Field, Num, Table, Tick, opts, Panel, useDraft, type Context } from './ui'
 import { phases, roles, scopes, type Policy, type Catalog, type Round, type Competency } from './model'
-import { emptyRound, match, targets, withNewJobs } from './structure'
+import { emptyRound, match, targets, withNewJobs, buildStageWindows } from './structure'
 import { getCompetencyRubric, opmLevels } from './rubrics'
 import { EvidenceInspectorModal } from './EvidenceInspectorModal'
+import { StageDetailPanel, stageGuides, stageStatusLabel, summarizeStageSnapshot } from './StageDetailPanel'
 import { seoulDate } from '../payroll/companyInfo'
 
 export function RoundForm({
@@ -91,12 +92,11 @@ export function RoundForm({
               value={d[k]}
               on={(v) =>
                 change((x) => {
-                  for (const w of x.windows) {
-                    if (k === 'start' && w.from === x.start) w.from = v
-                    if (k === 'end' && w.to === x.end) w.to = v
-                  }
                   if (k === 'end' && x.end === x.asOf) x.asOf = v
                   x[k] = v
+                  if (k === 'start' || k === 'end') {
+                    x.windows = buildStageWindows(x.start, x.end)
+                  }
                 })
               }
             />
@@ -275,7 +275,12 @@ export function RoundForm({
         </Btn>
       </section>
       <section>
-        <h4>단계별 일정</h4>
+        <div className="ev-line" style={{ justifyContent: 'space-between' }}>
+          <h4>단계별 일정 (8단계 순차 배분)</h4>
+          <Btn onClick={() => change((x) => (x.windows = buildStageWindows(x.start, x.end)))}>
+            기간 기준 8단계 자동 배분
+          </Btn>
+        </div>
         {d.windows.map((w, i) => (
           <div key={i} className="ev-line">
             <b>{phases[i]}</b>
@@ -298,8 +303,10 @@ export function RoundForm({
   )
 }
 
-export function PolicyView({ r }: Context) {
+export function PolicyView(ctx: Context) {
+  const { r } = ctx
   const p = r.policy
+  const [stageIdx, setStageIdx] = useState<number | null>(null)
   return (
     <>
       <div className="ev-line">
@@ -308,7 +315,9 @@ export function PolicyView({ r }: Context) {
           {p.scope} · {p.value}
         </span>
         <span>기준일 {r.asOf}</span>
-        <span>{p.version || '준비 중'}</span>
+        <span className="ev-goal-pill" title={p.version || '준비 중'}>
+          {p.version ? `기준 확정 v${p.version.split('-')[0]}` : '기준 준비 중'}
+        </span>
       </div>
       <div className="ev-grid">
         <section>
@@ -354,26 +363,66 @@ export function PolicyView({ r }: Context) {
           </Table>
         </section>
       </div>
-      <Table heads={['단계', '시작', '마감', '상태']}>
-        {r.windows.map((w, i) => (
-          <tr key={i}>
-            <td>{phases[i]}</td>
-            <td>{w.from}</td>
-            <td>{w.to}</td>
-            <td>
-              {r.phase > i
-                ? '완료'
-                : r.phase === i
-                  ? r.phase === 7
-                    ? '공개'
-                    : seoulDate() > w.to
-                      ? '기한 경과'
-                      : '진행'
-                  : '예정'}
-            </td>
-          </tr>
-        ))}
+      <div className="ev-line" style={{ justifyContent: 'space-between' }}>
+        <h4>8단계 평가 일정 및 수행 내역</h4>
+        <small>각 단계를 클릭하면 해당 순서에서 수행한 실제 내역과 처리 이력을 확인할 수 있습니다.</small>
+      </div>
+      <Table heads={['순서', '단계', '시작', '마감', '상태', '수행 요약', '상세']}>
+        {r.windows.map((w, i) => {
+          const status = stageStatusLabel(i, r.phase, w.to)
+          const snap = summarizeStageSnapshot(ctx, i)
+          return (
+            <tr key={i} className="ev-stage-row" onClick={() => setStageIdx(i)}>
+              <td>{i + 1}단계</td>
+              <td>
+                <button
+                  type="button"
+                  className="ev-link"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setStageIdx(i)
+                  }}
+                >
+                  {phases[i]}
+                </button>
+              </td>
+              <td>{w.from}</td>
+              <td>{w.to}</td>
+              <td>
+                <span
+                  className={`ev-goal-pill ${
+                    status === '완료' || status === '공개'
+                      ? 'ok'
+                      : status === '기한 경과'
+                        ? 'fail'
+                        : 'pending'
+                  }`}
+                >
+                  {status}
+                </span>
+              </td>
+              <td style={{ whiteSpace: 'normal', minWidth: 240 }}>
+                {r.phase >= i ? snap.headline : stageGuides[i].summary}
+              </td>
+              <td>
+                <Btn
+                  onClick={() => setStageIdx(i)}
+                >
+                  수행 내역
+                </Btn>
+              </td>
+            </tr>
+          )
+        })}
       </Table>
+      {stageIdx !== null && (
+        <StageDetailPanel
+          ctx={ctx}
+          phaseIdx={stageIdx}
+          onChangePhase={setStageIdx}
+          close={() => setStageIdx(null)}
+        />
+      )}
     </>
   )
 }

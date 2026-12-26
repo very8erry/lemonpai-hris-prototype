@@ -42,6 +42,7 @@ import {
 import { EnterpriseAtsPage } from '../src/modules/recruiting/EnterpriseAtsPage'
 import {
   collectIndicatorEvidence,
+  collectStageEvidence,
   getCompetencyRubric,
   getLevelEvidenceSpec,
   getToolEvidenceSpec,
@@ -49,7 +50,8 @@ import {
   recommendLevelFromChecklist,
 } from '../src/modules/performance/rubrics'
 import type { Round } from '../src/modules/performance/model'
-import { createCatalog } from '../src/modules/performance/structure'
+import { buildStageWindows, createCatalog } from '../src/modules/performance/structure'
+import { TheoryReference, evaluationTheorySources } from '../src/modules/performance/TheoryReference'
 import { compactIssueItems, compactIssueNote, groupMemoDailyRecords } from '../src/modules/attendance/memoGrouping'
 import { reconcileAttendanceWithMemos } from '../src/modules/attendance/memoReconciliation'
 import { MemoReconciliationCell } from '../src/modules/attendance/MemoReconciliationCell'
@@ -553,6 +555,74 @@ const cellMarkup = renderToStaticMarkup(
   <MemoReconciliationCell summary={childcareSummary} daily={childcareDays} employeeName="서서준" />,
 )
 assert(cellMarkup.includes('검토 일치 (단축 36시간 반영)'))
+
+// 14. Performance 8-stage sequential schedule, stage-specific evidence correlation, unified BARS card, eligibility & theory tab
+const h1Wins = buildStageWindows('2026-01-01', '2026-06-30')
+assert.equal(h1Wins.length, 8)
+assert(h1Wins[0].to < h1Wins[7].from, '8단계 일정은 상반기 전체가 아닌 순차 기간으로 분리되어야 함')
+for (let i = 0; i < 8; i++) {
+  assert(h1Wins[i].from <= h1Wins[i].to)
+  if (i > 0) assert(h1Wins[i].from >= h1Wins[i - 1].from && h1Wins[i].to >= h1Wins[i - 1].to)
+}
+const jobCatalog = createCatalog(['프론트엔드 개발'])
+const feSkill = jobCatalog.skills.find((s) => s.code.startsWith('JOB-'))!
+const mockFeRound = {
+  ...mockRound,
+  start: '2026-01-01',
+  end: '2026-06-30',
+  windows: h1Wins,
+  subjects: [
+    {
+      ...mockRound.subjects[0],
+      person: {
+        ...mockRound.subjects[0].person,
+        job: '프론트엔드 개발',
+        hire: '2024-03-01',
+      },
+      checks: [{ code: feSkill.code, grade: '대리', level: 3, weight: 100 }],
+      reviews: [
+        {
+          role: '1차',
+          by: 'EMP-MGR',
+          submitted: true,
+          goals: {},
+          skills: { [feSkill.code]: { state: '평가', value: 3, reason: '독립 수행 확인' } },
+        },
+      ],
+    },
+  ],
+} as unknown as Round
+const stage1Ev = collectStageEvidence({ round: mockFeRound, skill: feSkill, level: 1, subjectId: 'EMP-TEST-1' })
+assert.equal(stage1Ev.usesGoalMetrics, false, '전문직무 1단계(기초 인지)는 OKR/KPI를 무관하게 연동하지 않아야 함')
+assert.equal(stage1Ev.goalRows.length, 0)
+assert.equal(stage1Ev.overallVerdict, '충족')
+assert(stage1Ev.metricRows.some((m) => m.toolUsed.includes('온보딩')) && stage1Ev.metricRows.some((m) => m.toolUsed.includes('퀴즈')))
+const stage3Ev = collectStageEvidence({ round: mockFeRound, skill: feSkill, level: 3, subjectId: 'EMP-TEST-1' })
+assert.equal(stage3Ev.usesGoalMetrics, true, '전문직무 3단계(독립 수행·SLA)는 OKR/KPI 실적과 연동되어야 함')
+assert.equal(stage3Ev.goalRows.length, 1)
+assert.equal(stage3Ev.overallVerdict, '충족')
+const stage5Ev = collectStageEvidence({ round: mockFeRound, skill: feSkill, level: 5, subjectId: 'EMP-TEST-1' })
+assert.equal(stage5Ev.usesGoalMetrics, false)
+assert.equal(stage5Ev.overallVerdict, '미충족', '3단계 평정 직원은 5단계 검증이 미충족으로 정합 판정되어야 함')
+
+const perfPageSrc = await fs.readFile('src/modules/performance/PerformancePage.tsx', 'utf8')
+assert(perfPageSrc.includes('TargetCountChip') && perfPageSrc.includes('EligibilityModal') && perfPageSrc.includes('StageDetailPanel'))
+assert(perfPageSrc.indexOf('이력:') < perfPageSrc.indexOf("'평가 이론·로직':"), '평가 이론·로직 탭은 이력 메뉴 바로 옆에 위치해야 함')
+assert(reviewSrc.includes('ev-bar-card') && reviewSrc.includes('ev-bar-footer'), 'BARS 단계와 지표 근거 확인 버튼이 하나의 카드 영역으로 묶여야 함')
+
+const theoryHtml = renderToStaticMarkup(
+  <TheoryReference
+    {...({
+      r: {
+        ...mockFeRound,
+        policy: { performance: 60, competency: 40, mode: '절대', tie: '동점 동급' },
+      },
+    } as unknown as import('../src/modules/performance/ui').Context)}
+  />,
+)
+assert(evaluationTheorySources.length >= 8)
+assert(theoryHtml.includes('https://www.opm.gov/') && theoryHtml.includes('https://www.ncs.go.kr/') && theoryHtml.includes('https://rework.withgoogle.com/') && theoryHtml.includes('https://www.shrm.org/'))
+assert(theoryHtml.includes('참고 사이트 기반 단계별 평가 로직 상세 매핑 테이블'))
 const attPageSrc = await fs.readFile('src/modules/attendance/AttendancePage.tsx', 'utf8')
 assert(attPageSrc.includes('메모 반영 검토') && attPageSrc.includes('MemoReconciliationCell'))
 
