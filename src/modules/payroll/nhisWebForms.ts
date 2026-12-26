@@ -7,6 +7,8 @@ import type {
   PayrollRun,
 } from '../../domain/types'
 import type { CompanyInfo } from './companyInfo'
+import type { EdiRow } from './ediFiling'
+import { renderOfficialEdiHtml, renderOfficialNhisFormHtml } from './nhisOfficialRenderer'
 
 export type NhisFormId =
   | 'DEPENDENT'
@@ -724,150 +726,41 @@ export function autoBuildNhisForm(input: {
   }
 }
 
-function esc(v: unknown): string {
-  return String(v ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
-
-export function buildNhisPrintableHtml(state: NhisFormDraftState): string {
-  const meta = formMeta(state.formId)
-  const defs = getFormFieldDefs(state.formId)
-  const sections = [...new Set(defs.map((d) => d.section))]
-  const agencyBadges = meta.shared4Insure
-    ? `<div class="checks">
-        <span>[${state.agencies.nps ? '✓' : ' '}] 국민연금</span>
-        <span>[${state.agencies.nhis ? '✓' : ' '}] 건강보험</span>
-        <span>[${state.agencies.ei ? '✓' : ' '}] 고용보험</span>
-        <span>[${state.agencies.iai ? '✓' : ' '}] 산재보험</span>
-      </div>`
-    : ''
-
-  const sectionHtml = sections
-    .map((sec) => {
-      const items = defs.filter((d) => d.section === sec)
-      return `<h3>${esc(sec)}</h3>
-      <table><tbody>${items
-        .map((d) => `<tr><th style="width:28%">${esc(d.label)}</th><td>${esc(state.fields[d.key] || '')}</td></tr>`)
-        .join('')}</tbody></table>`
-    })
-    .join('')
-
-  const tableHtml =
-    state.tableHeaders.length > 0
-      ? `<h3>신고·변경 상세 명세</h3>
-      <table>
-        <thead><tr>${state.tableHeaders.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-        <tbody>${state.rows
-          .map(
-            (r) =>
-              `<tr>${state.tableHeaders.map((h) => `<td>${esc(r[h] || '')}</td>`).join('')}</tr>`,
-          )
-          .join('')}</tbody>
-      </table>`
-      : ''
-
-  const [y, m, d] = (state.filingDate || '').split('-')
-
-  return `<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<title>${esc(meta.title)}</title>
-<style>
-  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #111; margin: 24px auto; max-width: 900px; font-size: 12.5px; line-height: 1.5; }
-  .head-meta { font-size: 11px; color: #444; margin-bottom: 4px; }
-  h1 { font-size: 20px; text-align: center; margin: 6px 0 10px; border-bottom: 2px solid #111; padding-bottom: 8px; }
-  .checks { display: flex; gap: 18px; justify-content: center; margin-bottom: 12px; font-weight: 600; }
-  .note { font-size: 11px; color: #555; margin-bottom: 12px; }
-  h3 { font-size: 13px; margin: 14px 0 6px; padding-left: 6px; border-left: 3px solid #1e3a8a; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  th, td { border: 1px solid #888; padding: 6px 8px; text-align: left; }
-  th { background: #f3f4f6; font-weight: 600; }
-  .consent { border: 1px solid #888; padding: 10px 12px; margin-top: 14px; background: #fafafa; font-size: 11.5px; }
-  .sign { text-align: right; margin-top: 18px; }
-  .addressee { font-size: 14px; font-weight: 700; margin-top: 14px; }
-  @media print { .no-print { display: none; } body { margin: 0; } }
-</style>
-</head>
-<body>
-  <div class="no-print" style="text-align:right;margin-bottom:10px;"><button onclick="window.print()">인쇄 / PDF 저장</button></div>
-  <div class="head-meta">■ ${esc(meta.formCode)} · 처리기간: ${esc(meta.processingPeriod)}</div>
-  <h1>${esc(meta.title)}</h1>
-  ${agencyBadges}
-  <div class="note">※ 본 문서는 HR 시스템 데이터로 자동 작성된 제출·검토용 서식입니다. 공단 EDI 또는 4대사회보험 포털 최종 접수 전 주민등록번호 등 법정 필수 항목을 확인하세요.</div>
-  ${sectionHtml}
-  ${tableHtml}
-  ${
-    state.formId !== 'UNPAID_CEO'
-      ? `<div class="consent"><strong>행정정보 공동이용 동의서</strong><br/>본인은 이 건 업무처리와 관련하여 담당 직원이 「전자정부법」 제36조제2항에 따른 행정정보의 공동이용을 통하여 담당 직원 확인사항란의 행정정보를 확인하는 것에 ${state.consentSharedAdminInfo ? '<strong>동의합니다 [✓]</strong>' : '동의하지 않습니다 [ ]'}.</div>`
-      : ''
-  }
-  <div class="sign">
-    <p>위와 같이 ${state.formId === 'UNPAID_CEO' ? '확인합니다.' : '신고(신청)합니다.'}</p>
-    <p>${esc(y || '2026')}년 ${esc(m || '12')}월 ${esc(d || '25')}일</p>
-    <p>신고인(사용자·대표자): <strong>${esc(state.declarant)}</strong> (서명 또는 인)</p>
-  </div>
-  <div class="addressee">${
-    meta.shared4Insure
-      ? '국민연금공단 이사장 · 국민건강보험공단 이사장 · 근로복지공단 지역본부(지사)장 귀하'
-      : '국민건강보험공단 이사장 귀하'
-  }</div>
-</body>
-</html>`
+export function buildNhisPrintableHtml(
+  state: NhisFormDraftState,
+  options?: { includeToolbar?: boolean },
+): string {
+  return renderOfficialNhisFormHtml(state, options)
 }
 
 export function buildEdiPrintableHtml(input: {
   kind: 'ACQUISITION' | 'LOSS'
   companyInfo: CompanyInfo
-  headers: string[]
-  rows: string[][]
+  headers?: string[]
+  rows?: string[][]
+  ediRows?: EdiRow[]
   today: string
+  includeToolbar?: boolean
 }): string {
-  const { kind, companyInfo, headers, rows, today } = input
-  const title =
-    kind === 'ACQUISITION'
-      ? '직장가입자 자격취득신고서 (4대보험 통합)'
-      : '직장가입자 자격상실신고서 (4대보험 통합)'
-  const formCode =
-    kind === 'ACQUISITION'
-      ? '국민건강보험법 시행규칙 [별지 제6호서식]'
-      : '국민건강보험법 시행규칙 [별지 제8호서식]'
-  const [y, m, d] = today.split('-')
-  return `<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8" />
-<title>${esc(title)}</title>
-<style>
-  body { font-family: "Malgun Gothic", sans-serif; margin: 20px; font-size: 11px; color: #111; }
-  h1 { font-size: 18px; text-align: center; border-bottom: 2px solid #111; padding-bottom: 6px; }
-  table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-  th, td { border: 1px solid #888; padding: 4px 6px; text-align: left; }
-  th { background: #f3f4f6; }
-  .sign { text-align: right; margin-top: 16px; }
-  @media print { .no-print { display: none; } }
-</style>
-</head>
-<body>
-  <div class="no-print" style="text-align:right;margin-bottom:8px;"><button onclick="window.print()">인쇄 / PDF 저장</button></div>
-  <div>■ ${esc(formCode)}</div>
-  <h1>${esc(title)}</h1>
-  <table><tbody>
-    <tr><th>사업장관리번호</th><td>${esc(companyInfo.managementNumber)}</td><th>사업장 명칭</th><td>${esc(companyInfo.name)}</td><th>전화번호</th><td>${esc(companyInfo.telephone)}</td></tr>
-    <tr><th>소재지</th><td colspan="3">${esc(companyInfo.address)}</td><th>대표자</th><td>${esc(companyInfo.representative)}</td></tr>
-  </tbody></table>
-  <table>
-    <thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
-  </table>
-  <div class="sign">
-    <p>위와 같이 신고합니다. (${esc(y)}년 ${esc(m)}월 ${esc(d)}일)</p>
-    <p>신고인(사용자·대표자): <strong>${esc(companyInfo.representative)}</strong> (서명 또는 인)</p>
-    <p><strong>국민연금공단 이사장 · 국민건강보험공단 이사장 · 근로복지공단 지역본부(지사)장 귀하</strong></p>
-  </div>
-</body>
-</html>`
+  const ediRows: EdiRow[] =
+    input.ediRows ??
+    (input.rows ?? []).map((vals) => {
+      const row: EdiRow = { c0: 'YYYY' }
+      const headers = input.headers ?? []
+      if (headers.length <= 2 && vals.length === 1) {
+        row.c1 = vals[0]
+        return row
+      }
+      vals.forEach((v, i) => {
+        row[`c${i}`] = v
+      })
+      return row
+    })
+  return renderOfficialEdiHtml({
+    kind: input.kind,
+    companyInfo: input.companyInfo,
+    ediRows,
+    today: input.today,
+    includeToolbar: input.includeToolbar,
+  })
 }

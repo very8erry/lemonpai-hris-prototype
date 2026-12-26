@@ -187,7 +187,7 @@ for (const formId of standaloneIds) {
   }
 }
 
-// 2. Printable HTML for EDI 별지 제6호 & 제8호
+// 2. Printable HTML for EDI 별지 제6호 & 제8호 uses EXACT official NHIS form with editable inputs
 const acqHtml = buildEdiPrintableHtml({
   kind: 'ACQUISITION',
   companyInfo,
@@ -195,7 +195,14 @@ const acqHtml = buildEdiPrintableHtml({
   rows: [[emp0.name]],
   today: '2026-12-25',
 })
-assert(acqHtml.includes('별지 제6호서식') && acqHtml.includes(emp0.name))
+assert(
+  acqHtml.includes('별지 제6호서식') &&
+    acqHtml.includes(emp0.name) &&
+    acqHtml.includes('<input') &&
+    acqHtml.includes('select_box') &&
+    acqHtml.includes('사업장관리번호'),
+  '별지 제6호서식 공단 공식 입력가능 양식 포함 확인',
+)
 const lossHtml = buildEdiPrintableHtml({
   kind: 'LOSS',
   companyInfo,
@@ -203,7 +210,33 @@ const lossHtml = buildEdiPrintableHtml({
   rows: [[emp0.name]],
   today: '2026-12-25',
 })
-assert(lossHtml.includes('별지 제8호서식') && lossHtml.includes(emp0.name))
+assert(
+  lossHtml.includes('별지 제8호서식') &&
+    lossHtml.includes(emp0.name) &&
+    lossHtml.includes('<input') &&
+    lossHtml.includes('select_box') &&
+    lossHtml.includes('상실연월일'),
+  '별지 제8호서식 공단 공식 입력가능 양식 포함 확인',
+)
+const depAcqBuilt = autoBuildNhisForm({
+  formId: 'ACQUISITION_WITH_DEP',
+  companyInfo,
+  employees,
+  runs: [runJan, runFeb],
+  entriesByRun,
+  resultsByRun,
+  leaves,
+  today: '2026-12-26',
+  selectedEmployeeId: emp0.employmentId,
+})
+const depAcqHtml = buildNhisPrintableHtml(depAcqBuilt)
+assert(
+  depAcqHtml.includes('id="b22"') &&
+    depAcqHtml.includes(emp0.name) &&
+    depAcqHtml.includes('put31') &&
+    depAcqHtml.includes('<select'),
+  '자격취득(피부양자 있는 경우) 공단 공식 원문 양식(wbdbf0102) 및 입력칸 확인',
+)
 
 // 3. SSR checks
 const panelMarkup = renderToStaticMarkup(
@@ -216,12 +249,16 @@ const webFormsMarkup = renderToStaticMarkup(
 )
 assert(webFormsMarkup.includes('사업장(기관) 변경신고서'))
 assert(webFormsMarkup.includes('2024.8.1'))
+assert(webFormsMarkup.includes('공단 공식 양식 직접 작성'))
 
 for (const kind of ['ACQUISITION', 'LOSS'] as const) {
   const ediMarkup = renderToStaticMarkup(
     <EdiInsuranceWorksheet kind={kind} employees={employees} runs={[runJan, runFeb]} service={service} />,
   )
   assert(ediMarkup.includes('공식 서식 인쇄'), `${kind} 공식 서식 인쇄 버튼 필요`)
+  assert(ediMarkup.includes('신고예정자 불러오기'), `${kind} 신고예정자 불러오기 버튼 필요`)
+  assert(ediMarkup.includes('월별 신고자 조회'), `${kind} 월별 신고자 조회 탭 필요`)
+  assert(!ediMarkup.includes('샘플 다운로드'), `${kind} 샘플 다운로드 제거 확인`)
 }
 
 console.log('✅ NHIS 11 web forms auto-fill, post-2024.8.1 revisions & EDI print check passed')

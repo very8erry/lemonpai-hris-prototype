@@ -132,12 +132,20 @@ const ganttMarkup = renderToStaticMarkup(
 assert(ganttMarkup.includes('aria-label="2026-12 간트차트"'))
 assert(!ganttMarkup.includes('PM 간트차트'))
 
-// 3. EDI acquisition / loss worksheet includes 기신고자 조회 tab
+// 3. EDI acquisition / loss worksheet includes 신고예정자, 월별 신고자 조회, 신고예정자 불러오기 & removes redundant 샘플 다운로드
 for (const kind of ['ACQUISITION', 'LOSS'] as const) {
   const ediMarkup = renderToStaticMarkup(
     <EdiInsuranceWorksheet kind={kind} employees={employees} runs={[]} service={service} />,
   )
-  assert(ediMarkup.includes('신고서 작성') && ediMarkup.includes('기신고자 조회'), `${kind} 기신고자 조회 버튼 필요`)
+  assert(
+    ediMarkup.includes('신고서 작성') &&
+      ediMarkup.includes('신고예정자') &&
+      ediMarkup.includes('월별 신고자 조회') &&
+      ediMarkup.includes('신고예정자 불러오기'),
+    `${kind} 신고예정자 및 월별 신고자 조회 버튼 필요`,
+  )
+  assert(!ediMarkup.includes('샘플 다운로드'), `${kind} 중복 샘플 다운로드 버튼이 제거되어야 함`)
+  assert(!ediMarkup.includes('자동으로 불러오기'), `${kind} 자동으로 불러오기는 신고예정자 불러오기로 변경되어야 함`)
 }
 
 // 4. Remuneration monthly breakdown & diff causes
