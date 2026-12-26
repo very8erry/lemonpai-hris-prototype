@@ -492,4 +492,9 @@ assert.equal(groupedMemo[2].note, '연말 잔여 연차 사용 · 유급')
 assert.equal(groupedMemo[2].dayCount, 1)
 assert.equal(groupedMemo[2].dateLabel, '2026-12-11')
 
+// 12. Daily dashboard issue bars use flat themed bars instead of native green <meter>
+const issueBoardSrc = await fs.readFile('src/app/EmployeeIssueBoard.tsx', 'utf8')
+assert(issueBoardSrc.includes('issueBarTrack') && issueBoardSrc.includes('issueBarFill'))
+assert(!issueBoardSrc.includes('<meter'), '네이티브 <meter> 대신 테마 통일 막대 그래프를 사용해야 함')
+
 console.log('✅ All v8 HR enhancements & invariants verified')
