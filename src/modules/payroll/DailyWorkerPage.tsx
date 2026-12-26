@@ -2,6 +2,7 @@ import { FileDown } from 'lucide-react'
 import { InsuranceQualificationFields } from '../core-hr/InsuranceQualificationFields'
 import { Modal } from '../../components/ui/modal'
 import { NativeSelect } from '../../components/ui/native-select'
+import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { Input } from '../../components/ui/input'
 import { Button } from '../../components/ui/button'
 import { ScrollTable } from '../../components/ScrollTable'
@@ -692,11 +693,10 @@ function DailyWorkerModal({
           </label>
           <label>
             일급
-            <Input
-              type="number"
-              min="0"
+            <CurrencyInput
+              variant="box"
               value={form.dailyRate}
-              onChange={(e) => setForm({ ...form, dailyRate: Number(e.target.value) })}
+              onValueChange={(v) => setForm({ ...form, dailyRate: v ?? 0 })}
             />
           </label>
           <label>
@@ -912,11 +912,10 @@ function DailyWorkerEditModal({
           </label>
           <label>
             일급
-            <Input
-              type="number"
-              min="0"
+            <CurrencyInput
+              variant="box"
               value={form.dailyRate}
-              onChange={(e) => setForm({ ...form, dailyRate: Number(e.target.value) })}
+              onValueChange={(v) => setForm({ ...form, dailyRate: v ?? 0 })}
             />
           </label>
           <label>
@@ -1230,13 +1229,12 @@ export function DailyRecordModal({
                 <div className="fieldGroup" key={k}>
                   <label htmlFor={`daily-allow-${k}`}>{label}</label>
                   <div className="moneyInputWrap">
-                    <Input
+                    <CurrencyInput
+                      variant="box"
                       id={`daily-allow-${k}`}
-                      type="number"
-                      min="0"
                       value={allowances[k as keyof typeof allowances]}
-                      onChange={(e) =>
-                        setAllowances({ ...allowances, [k]: Number(e.target.value) })
+                      onValueChange={(v) =>
+                        setAllowances({ ...allowances, [k]: v ?? 0 })
                       }
                     />
                     <span className="moneyUnit">원</span>

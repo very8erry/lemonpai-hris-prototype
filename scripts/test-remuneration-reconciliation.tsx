@@ -9,6 +9,11 @@ import { InsuranceFilingPanel } from '../src/modules/payroll/InsuranceFilingPane
 import { InsuranceReductionRatesPanel } from '../src/modules/payroll/InsuranceReductionRatesPanel'
 import { FilingPanel } from '../src/modules/payroll/FilingPanel'
 import {
+  CurrencyInput,
+  formatCurrencyInput,
+  parseCurrencyInput,
+} from '../src/components/ui/CurrencyInput'
+import {
   evaluateEmployeeInsuranceIssues,
   INSURANCE_REDUCTION_RATE_RULES,
   LTC_REDUCTION_COMPARISON,
@@ -443,4 +448,28 @@ const premiumMarkup = renderToStaticMarkup(
 assert(premiumMarkup.includes('장기요양 30% 감면 (소득분위 무관)'))
 assert(premiumMarkup.includes('보수총액 연동'))
 
-console.log('✅ Remuneration reconciliation, diff verification, reduction rates & UI linkage test passed')
+// 7. CurrencyInput comma formatting, parsing, and borderless inline cell UX
+assert.equal(formatCurrencyInput(46750000), '46,750,000')
+assert.equal(formatCurrencyInput('48849466'), '48,849,466')
+assert.equal(formatCurrencyInput(null), '')
+assert.equal(formatCurrencyInput(-50000, { allowNegative: true }), '-50,000')
+assert.equal(parseCurrencyInput('46,750,000원'), 46750000)
+assert.equal(parseCurrencyInput('', { nullable: true }), null)
+assert.equal(parseCurrencyInput(''), 0)
+assert.equal(parseCurrencyInput('-12,300', { allowNegative: true }), -12300)
+
+const cellCurrencyHtml = renderToStaticMarkup(
+  <CurrencyInput
+    variant="cell"
+    nullable
+    aria-label="공단 산재 보수총액"
+    value={46750000}
+    onValueChange={() => {}}
+  />,
+)
+assert(cellCurrencyHtml.includes('value="46,750,000"'), '금액 셀 입력칸에 천단위 쉼표가 표시되어야 함')
+assert(cellCurrencyHtml.includes('currencyCellInput'), '테이블 금액 입력칸은 borderless cell 클래스를 사용해야 함')
+assert(cellCurrencyHtml.includes('inputMode="numeric"'), '모바일 숫자 키패드 힌트(inputMode="numeric")가 있어야 함')
+assert(!markup.includes('type="number"'), '보수총액신고서의 금액 입력칸에 type="number"가 남지 않아야 함')
+
+console.log('✅ Remuneration reconciliation, diff verification, reduction rates, currency UX & UI linkage test passed')

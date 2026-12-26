@@ -654,6 +654,7 @@ assert(dailyRecordHtml.includes('class="proTimeGrid"'), '일용직 근무기록�
 assert(dailyRecordHtml.includes('class="inlineCheckToggle"') && dailyRecordHtml.includes('익일 퇴근'), '익일 퇴근은 퇴근 라벨 행에 인라인으로 배치되어야 함')
 assert(dailyRecordHtml.includes('class="proAllowGrid"'), '수당 4종(연장·야간·휴일·기타)은 4열 한 줄 그리드를 사용해야 함')
 assert(dailyRecordHtml.includes('class="dailySummaryDock"'), '급여 요약과 저장 버튼은 하나의 통합 도크로 정렬되어야 함')
+assert(dailyRecordHtml.includes('currencyBoxInput') && dailyRecordHtml.includes('inputMode="numeric"'), '일용직 수당 입력은 천단위 쉼표 CurrencyInput을 사용해야 함')
 assert(!dailyRecordHtml.includes('formGrid three'), '일용직 근무기록 모달에 3열 여백 낭비 formGrid가 남아있지 않아야 함')
 
 const attCalHtml = renderToStaticMarkup(

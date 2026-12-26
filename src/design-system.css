@@ -411,3 +411,13 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .dailySummaryCta [data-slot=button]{height:36px;min-height:36px;padding:6px 16px;white-space:nowrap}
 @media(max-width:780px){.proTimeGrid,.proBatchTimeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.proTimeGrid5,.proLeaveTopGrid,.proAllowGrid,.proGrid4{grid-template-columns:repeat(2,minmax(0,1fr))}.proGrid3{grid-template-columns:repeat(2,minmax(0,1fr))}.dailySummaryCta{width:100%;justify-content:space-between;margin-left:0;padding-top:10px;border-top:1px solid #e2e8f0}}
 @media(max-width:520px){.proTimeGrid,.proTimeGrid5,.proBatchTimeGrid,.proLeaveTopGrid,.proAllowGrid,.proGrid4,.proGrid3,.proGrid2{grid-template-columns:1fr}}
+
+/* HRIS Currency Input & Borderless-until-Hover Spreadsheet Cell Editing */
+.currencyBoxInput,.modal .currencyBoxInput{text-align:right;font-variant-numeric:tabular-nums}
+.currencyCellInput,.remCellInput,.modal .currencyCellInput,.modal .remCellInput{width:100%;height:28px!important;min-height:28px!important;padding:2px 6px!important;font-size:12.5px!important;line-height:1.35;color:#0f172a;background:transparent;border:1px solid transparent!important;border-bottom:1px dashed #cbd5e1!important;border-radius:4px!important;box-shadow:none!important;font-variant-numeric:tabular-nums;transition:background-color .12s ease,border-color .12s ease,box-shadow .12s ease}
+.currencyCellInput,.modal .currencyCellInput{text-align:right;font-weight:500}
+.currencyCellInput:hover:not(:disabled),.remCellInput:hover:not(:disabled),.modal .currencyCellInput:hover:not(:disabled),.modal .remCellInput:hover:not(:disabled){background:#f1f5f9;border-bottom-color:#94a3b8!important}
+.currencyCellInput:focus,.remCellInput:focus,.modal .currencyCellInput:focus,.modal .remCellInput:focus{background:#ffffff;border-color:transparent!important;border-bottom-color:transparent!important;box-shadow:inset 0 0 0 1.5px #2563eb!important;outline:none}
+.currencyCellInput:disabled,.remCellInput:disabled,.modal .currencyCellInput:disabled,.modal .remCellInput:disabled{border-bottom-color:transparent!important;color:#94a3b8;background:transparent;cursor:default}
+.currencyCellInput.isEdited,.modal .currencyCellInput.isEdited{background:#eff6ff80;border-bottom-color:#93c5fd!important;color:#1d4ed8;font-weight:600}
+.currencyCellInput.isFile,.modal .currencyCellInput.isFile{background:#f0fdf480;border-bottom-color:#86efac!important}

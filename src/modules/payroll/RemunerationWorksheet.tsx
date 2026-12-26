@@ -15,6 +15,7 @@ import type { EmployeeView } from '../../domain/types'
 import type { PayrollService } from './payrollService'
 import type { FilingDraft } from '../operations/operations'
 import { Button } from '../../components/ui/button'
+import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { Input } from '../../components/ui/input'
 import { Modal } from '../../components/ui/modal'
 import { NativeSelect } from '../../components/ui/native-select'
@@ -291,9 +292,9 @@ export function RemunerationWorksheet({
   const updateAgencyAmount = (
     id: string,
     field: 'agencyIndustrialTotal' | 'agencyEmploymentTotal',
-    raw: string,
+    raw: string | number | null,
   ) => {
-    const parsed = parseAmount(raw)
+    const parsed = typeof raw === 'number' || raw === null ? raw : parseAmount(raw)
     setRows((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r
@@ -624,17 +625,30 @@ export function RemunerationWorksheet({
                     ev.status === '휴직 검토'
                       ? '휴직 검토'
                       : ev.verificationStatus
+                  const agencyCellTone =
+                    row.agencySource === 'MANUAL'
+                      ? ' isEdited'
+                      : row.agencySource === 'FILE'
+                        ? ' isFile'
+                        : ''
+                  const issueTokens = row.insuranceIssueSummary
+                    ? row.insuranceIssueSummary.split(' · ').filter(Boolean)
+                    : []
                   return (
                     <tr key={row.id} className={rowTone}>
                       <td>
                         <div className="remEmployeeMeta">
-                          <Input
-                            aria-label={`${row.employeeNumber || '신규'} 성명`}
-                            className="remNameInput"
-                            value={row['성명'] ?? ''}
-                            placeholder="성명"
-                            onChange={(e) => updateRowField(row.id, '성명', e.target.value)}
-                          />
+                          {row.employmentId ? (
+                            <strong className="remEmpName">{row['성명'] || '이름 없음'}</strong>
+                          ) : (
+                            <Input
+                              aria-label={`${row.employeeNumber || '신규'} 성명`}
+                              className="remCellInput remNameInput"
+                              value={row['성명'] ?? ''}
+                              placeholder="성명 입력"
+                              onChange={(e) => updateRowField(row.id, '성명', e.target.value)}
+                            />
+                          )}
                           <span className="remEmployeeSub">
                             {[
                               row.employeeNumber || '수기행',
@@ -649,13 +663,26 @@ export function RemunerationWorksheet({
                               {row.leaveNote || '휴직 검토'}
                             </span>
                           )}
-                          {row.insuranceIssueSummary && (
-                            <span
-                              className={`insIssuePill ${row.hasLtcReduction ? 'notice' : 'warning'}`}
+                          {issueTokens.length > 0 && (
+                            <div
+                              className="remIssueWrap"
                               title={row.ltcReductionBasisLabel || row.insuranceIssueSummary}
                             >
-                              {row.insuranceIssueSummary}
-                            </span>
+                              {issueTokens.map((token) => (
+                                <span
+                                  key={token}
+                                  className={`insIssuePill ${
+                                    token.includes('장기요양')
+                                      ? 'notice'
+                                      : token.includes('취득월') || token.includes('검토')
+                                        ? 'warning'
+                                        : 'info'
+                                  }`}
+                                >
+                                  {token}
+                                </span>
+                              ))}
+                            </div>
                           )}
                         </div>
                       </td>
@@ -668,36 +695,52 @@ export function RemunerationWorksheet({
                       </td>
                       <td>
                         <div className="remAgencyInputWrap">
-                          <Input
+                          <CurrencyInput
+                            variant="cell"
+                            nullable
                             aria-label={`${row['성명'] || row.id} 공단 산재 보수총액`}
-                            className="remMoneyInput"
-                            type="number"
-                            min="0"
+                            className={`remMoneyInput${agencyCellTone}`}
                             placeholder="공단 기재액"
-                            value={row.agencyIndustrialTotal ?? ''}
-                            onChange={(e) =>
-                              updateAgencyAmount(row.id, 'agencyIndustrialTotal', e.target.value)
+                            value={row.agencyIndustrialTotal}
+                            onValueChange={(v) =>
+                              updateAgencyAmount(row.id, 'agencyIndustrialTotal', v)
                             }
                           />
-                          <span className={`remSourceTag${row.agencySource === 'FILE' ? ' file' : ''}`}>
+                          <span
+                            className={`remSourceTag${
+                              row.agencySource === 'FILE'
+                                ? ' file'
+                                : row.agencySource === 'MANUAL'
+                                  ? ' manual'
+                                  : ''
+                            }`}
+                          >
                             {sourceLabel(row.agencySource)}
                           </span>
                         </div>
                       </td>
                       <td>
                         <div className="remAgencyInputWrap">
-                          <Input
+                          <CurrencyInput
+                            variant="cell"
+                            nullable
                             aria-label={`${row['성명'] || row.id} 공단 고용 보수총액`}
-                            className="remMoneyInput"
-                            type="number"
-                            min="0"
+                            className={`remMoneyInput${agencyCellTone}`}
                             placeholder="공단 기재액"
-                            value={row.agencyEmploymentTotal ?? ''}
-                            onChange={(e) =>
-                              updateAgencyAmount(row.id, 'agencyEmploymentTotal', e.target.value)
+                            value={row.agencyEmploymentTotal}
+                            onValueChange={(v) =>
+                              updateAgencyAmount(row.id, 'agencyEmploymentTotal', v)
                             }
                           />
-                          <span className={`remSourceTag${row.agencySource === 'FILE' ? ' file' : ''}`}>
+                          <span
+                            className={`remSourceTag${
+                              row.agencySource === 'FILE'
+                                ? ' file'
+                                : row.agencySource === 'MANUAL'
+                                  ? ' manual'
+                                  : ''
+                            }`}
+                          >
                             {sourceLabel(row.agencySource)}
                           </span>
                         </div>
@@ -709,33 +752,43 @@ export function RemunerationWorksheet({
                         </span>
                       </td>
                       <td>
-                        <Input
+                        <CurrencyInput
+                          variant="cell"
+                          nullable
                           aria-label={`${row['성명'] || row.id} ② 산재 신고 보수총액`}
                           className="remMoneyInput"
-                          type="number"
-                          min="0"
-                          value={row['② 산재보험 연간 보수총액(원)'] ?? ''}
-                          onChange={(e) =>
-                            updateRowField(row.id, '② 산재보험 연간 보수총액(원)', e.target.value)
+                          placeholder="0"
+                          value={parseAmount(row['② 산재보험 연간 보수총액(원)'])}
+                          onValueChange={(v) =>
+                            updateRowField(
+                              row.id,
+                              '② 산재보험 연간 보수총액(원)',
+                              v === null ? '' : String(v),
+                            )
                           }
                         />
                       </td>
                       <td>
-                        <Input
+                        <CurrencyInput
+                          variant="cell"
+                          nullable
                           aria-label={`${row['성명'] || row.id} ④ 고용 신고 보수총액`}
                           className="remMoneyInput"
-                          type="number"
-                          min="0"
-                          value={row['④ 고용보험 연간 보수총액(원)'] ?? ''}
-                          onChange={(e) =>
-                            updateRowField(row.id, '④ 고용보험 연간 보수총액(원)', e.target.value)
+                          placeholder="0"
+                          value={parseAmount(row['④ 고용보험 연간 보수총액(원)'])}
+                          onValueChange={(v) =>
+                            updateRowField(
+                              row.id,
+                              '④ 고용보험 연간 보수총액(원)',
+                              v === null ? '' : String(v),
+                            )
                           }
                         />
                       </td>
                       <td>
                         <Input
                           aria-label={`${row['성명'] || row.id} 주민등록번호`}
-                          className="remIdInput"
+                          className="remCellInput remIdInput"
                           value={row['주민(외국인)등록번호'] ?? ''}
                           onChange={(e) =>
                             updateRowField(row.id, '주민(외국인)등록번호', e.target.value)
@@ -745,7 +798,7 @@ export function RemunerationWorksheet({
                       <td style={{ textAlign: 'center' }}>
                         <Input
                           aria-label={`${row['성명'] || row.id} 부과구분`}
-                          className="remCodeInput"
+                          className="remCellInput remCodeInput"
                           value={row['① 보험료 부과구분'] ?? ''}
                           onChange={(e) => updateRowField(row.id, '① 보험료 부과구분', e.target.value)}
                         />
@@ -753,7 +806,7 @@ export function RemunerationWorksheet({
                       <td>
                         <Input
                           aria-label={`${row['성명'] || row.id} 취득일`}
-                          className="remDateInput"
+                          className="remCellInput remDateInput"
                           value={row['산재보험 취득일(전입일)'] ?? ''}
                           placeholder="YYYY-MM-DD"
                           onChange={(e) => updateRowDates(row.id, 'ACQ', e.target.value)}
@@ -762,7 +815,7 @@ export function RemunerationWorksheet({
                       <td>
                         <Input
                           aria-label={`${row['성명'] || row.id} 전보일`}
-                          className="remDateInput"
+                          className="remCellInput remDateInput"
                           value={row['산재보험 전보일(전출일)'] ?? ''}
                           placeholder="YYYY-MM-DD"
                           onChange={(e) => updateRowDates(row.id, 'LOSS', e.target.value)}
@@ -771,7 +824,7 @@ export function RemunerationWorksheet({
                       <td style={{ textAlign: 'center' }}>
                         <Input
                           aria-label={`${row['성명'] || row.id} 종사지 코드`}
-                          className="remCodeInput"
+                          className="remCellInput remCodeInput"
                           value={row['③ 종사지 코드(우편번호)'] ?? ''}
                           onChange={(e) =>
                             updateRowField(row.id, '③ 종사지 코드(우편번호)', e.target.value)
@@ -835,12 +888,11 @@ export function RemunerationWorksheet({
           {summaryFields.map((k) => (
             <label key={k} className="remSummaryField">
               <span>{k}</span>
-              <Input
-                type="number"
-                min="0"
+              <CurrencyInput
+                variant="box"
                 value={summary[k] ?? 0}
-                onChange={(e) =>
-                  setSummary((prev) => ({ ...prev, [k]: Number(e.target.value || 0) }))
+                onValueChange={(v) =>
+                  setSummary((prev) => ({ ...prev, [k]: v ?? 0 }))
                 }
               />
             </label>

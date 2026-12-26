@@ -18,6 +18,7 @@ import type { EmployeeView, PayrollEntry, PayrollResult, PayrollRun } from '../.
 import type { PayrollService } from './payrollService'
 import type { FilingDraft } from '../operations/operations'
 import { Button } from '../../components/ui/button'
+import { CurrencyInput } from '../../components/ui/CurrencyInput'
 import { Input } from '../../components/ui/input'
 import { Modal } from '../../components/ui/modal'
 import { NativeSelect } from '../../components/ui/native-select'
@@ -805,12 +806,14 @@ export function EdiInsuranceWorksheet({
                 style={{ width: 145 }}
               />
               {kind === 'ACQUISITION' && (
-                <Input
+                <CurrencyInput
+                  variant="box"
+                  nullable
                   aria-label="사전 신고 보수월액"
                   placeholder="보수월액(원)"
                   value={quickPrePay}
-                  onChange={(e) => setQuickPrePay(e.target.value)}
-                  style={{ width: 125 }}
+                  onValueChange={(v) => setQuickPrePay(v === null ? '' : String(v))}
+                  style={{ width: 132 }}
                 />
               )}
               <Button size="sm" variant="outline" onClick={addQuickPreScheduledRow}>
