@@ -40,6 +40,13 @@ const values=attendanceRows([row],employees,[leave])[0];assert.equal(values.leng
 // Old exports without new read-only columns still import unchanged.
 const old=Object.fromEntries(['귀속월','사번','성명','팀','직급','직무','소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분','수정이력','수정사유'].map(h=>[h,values[columns.indexOf(h)]]));assert.equal(parseAttendance([old],employees,[row])[0].workedHours,row.workedHours)
 const settings=renderToStaticMarkup(<PayrollSettingsPanel items={updated} onSave={async()=>{}} onRestore={async()=>{}}/>);assert(settings.includes('산출식 / 공통 고정금액'));assert(settings.includes('확인·수기 수정'));assert(settings.includes('round(월기준급여 * 일할비율) + 12345'));assert(settings.includes('적용 값 · 지급 요건'));assert(!settings.includes('마지막 수정일'))
+assert(settings.includes('잠금 해제'), '급여 산출기준 진입 시 잠금 해제 버튼 표시')
+const settingsInputs = settings.match(/<input[^>]*type="(?:checkbox|file)"[^>]*>/g) ?? []
+assert(settingsInputs.length > 7 && settingsInputs.every(input => input.includes('disabled=""')), '사용·과세·보험 체크 및 업로드 기본 잠금')
+for (const label of ['확인·수기 수정', '수정 저장', '이전양식으로 초기화', '원문 검토·승인']) {
+  const buttons = [...settings.matchAll(new RegExp('<button([^>]*)>' + label + '</button>', 'g'))]
+  assert(buttons.length && buttons.every(match => match[1].includes('disabled=""')), label + ' 기본 잠금')
+}
 const daily=renderToStaticMarkup(<DailyWorkerPage service={svc} organizations={[]} onNotice={()=>{}}/>);assert(daily.includes('일용직 목록 다운로드'));assert(daily.includes('일용직 목록 업로드'));assert(!daily.includes('기간 설정 후 조회'));assert(!daily.includes('Employee Master'))
 const filter=daily.slice(daily.indexOf('class="filters dailyFilters"'),daily.indexOf('class="moduleTabs"'));assert(filter.includes('조회 시작일'));assert(filter.includes('조회 종료일'));assert(filter.includes('>조회</button>'))
 const actions=daily.slice(daily.indexOf('class="payrollActions dailyActions"'),daily.indexOf('<input hidden'));for(const text of ['신고자료 확정','근로내용확인신고 내보내기','일용직 목록 다운로드','샘플 다운로드','일용직 목록 업로드'])assert(actions.includes(text))
