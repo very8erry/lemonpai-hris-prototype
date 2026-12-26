@@ -278,3 +278,10 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .countChip.urgent{background:#fff7ed;border-color:#fdba74;color:#c2410c}
 .countChip.urgentDone{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
 @media(max-width:800px){.periodCountCell{padding:4px 2px}.countChip{font-size:10px;padding:2px 3px}}
+
+.payrollSettingsTools .fileButton[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.payrollSettingsTools .payrollLock{display:flex;align-items:center;gap:10px;margin-inline-start:auto}
+.payrollLock [role="status"]{font-size:12px;font-weight:600;color:var(--muted-foreground,#52525b)}
+@media(max-width:720px){
+  .payrollSettingsTools .payrollLock{width:100%;justify-content:space-between;order:-1;padding-bottom:8px}
+}

@@ -15,8 +15,12 @@ try{
   await page.getByRole('button',{name:'급여',exact:true}).click();await page.getByRole('button',{name:'급여 설정',exact:true}).click();await page.getByRole('button',{name:'취업규칙',exact:true}).click()
   const mismatch=page.getByRole('dialog',{name:'규정 기준 불일치'});if(await mismatch.count())await mismatch.getByRole('button',{name:'닫기',exact:true}).click()
   await page.getByRole('button',{name:'기준표 Markdown 다운로드'}).waitFor();await page.screenshot({path:out+'/registry.png'})
-  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();await page.getByRole('button',{name:'원문 검토·승인',exact:true}).first().click()
+  await page.getByRole('button',{name:'급여 산출기준',exact:true}).click();const approval=page.getByRole('button',{name:'원문 검토·승인',exact:true}).first()
+  assert(await approval.isDisabled())
+  await page.getByRole('button',{name:'잠금 해제',exact:true}).click()
+  await approval.click()
   const dialog=page.getByRole('dialog',{name:'요율 원문 검토·승인'});await dialog.getByLabel('적용 값').fill('1.75');await dialog.getByLabel('적용 시작').fill('2026-11-01');await dialog.getByLabel('적용 종료').fill('2026-12-31');await dialog.getByRole('checkbox').check();await dialog.getByRole('button',{name:'승인·저장'}).click();await dialog.waitFor({state:'hidden'})
+  await page.getByRole('button',{name:'잠금 해제',exact:true}).waitFor()
   const approved=await page.evaluate(async()=> (await svc.itemMasters()).find(i=>i.code==='P120').parameters);assert.equal(approved.at(-1).value,1.75);await page.screenshot({path:out+'/parameters.png'});return {value:approved.at(-1).value}
  })
  await test('policy mismatch popup deduplication, source edit and Markdown',async()=>{
