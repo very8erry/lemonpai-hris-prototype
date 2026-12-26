@@ -5456,7 +5456,7 @@
     },
     {
       "file": "src/modules/attendance/AttendanceTools.tsx",
-      "sha256": "8de55a8d31190e07af574d146fee9374f9cf5321ff45534b77d7da6b9976cd88"
+      "sha256": "cb9333a3ab72cd7fc1b03381a327bf9d64816544609e02d4390fe250a557c8f6"
     },
     {
       "file": "src/modules/attendance/attendanceView.ts",
@@ -5600,7 +5600,7 @@
     },
     {
       "file": "src/modules/core-hr/WorkContractEditor.tsx",
-      "sha256": "423167ef6195b0e052ce976ae7581a99d9dc5a5216bb69a4270951e19f69b510"
+      "sha256": "fce5b23f299a3408f7b1eb6966594e3f00d82cb66758d22a3cfadd98e6df6169"
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
@@ -5760,7 +5760,7 @@
     },
     {
       "file": "src/modules/payroll/DailyWorkerPage.tsx",
-      "sha256": "a76cbfa5315e5e69e38637f5ee43ba135df5ecc1dd16221d9f6e9009fffa1c08"
+      "sha256": "d6744f29a75c947010af550cb69fb79fb65ded1d54e7d982ca16263b462927af"
     },
     {
       "file": "src/modules/payroll/dailyWorkerRules.ts",

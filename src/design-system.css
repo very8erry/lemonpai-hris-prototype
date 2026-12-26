@@ -354,3 +354,60 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .compactFormToolbar :is(input,select,button,a),.yearEndReviewToolbar :is(input,select,button:not([role=option])){height:36px!important;min-height:36px!important}
 .compactFormToolbar>a{gap:4px;color:#425979;text-decoration:underline;text-underline-offset:3px;font-size:13px}
 .simplifiedEarnedPanel .filingActions :is(button,.fileButton){height:36px;min-height:36px;display:inline-flex;align-items:center;padding:6px 12px}
+
+/* Content-proportional enterprise form grids & DailyRecordModal Pro UX/UI */
+[data-slot=dialog-content].dailyRecordModal{width:min(920px,calc(100vw - 32px));gap:14px}
+.dailyRecordModal .modalHead{align-items:flex-start;margin:0;padding-bottom:10px;border-bottom:1px solid #f0f0f2}
+.dailyRecordMeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dailyRecordMeta span{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#f4f4f5;border:1px solid #e4e4e7;color:#52525b;font-size:11.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.dailyRecordMeta span.rateTag{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-weight:600}
+.dailyRecordToolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px}
+.dailyRecordToolbarActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dailyRecordToolbarActions .payrollActions,.dailyRecordToolbarActions .downloadActions{margin:0;display:inline-flex;align-items:center;gap:6px}
+.dailyRecordToolbar [data-slot=button]{min-height:30px;height:30px;padding:4px 10px;font-size:12px}
+.dailyRecordCount{font-size:11.5px;color:#64748b;font-weight:500;font-variant-numeric:tabular-nums}
+.dailyRecordForm{display:flex;flex-direction:column;gap:12px}
+.dailyRecordCard{display:flex;flex-direction:column;gap:12px;padding:14px 16px;background:#fff;border:1px solid #e4e4e7;border-radius:10px}
+.dailySectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dailySectionHead h4{margin:0;font-size:12.5px;font-weight:650;color:#18181b;letter-spacing:-.01em}
+.dailySectionHint{font-size:11px;color:#71717a}
+.dailyDivider{height:1px;background:#f0f0f2;margin:2px 0}
+.fieldGroup{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fieldGroup>label,.fieldGroup .fieldTitle,.modal .fieldGroup>label{margin:0;display:block;font-size:11.5px;font-weight:550;color:#52525b;line-height:1.25}
+.fieldLabelRow{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:16px;font-size:11.5px;font-weight:550;color:#52525b;line-height:1.25}
+.fieldLabelRow>label,.modal .fieldLabelRow>label{margin:0;display:inline-flex;align-items:center;font-size:11.5px;font-weight:550;color:#52525b;line-height:1.25}
+.inlineCheckToggle,.modal .inlineCheckToggle{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:4px!important;margin:0!important;font-size:11px!important;font-weight:550!important;color:#334155!important;cursor:pointer;white-space:nowrap;user-select:none}
+.inlineCheckToggle input[type=checkbox],.modal .inlineCheckToggle input[type=checkbox]{width:13px!important;height:13px!important;min-height:13px!important;padding:0!important;margin:0;accent-color:#18181b;cursor:pointer;flex:none}
+.proTimeGrid{display:grid;grid-template-columns:minmax(134px,1.25fr) minmax(106px,1fr) minmax(134px,1.22fr) minmax(106px,1fr) minmax(76px,.72fr) minmax(88px,.84fr);gap:10px;align-items:end}
+.proTimeGrid5{display:grid;grid-template-columns:minmax(108px,1.15fr) minmax(106px,1fr) minmax(134px,1.25fr) minmax(106px,1fr) minmax(78px,.75fr);gap:10px;align-items:end}
+.proBatchTimeGrid{display:grid;grid-template-columns:repeat(2,minmax(122px,1.15fr)) repeat(3,minmax(98px,.95fr)) minmax(74px,.7fr);gap:10px;align-items:end}
+.proLeaveTopGrid{display:grid;grid-template-columns:minmax(160px,1.4fr) minmax(120px,1.1fr) repeat(2,minmax(120px,1fr));gap:10px;align-items:end}
+.proAllowGrid,.proGrid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+.proGrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.proGrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+:is(.proTimeGrid,.proTimeGrid5,.proBatchTimeGrid,.proLeaveTopGrid,.proAllowGrid,.proGrid4,.proGrid3,.proGrid2,.dailyRecordCard) :is([data-slot=input],[data-slot=native-select],input[type=file]){width:100%;height:34px;min-height:34px;padding:5px 9px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.modal :is(.proTimeGrid,.proTimeGrid5,.proBatchTimeGrid,.proLeaveTopGrid,.proAllowGrid,.proGrid4,.proGrid3,.proGrid2,.dailyRecordCard) :is(input:not([type=checkbox]),select){height:34px;min-height:34px;padding:5px 9px;font-size:12.5px}
+.modal .fieldGroup input[type=file]{padding:4px 8px;font-size:11.5px}
+.proTimeGrid input[type=number],.proTimeGrid5 input[type=number],.proBatchTimeGrid input[type=number]{text-align:right}
+.hoursMetricInput[data-slot=input],.modal .hoursMetricInput{background:#f0fdf4!important;border-color:#bbf7d0!important;color:#15803d!important;font-weight:700!important;text-align:center!important;font-variant-numeric:tabular-nums;cursor:default}
+.moneyInputWrap{position:relative;display:flex;align-items:center}
+.moneyInputWrap [data-slot=input],.modal .moneyInputWrap input{padding-right:24px!important;text-align:right;font-variant-numeric:tabular-nums}
+.moneyUnit{position:absolute;right:9px;font-size:11px;color:#94a3b8;pointer-events:none}
+.compactCheckBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px}
+.compactCheckBar label,.modal .compactCheckBar label{display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;margin:0!important;padding:4px 10px;border-radius:6px;background:#fff;border:1px solid #e4e4e7;font-size:12px!important;font-weight:500!important;color:#334155;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s}
+.compactCheckBar label:has(input:checked),.modal .compactCheckBar label:has(input:checked){background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.compactCheckBar input[type=checkbox],.modal .compactCheckBar input[type=checkbox]{width:14px!important;height:14px!important;min-height:14px!important;padding:0!important;margin:0;accent-color:#18181b;cursor:pointer;flex:none}
+.proFormStack{display:flex;flex-direction:column;gap:10px}
+.dailySummaryDock{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px}
+.dailySummaryItems{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dailySummaryMetric{display:flex;flex-direction:column;gap:1px;padding-right:14px;border-right:1px solid #e2e8f0}
+.dailySummaryMetric:last-child{padding-right:0;border-right:0}
+.dailySummaryMetric span{font-size:10.5px;color:#64748b;font-weight:500}
+.dailySummaryMetric strong{font-size:12.5px;color:#1e293b;font-weight:650;font-variant-numeric:tabular-nums}
+.dailySummaryCta{display:flex;align-items:center;gap:12px;margin-left:auto}
+.dailyNetPay{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.dailyNetPay span{font-size:10.5px;color:#64748b;font-weight:500}
+.dailyNetPay strong{font-size:17px;font-weight:750;color:#0f172a;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dailySummaryCta [data-slot=button]{height:36px;min-height:36px;padding:6px 16px;white-space:nowrap}
+@media(max-width:780px){.proTimeGrid,.proBatchTimeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.proTimeGrid5,.proLeaveTopGrid,.proAllowGrid,.proGrid4{grid-template-columns:repeat(2,minmax(0,1fr))}.proGrid3{grid-template-columns:repeat(2,minmax(0,1fr))}.dailySummaryCta{width:100%;justify-content:space-between;margin-left:0;padding-top:10px;border-top:1px solid #e2e8f0}}
+@media(max-width:520px){.proTimeGrid,.proTimeGrid5,.proBatchTimeGrid,.proLeaveTopGrid,.proAllowGrid,.proGrid4,.proGrid3,.proGrid2{grid-template-columns:1fr}}

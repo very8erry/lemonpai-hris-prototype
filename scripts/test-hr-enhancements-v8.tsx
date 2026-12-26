@@ -6,6 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { IndexedDbHrRepository } from '../src/infrastructure/db/indexedDb'
 import { PayrollService } from '../src/modules/payroll/payrollService'
 import { FilingPanel } from '../src/modules/payroll/FilingPanel'
+import { DailyRecordModal } from '../src/modules/payroll/DailyWorkerPage'
+import { AttendanceCalendar, LeaveCaseEditor } from '../src/modules/attendance/AttendanceTools'
+import { WorkContractEditor } from '../src/modules/core-hr/WorkContractEditor'
 import { EdiInsuranceWorksheet } from '../src/modules/payroll/EdiInsuranceWorksheet'
 import { RemunerationWorksheet } from '../src/modules/payroll/RemunerationWorksheet'
 import { buildRemunerationDataset, summarizeMonthlyDiffCauses } from '../src/modules/payroll/remunerationReconciliation'
@@ -633,5 +636,79 @@ assert(theoryHtml.includes('https://www.opm.gov/') && theoryHtml.includes('https
 assert(theoryHtml.includes('참고 사이트 기반 단계별 평가 로직 상세 매핑 테이블'))
 const attPageSrc = await fs.readFile('src/modules/attendance/AttendancePage.tsx', 'utf8')
 assert(attPageSrc.includes('메모 반영 검토') && attPageSrc.includes('MemoReconciliationCell'))
+
+// 13. DailyRecordModal & site-wide proportional form grid UX checks (zero wasted orphan checkbox rows)
+const sampleWorker = (await service.dailyWorkers())[0]
+const dailyRecordHtml = renderToStaticMarkup(
+  <DailyRecordModal
+    items={await service.itemMasters()}
+    worker={sampleWorker}
+    rows={[]}
+    onClose={() => {}}
+    onSave={async () => {}}
+    onDelete={async () => {}}
+    onImport={async () => {}}
+  />,
+)
+assert(dailyRecordHtml.includes('class="proTimeGrid"'), '일용직 근무기록은 6열 비율 시간 그리드를 사용해야 함')
+assert(dailyRecordHtml.includes('class="inlineCheckToggle"') && dailyRecordHtml.includes('익일 퇴근'), '익일 퇴근은 퇴근 라벨 행에 인라인으로 배치되어야 함')
+assert(dailyRecordHtml.includes('class="proAllowGrid"'), '수당 4종(연장·야간·휴일·기타)은 4열 한 줄 그리드를 사용해야 함')
+assert(dailyRecordHtml.includes('class="dailySummaryDock"'), '급여 요약과 저장 버튼은 하나의 통합 도크로 정렬되어야 함')
+assert(!dailyRecordHtml.includes('formGrid three'), '일용직 근무기록 모달에 3열 여백 낭비 formGrid가 남아있지 않아야 함')
+
+const attCalHtml = renderToStaticMarkup(
+  <AttendanceCalendar
+    initialEmployee={employees[0].employmentId}
+    initialMonth="2026-12"
+    employees={employees.slice(0, 3)}
+    service={service}
+    onClose={() => {}}
+    onSaved={async () => {}}
+  />,
+)
+assert(attCalHtml.includes('class="proTimeGrid5"') && attCalHtml.includes('class="inlineCheckToggle"'), '근태 캘린더 시간 입력은 5열 비율 그리드 + 인라인 체크박스를 사용해야 함')
+
+const leaveEditHtml = renderToStaticMarkup(
+  <LeaveCaseEditor
+    employees={employees.slice(0, 3)}
+    service={service}
+    initial={{
+      id: 'LC-UX-TEST',
+      employmentId: employees[0].employmentId,
+      kind: 'PARENTAL',
+      startDate: '2026-07-01',
+      endDate: '2026-09-30',
+      companyPayRate: 0,
+      pensionExceptionApproved: true,
+      healthDeferred: true,
+      healthPremiumOverride: null,
+      employmentBaseOverride: null,
+      benefitAmount: 0,
+      averageWageExcluded: true,
+      yearEndNote: '',
+      note: '테스트',
+      updatedAt: '2026-07-01T00:00:00Z',
+    }}
+    onClose={() => {}}
+  />,
+)
+assert(leaveEditHtml.includes('class="proLeaveTopGrid"') && leaveEditHtml.includes('class="compactCheckBar"'), '휴직 처리 모달은 4열 균형 그리드와 체크박스 바를 사용해야 함')
+
+const contractEditorHtml = renderToStaticMarkup(
+  <WorkContractEditor
+    setting={undefined}
+    schedule={{
+      id: 'WS-1',
+      name: '표준 주40시간',
+      timezone: 'Asia/Seoul',
+      workDays: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+      startTime: '09:00',
+      endTime: '18:00',
+      breakMinutes: 60,
+    }}
+    onSave={async () => {}}
+  />,
+)
+assert(contractEditorHtml.includes('class="proTimeGrid5"'), '계약 근로시간 편집기는 5열 비율 시간 그리드를 사용해야 함')
 
 console.log('✅ All v8 HR enhancements & invariants verified')

@@ -846,24 +846,27 @@ function DailyWorkerEditModal({
               onChange={(e) => setForm({ ...form, job: e.target.value })}
             />
           </label>
-          <label>
-            신고 직종코드
+          <div className="fieldGroup">
+            <div className="fieldLabelRow">
+              <span>신고 직종코드</span>
+              <label className="inlineCheckToggle">
+                <input
+                  type="checkbox"
+                  checked={form.occupationCodeManual ?? false}
+                  onChange={(e) => setForm({ ...form, occupationCodeManual: e.target.checked })}
+                />
+                수동 지정
+              </label>
+            </div>
             <Input
+              aria-label="신고 직종코드"
               pattern="[0-9]{3}"
               value={form.occupationCode ?? ''}
               onChange={(e) =>
                 setForm({ ...form, occupationCode: e.target.value, occupationCodeManual: true })
               }
             />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.occupationCodeManual ?? false}
-              onChange={(e) => setForm({ ...form, occupationCodeManual: e.target.checked })}
-            />
-            직종코드 수동 지정
-          </label>
+          </div>
           <label>
             신고 이직사유코드
             <NativeSelect
@@ -951,7 +954,7 @@ function DailyWorkerEditModal({
   )
 }
 
-function DailyRecordModal({
+export function DailyRecordModal({
   items,
   worker,
   rows,
@@ -1046,38 +1049,48 @@ function DailyRecordModal({
         <div className="modalHead">
           <div>
             <h3>{worker.workerNameSnapshot} 근무기록</h3>
-            <p>
-              {worker.workerNumber} · 국적코드 {worker.nationalityCode ?? '100'}
-              {worker.stayQualificationCode ? ` (${worker.stayQualificationCode})` : ''} · 일급{' '}
-              {money(worker.dailyRate)}
-            </p>
+            <div className="dailyRecordMeta">
+              <span>{worker.workerNumber}</span>
+              <span>
+                국적코드 {worker.nationalityCode ?? '100'}
+                {worker.stayQualificationCode ? ` (${worker.stayQualificationCode})` : ''}
+              </span>
+              <span className="rateTag">일급 {money(worker.dailyRate)}</span>
+            </div>
           </div>
-          <Button onClick={onClose}>×</Button>
-        </div>
-        <div className="payrollActions">
-          <DownloadActions
-            name={`${worker.workerNameSnapshot}_근무기록`}
-            headers={dailyHeaders}
-            rows={sorted.map((r) => dailyValues(worker, r))}
-            label="개인 내역 다운로드"
-          />
-          <Button disabled={busy} onClick={() => upload.current?.click()}>
-            수정 파일 업로드
+          <Button type="button" onClick={onClose} aria-label="닫기">
+            ×
           </Button>
-          <input
-            ref={upload}
-            type="file"
-            hidden
-            accept=".csv,.xlsx,.json"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.currentTarget.value = ''
-              if (f) void act(async () => onImport(await readTable(f)))
-            }}
-          />
+        </div>
+
+        <div className="dailyRecordToolbar">
+          <div className="dailyRecordToolbarActions">
+            <DownloadActions
+              name={`${worker.workerNameSnapshot}_근무기록`}
+              headers={dailyHeaders}
+              rows={sorted.map((r) => dailyValues(worker, r))}
+              label="개인 내역 다운로드"
+            />
+            <Button type="button" disabled={busy} onClick={() => upload.current?.click()}>
+              수정 파일 업로드
+            </Button>
+            <input
+              ref={upload}
+              type="file"
+              hidden
+              accept=".csv,.xlsx,.json"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.currentTarget.value = ''
+                if (f) void act(async () => onImport(await readTable(f)))
+              }}
+            />
+          </div>
+          <span className="dailyRecordCount">등록 근무일 {sorted.length}건</span>
         </div>
 
         <form
+          className="dailyRecordForm"
           onSubmit={(e) => {
             e.preventDefault()
             void act(async () => {
@@ -1099,121 +1112,193 @@ function DailyRecordModal({
             })
           }}
         >
-          <h4>{editing ? '기존 근무기록 수기 수정' : '근무기록 입력'}</h4>
-          <div className="formGrid three">
-            <label>
-              근무일
-              <Input
-                type="date"
-                value={workDate}
-                disabled={!!editing}
-                onChange={(e) => setWorkDate(e.target.value)}
-                required
-              />
-            </label>
+          <div className="dailyRecordCard">
+            <div className="dailySectionHead">
+              <h4>{editing ? '기존 근무기록 수기 수정' : '근무기록 입력'}</h4>
+              <span className="dailySectionHint">출퇴근·휴게 시각 입력 시 실근로시간이 자동 산정됩니다.</span>
+            </div>
+
             {legacy ? (
-              <label>
-                실근로시간 (기존 시각 미등록)
-                <Input
-                  type="number"
-                  min="0.01"
-                  max="24"
-                  step="0.01"
-                  value={legacyHours}
-                  onChange={(e) => setLegacyHours(Number(e.target.value))}
-                />
-              </label>
-            ) : (
-              <>
-                <label>
-                  출근
+              <div className="proGrid2">
+                <div className="fieldGroup">
+                  <label htmlFor="daily-work-date">근무일</label>
                   <Input
+                    id="daily-work-date"
+                    type="date"
+                    value={workDate}
+                    disabled={!!editing}
+                    onChange={(e) => setWorkDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="fieldGroup">
+                  <label htmlFor="daily-legacy-hours">실근로시간 (기존 시각 미등록)</label>
+                  <Input
+                    id="daily-legacy-hours"
+                    type="number"
+                    min="0.01"
+                    max="24"
+                    step="0.01"
+                    value={legacyHours}
+                    onChange={(e) => setLegacyHours(Number(e.target.value))}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="proTimeGrid">
+                <div className="fieldGroup">
+                  <label htmlFor="daily-work-date">근무일</label>
+                  <Input
+                    id="daily-work-date"
+                    type="date"
+                    value={workDate}
+                    disabled={!!editing}
+                    onChange={(e) => setWorkDate(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="fieldGroup">
+                  <label htmlFor="daily-start-time">출근</label>
+                  <Input
+                    id="daily-start-time"
                     type="time"
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
                   />
-                </label>
-                <label>
-                  퇴근
-                  <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={next}
-                    onChange={(e) => setNext(e.target.checked)}
-                  />
-                  익일 퇴근
-                </label>
-                <label>
-                  휴게 시작
+                </div>
+                <div className="fieldGroup">
+                  <div className="fieldLabelRow">
+                    <label htmlFor="daily-end-time">퇴근</label>
+                    <label className="inlineCheckToggle">
+                      <input
+                        type="checkbox"
+                        checked={next}
+                        onChange={(e) => setNext(e.target.checked)}
+                      />
+                      익일 퇴근
+                    </label>
+                  </div>
                   <Input
+                    id="daily-end-time"
+                    type="time"
+                    value={end}
+                    onChange={(e) => setEnd(e.target.value)}
+                  />
+                </div>
+                <div className="fieldGroup">
+                  <label htmlFor="daily-break-start">휴게 시작</label>
+                  <Input
+                    id="daily-break-start"
                     type="time"
                     value={pause}
                     onChange={(e) => setPause(e.target.value)}
                   />
-                </label>
-                <label>
-                  휴게(분)
+                </div>
+                <div className="fieldGroup">
+                  <label htmlFor="daily-break-min">휴게(분)</label>
                   <Input
+                    id="daily-break-min"
                     type="number"
                     min="0"
                     value={rest}
                     onChange={(e) => setRest(Number(e.target.value))}
                   />
-                </label>
-                <label>
-                  실근로시간
-                  <Input value={`${c.hours.toFixed(2)}h`} readOnly />
-                </label>
-              </>
+                </div>
+                <div className="fieldGroup">
+                  <label htmlFor="daily-worked-hours">실근로시간</label>
+                  <Input
+                    id="daily-worked-hours"
+                    className="hoursMetricInput"
+                    value={`${c.hours.toFixed(2)}h`}
+                    readOnly
+                  />
+                </div>
+              </div>
             )}
+
+            <div className="dailyDivider" />
+
+            <div className="dailySectionHead">
+              <h4>수당 별도 입력</h4>
+              <span className="dailySectionHint">
+                과세 지급액에 합산 · 근로시간 가산수당은 별도 산정 후 입력
+              </span>
+            </div>
+
+            <div className="proAllowGrid">
+              {Object.entries(dailyAllowanceLabels).map(([k, label]) => (
+                <div className="fieldGroup" key={k}>
+                  <label htmlFor={`daily-allow-${k}`}>{label}</label>
+                  <div className="moneyInputWrap">
+                    <Input
+                      id={`daily-allow-${k}`}
+                      type="number"
+                      min="0"
+                      value={allowances[k as keyof typeof allowances]}
+                      onChange={(e) =>
+                        setAllowances({ ...allowances, [k]: Number(e.target.value) })
+                      }
+                    />
+                    <span className="moneyUnit">원</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="fieldGroup">
+              <label htmlFor="daily-record-note">메모</label>
+              <Input
+                id="daily-record-note"
+                placeholder="추가 수당 산정 근거 또는 현장 특이사항 입력"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </div>
           </div>
-          <h4>수당 별도 입력</h4>
-          <div className="formGrid three">
-            {Object.entries(dailyAllowanceLabels).map(([k, label]) => (
-              <label key={k}>
-                {label}
-                <Input
-                  type="number"
-                  min="0"
-                  value={allowances[k as keyof typeof allowances]}
-                  onChange={(e) =>
-                    setAllowances({ ...allowances, [k]: Number(e.target.value) })
-                  }
-                />
-              </label>
-            ))}
-            <label>
-              메모
-              <Input value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-          </div>
-          <p className="sectionNote">
-            수당은 입력한 금액을 과세 지급액에 합산합니다. 근로시간에 따른 자동 가산수당은 별도 산정
-            후 입력하세요.
-          </p>
-          <div className="resultPreview">
-            <span>지급 {money(c.grossPay)}</span>
-            <span>소득세 {money(c.incomeTax)}</span>
-            <span>지방세 {money(c.localIncomeTax)}</span>
-            <span>고용보험 {money(c.employmentInsurance)}</span>
-            <span>총공제 {money(c.totalDeductions ?? 0)}</span>
-            <strong>실지급 {money(c.netPay)}</strong>
-            {c.insuranceErrors?.length ? (
-              <span role="alert">{c.insuranceErrors.join(' / ')}</span>
-            ) : null}
-          </div>
-          <div className="modalActions">
-            {editing && (
-              <Button type="button" onClick={() => setEditing(null)}>
-                수정 취소 / 신규 입력
+
+          <div className="dailySummaryDock">
+            <div className="dailySummaryItems">
+              <div className="dailySummaryMetric">
+                <span>지급</span>
+                <strong>{money(c.grossPay)}</strong>
+              </div>
+              <div className="dailySummaryMetric">
+                <span>소득세</span>
+                <strong>{money(c.incomeTax)}</strong>
+              </div>
+              <div className="dailySummaryMetric">
+                <span>지방세</span>
+                <strong>{money(c.localIncomeTax)}</strong>
+              </div>
+              <div className="dailySummaryMetric">
+                <span>고용보험</span>
+                <strong>{money(c.employmentInsurance)}</strong>
+              </div>
+              <div className="dailySummaryMetric">
+                <span>총공제</span>
+                <strong>{money(c.totalDeductions ?? 0)}</strong>
+              </div>
+            </div>
+            <div className="dailySummaryCta">
+              <div className="dailyNetPay">
+                <span>실지급</span>
+                <strong>{money(c.netPay)}</strong>
+              </div>
+              {editing && (
+                <Button type="button" onClick={() => setEditing(null)}>
+                  취소
+                </Button>
+              )}
+              <Button className="primary" disabled={busy}>
+                근무기록 저장
               </Button>
-            )}
-            <Button className="primary" disabled={busy}>
-              근무기록 저장
-            </Button>
+            </div>
           </div>
+          {c.insuranceErrors?.length ? (
+            <p className="formError" role="alert">
+              {c.insuranceErrors.join(' / ')}
+            </p>
+          ) : null}
         </form>
         {error && (
           <p className="formError" role="alert">
