@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import App from './app/App'
 import './styles.css'
+import './modules/contracts/resignation.css'
 import './design-system.css'
 import './modules/entitlements/time.css'
 import './modules/operations/companyDocuments.css'

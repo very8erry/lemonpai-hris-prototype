@@ -1,3 +1,4 @@
+import {ResignationPage} from './ResignationPage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FilePlus2, Files, Save, Upload, UserRound } from 'lucide-react'
 import type { EmployeeView } from '../../domain/types'
@@ -37,7 +38,7 @@ function comparison(text: string) {
   const compact = text.replace(/\s/g, '')
   return keywords.filter((k) => !compact.includes(k))
 }
-export function ContractsPage({
+export function ContractsPage({ payroll,companyName,
   employees,
   companyId,
   initialDocument,
@@ -46,6 +47,8 @@ export function ContractsPage({
   openEmployee,
   onMasterSynced,
 }: {
+  payroll: import('../payroll/payrollService').PayrollService
+  companyName:string
   employees: EmployeeView[]
   companyId: string
   initialDocument: string
@@ -54,6 +57,7 @@ export function ContractsPage({
   openEmployee: (id: string) => void
   onMasterSynced?: (message: string) => Promise<void> | void
 }) {
+  const [resigning,setResigning]=useState(false)
   const [docs, list] = useState<Letter[]>([]),
     [pending, busy] = useState(false),
     [error, fail] = useState(''),
@@ -357,10 +361,11 @@ export function ContractsPage({
       )}
     </>
   )
+  if(resigning)return <ResignationPage employees={employees} company={companyName} service={payroll} back={next=>{setResigning(false);changeView(next)}}/>
   return (
     <section className="contractsPage">
       <div className="studioHeading">
-        <h2>계약서 작성</h2>
+        <h2>서류작성</h2>
         {step === -1 ? (
           <Button className="studioPrimary" onClick={() => begin()}>
             <FilePlus2 />새 근로계약서
@@ -394,6 +399,7 @@ export function ContractsPage({
         >
           교부 현황
         </Button>
+        <Button disabled={step>=0||pending} onClick={()=>setResigning(true)}>사직서</Button>
       </div>
       {step === -1 && (
         <Registry

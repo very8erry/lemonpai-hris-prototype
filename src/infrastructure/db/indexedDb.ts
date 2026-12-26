@@ -1368,6 +1368,30 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await seedLemonRetirement(this.requireDb(),await this.listEmployees())
     await this.ensureDemoInsuranceReductions()
     await this.ensureDemoWorkCompleted()
+    if(c.id==='DEMO-CO-001'&&typeof document!=='undefined'&&typeof CanvasRenderingContext2D!=='undefined'&&!await this.getOne(STORES.meta,'demoResignationV1')){
+      const {resignationForm}=await import('../../modules/contracts/resignationForm')
+      const samples:Resignation[]=[]
+      for(const [number,end] of [['00341','2025-06-20'],['00343','2025-08-20']]){
+        const e=employees.find(v=>v.employmentId==='EMPLOY-'+number&&v.employeeNumber==='E'+number)
+        if(!e||e.status!=='TERMINATED'||e.terminationDate!==end||e.departureReason||e.departureReasonCode)continue
+        samples.push({employmentId:e.employmentId,terminationDate:end,
+          file:resignationForm(e,c.name,end,end.slice(0,8)+'02','개인 사정으로 인한 자진 퇴사 (실습용 예시)',true)})
+      }
+      const tx=this.requireDb().transaction([STORES.meta,STORES.employments],'readwrite')
+      const done=txDone(tx),meta=tx.objectStore(STORES.meta)
+      if(!await requestToPromise(meta.get('importedData'))){
+        for(const sample of samples){
+          const id=resignationKey(sample)
+          const worker=await requestToPromise<Employment|undefined>(tx.objectStore(STORES.employments).get(sample.employmentId))
+          if(worker?.terminationDate===sample.terminationDate&&!await requestToPromise(meta.get(id))){
+            validateResignation(sample,worker)
+            meta.add({id,value:sample})
+          }
+        }
+        meta.put({id:'demoResignationV1',value:true})
+      }
+      await done
+    }
     if(!await this.getOne(STORES.meta,premiumDemoKey)){
       const dec=(await this.listPayrollRuns()).find(r=>r.period==='2026-12')
       if(dec?.status==='CALCULATED'&&dec.note==='가상 월별 실습 급여')await this.calculateRun(dec.id,undefined,false,employees)
