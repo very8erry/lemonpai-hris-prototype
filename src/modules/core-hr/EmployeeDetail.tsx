@@ -1,3 +1,4 @@
+import { EmployeeResignation } from '../contracts/ResignationPage'
 import { EmployeeLetters } from '../contracts/EmployeeLetters'
 import { ContractSyncModal } from '../contracts/ContractSyncModal'
 import { employeeFile } from '../contracts/register'
@@ -32,6 +33,7 @@ import { employmentTypeLabel, eventLabel, money, shortDate, statusLabel, todayLo
 type DetailTab = 'summary' | 'personal' | 'employment' | 'payroll' | 'capability' | 'attendance' | 'history' | 'documents'
 
 interface Props {
+  payroll?: import('../payroll/payrollService').PayrollService
   openLetters?: (id?:string) => void
   letterRepo?: LetterRepository
   companyId?: string
@@ -43,7 +45,7 @@ interface Props {
   onChanged: (message: string) => Promise<void>
 }
 
-export function EmployeeDetail({ letterRepo,companyId,openLetters, service, employee, employees, organizations, onBack, onChanged }: Props) {
+export function EmployeeDetail({ payroll,letterRepo,companyId,openLetters, service, employee, employees, organizations, onBack, onChanged }: Props) {
   const [detail,setDetail]=useState<EmployeeMasterDetail|null>(null)
   const [payrollDependent,setPayrollDependent]=useState<PayrollDependentInfo|null>(null)
   const [tab,setTab]=useState<DetailTab>('summary')
@@ -113,6 +115,7 @@ export function EmployeeDetail({ letterRepo,companyId,openLetters, service, empl
     {tab==='capability' && <CapabilityTab detail={detail}/>}
     {tab==='attendance' && <><WorkContractEditor setting={detail.attendanceSetting??undefined} schedule={detail.workSchedule??undefined} onSave={async(c,r)=>{await service.saveWorkContract(employee.employmentId,c,r);await saved('근로계약을 저장했습니다.')}}/><AttendanceTab detail={detail} managerName={managerName} onEditManagers={()=>setShowManager(true)}/></>}
     {tab==='history' && <HistoryTab detail={detail} organizations={organizations}/>}
+    {tab==='documents' && payroll&&employee.terminationDate&&<EmployeeResignation key={employee.employmentId+employee.terminationDate} employee={employee} service={payroll}/>}
     {tab==='documents' && openLetters&&letterRepo&&companyId&&<EmployeeLetters repo={letterRepo} employee={employee} companyId={companyId} open={openLetters} onSynced={saved}/>}
     {tab==='documents' && <DocumentsTab detail={detail} service={service} onSaved={()=>saved('첨부문서를 저장했습니다.')}/>}
 

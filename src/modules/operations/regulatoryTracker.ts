@@ -143,7 +143,7 @@ export const seedTrackerNotices: SiteNoticeChange[] = [
     status: 'UNREAD',
     publishedAt: '2026-12-20',
     effectiveDate: '2027-01-01',
-    impactModules: ['급여 > 급여 입력', '계약서 작성', '일용직'],
+    impactModules: ['급여 > 급여 입력', '서류작성', '일용직'],
     actionChecklist: [
       '2027년 1월 급여 및 단시간·수습·일용직 시급 최저임금(10,700원) 준수 여부 점검',
       '연봉·근로계약서 갱신 및 통상시급 산정식 업데이트',
@@ -254,7 +254,7 @@ export const seedTrackerNotices: SiteNoticeChange[] = [
     status: 'UNREAD',
     publishedAt: '2026-12-08',
     effectiveDate: '2026-01-01',
-    impactModules: ['급여 > 급여 입력', '계약서 작성', '일용직'],
+    impactModules: ['급여 > 급여 입력', '서류작성', '일용직'],
     actionChecklist: [
       '단시간·수습·일용직 최저임금 미달 여부 확인',
       '고정성 수당 통상임금 포함 여부 및 명세서 산출근거 점검',
@@ -340,7 +340,7 @@ export const seedTrackerNotices: SiteNoticeChange[] = [
     status: 'APPLIED',
     publishedAt: '2026-10-25',
     effectiveDate: '2026-01-01',
-    impactModules: ['회사정보 > 취업규칙', '계약서 작성'],
+    impactModules: ['회사정보 > 취업규칙', '서류작성'],
     actionChecklist: ['표준 취업규칙 조항 및 변경 이력 정기 점검 완료'],
     sourceUrl: 'https://www.law.go.kr/',
     sourceType: 'SEED',

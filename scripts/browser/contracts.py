@@ -51,7 +51,7 @@ def check(page, browser):
     text('새 취업규칙 초안을 저장했습니다.').wait_for()
     print('PASS rules review, options, supplement and comparison', flush=True)
 
-    menu('계약서 작성')
+    menu('서류작성')
     def layout():
         # CSS can pass static checks and still lose to the global checkbox/input style.
         for width in (1440, 1024, 920, 768, 390, 360):
@@ -147,7 +147,7 @@ def check(page, browser):
     button('교부 등록')
     page.get_by_text('직접 교부', exact=False).first.wait_for()
     page.reload()
-    menu('계약서 작성')
+    menu('서류작성')
     button('교부 현황')
     page.locator('.studioStats button').filter(has_text='교부 완료').click()
     result=page.get_by_role('table',name='교부 대상자 명단').locator('tbody tr')

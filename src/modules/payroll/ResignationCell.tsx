@@ -6,7 +6,7 @@ import {storeFile} from '../../domain/attachments'
 import type {RetirementSettlement} from '../../domain/types'
 import {documentType,type Resignation} from './resignation'
 
-export function ResignationCell({row,person,file,save}:{row:RetirementSettlement;person:string;
+export function ResignationCell({row,person,file,save}:{row:Pick<RetirementSettlement,'employmentId'|'terminationDate'>;person:string;
  file?:Resignation['file'];save:(record:Resignation)=>Promise<void>}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [selected,select]=useState<File>()
