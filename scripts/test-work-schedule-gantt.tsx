@@ -318,6 +318,13 @@ const decPayroll = ops.calendarEvents.find(
 )!
 assert(decPayroll, '2026-12 payroll task should exist')
 assert.equal(decPayroll.work!.payrollAnchor, '2026-12-24')
+assert.equal(decPayroll.startDate, '2026-12-18')
+assert.equal(decPayroll.endDate, '2026-12-24')
+const monthClose = ops.calendarEvents.find(e=>e.work?.templateId==='MONTH-0' && e.work.period==='2026-12')!
+assert.equal(monthClose.startDate,'2026-12-31')
+assert.equal(monthClose.endDate,'2026-12-31')
+assert(monthClose.work!.stages.some(s=>s.title.includes('차이')))
+assert.equal(monthClose.work!.status,'예정')
 assert.equal(decPayroll.work!.status, '진행중')
 for (const s of decPayroll.work!.stages) {
   if (s.endDate <= DEMO_WORK_CUTOFF) {
@@ -376,7 +383,12 @@ assert(manualIssueSync.changed)
 // 13. dayTodoSummary & payrollPhaseGroup
 const decEvents = ops.calendarEvents.filter((e) => !e.supersededBy && !e.work?.deletedAt)
 const dec15 = dayTodoSummary(decEvents, '2026-12-15')
-assert.equal(dec15.gantt.length, 1)
+assert.equal(dec15.gantt.length, 0, 'No payroll tasks before the review week')
+assert.equal(dayTodoSummary(decEvents, '2026-12-18').gantt.length, 1)
+assert.equal(dayTodoSummary(decEvents, '2026-12-19').gantt.length, 0, 'Skip idle weekend')
+assert.equal(dayTodoSummary(decEvents, '2026-12-24').gantt.length, 1)
+assert.equal(dayTodoSummary(decEvents, '2026-12-28').gantt.length, 0)
+assert(dayTodoSummary(decEvents, '2026-12-31').regular.some(e=>e.work?.templateId==='MONTH-0'))
 assert.equal(dec15.urgent.length, 1)
 assert.equal(dec15.urgentPending, 0)
 assert(dec15.regular.length > 0)
@@ -422,6 +434,8 @@ const ganttHtml = renderToStaticMarkup(
 )
 assert(ganttHtml.includes('근태'))
 assert(ganttHtml.includes('기준일 2026-12-18'))
+assert(ganttHtml.includes('12/18') && ganttHtml.includes('12/24'))
+assert(ganttHtml.includes('월말') && ganttHtml.includes('명세서'))
 
 const summaryCalHtml = renderToStaticMarkup(
   <PeriodCalendar

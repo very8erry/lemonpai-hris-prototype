@@ -6,7 +6,10 @@ export function isGanttWorkflow(e:CalendarEvent){return e.work?.templateId==='PA
 export function isUrgentSchedule(e:CalendarEvent){return !!e.work?.urgent}
 
 export function activeSchedules(events:CalendarEvent[]){const keys=new Set<string>();return events.filter(e=>!e.supersededBy&&!e.work?.deletedAt).filter(e=>{const key=[e.title.trim(),e.startDate,e.endDate,e.employmentIds?.join(','),e.work?.workflowDocumentId??''].join('|');if(keys.has(key))return false;keys.add(key);return true})}
-export function schedulesForDay(events:CalendarEvent[],date:string){return activeSchedules(events).filter(e=>e.startDate<=date&&e.endDate>=date)}
+export function schedulesForDay(events:CalendarEvent[],date:string){
+ return activeSchedules(events).filter(e=>e.startDate<=date&&e.endDate>=date&&
+  (!e.work?.payrollReview||e.work.stages.some(s=>s.startDate<=date&&date<=s.endDate)))
+}
 export function schedulesForMonth(events:CalendarEvent[],month:string){return activeSchedules(events).filter(e=>e.startDate<=month+'-31'&&e.endDate>=month+'-01')}
 
 function isEventPendingOnDate(e:CalendarEvent,date:string){
@@ -48,9 +51,10 @@ export function dayTodoSummary(events:CalendarEvent[],date:string,ganttIds?:Set<
 export type PayrollPhaseTone='attendance'|'verify'|'payroll'|'approve'|'payout'|'followup'
 export function payrollPhaseGroup(stageTitle:string):{label:string;tone:PayrollPhaseTone}{
  if(/세무사|명세서|최종 지급자료/.test(stageTitle))return {label:'명세·신고',tone:'followup'}
+ if(/재검증/.test(stageTitle))return {label:'급여',tone:'payroll'}
  if(/근태|취합/.test(stageTitle))return {label:'근태',tone:'attendance'}
  if(/내부 검증|전달본|자료 전달/.test(stageTitle))return {label:'검증',tone:'verify'}
- if(/계산|크로스체크|수정 요청|재검증/.test(stageTitle))return {label:'급여',tone:'payroll'}
+ if(/계산|크로스체크|수정 요청/.test(stageTitle))return {label:'급여',tone:'payroll'}
  if(/최종 승인|이체파일|자금/.test(stageTitle))return {label:'승인·이체',tone:'approve'}
  if(/지급 확인/.test(stageTitle))return {label:'지급',tone:'payout'}
  return {label:'명세·신고',tone:'followup'}
