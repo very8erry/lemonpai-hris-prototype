@@ -160,7 +160,7 @@ export async function buildSeparations(service:PayrollService,employees:Employee
       notes:[...notes],sources,shortDays:'',dailyBasis:'',extension:''}
     return summarize({...blankFilingRow(),employeeId:id,employeeNumber:e.employeeNumber,name:e.name,residentNumber:e.syntheticIdentifier??'',
       hireDate:e.hireDate,acquisitionDate,terminationDate:last,lossDate:nextCalendarDay(last),occupationCode:e.occupationCode??info.occupationCode??'',
-      reasonCode:e.departureReasonCode||profile?.departureReasonCode||'',reason:e.departureReason||profile?.departureReason||'',
+      reasonCode:e.departureReasonCode??'',reason:e.departureReason??'',
       companyName:info.name,managementNumber:info.managementNumber,companyTelephone:info.telephone,
       weeklyHours:hours?.weeklyHours??null,dailyHours:hours?.dailyHours??null,dailyOrdinary:settlement?.ordinaryDailyWage||null,
       bonusQuarter:annualBonus==null?null:Math.round(annualBonus*3/months),

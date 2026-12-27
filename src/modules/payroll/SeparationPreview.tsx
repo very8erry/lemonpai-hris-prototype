@@ -1,19 +1,24 @@
+import {SeparationSheet} from './SeparationSheet'
+import {DepartureReview} from './DepartureReview'
+import type {PayrollService} from './payrollService'
 import {useState} from 'react'
 import {Button} from '../../components/ui/button'
 import {downloadBlob} from '../attendance/attendanceFiles'
 import {average,summarize,type Detail,type Row} from './separation'
 import {checks,calculation,fmt,pdf,printPages,renderSeparation} from './separationPrint'
 
-export function SeparationPreview({rows,change}:{rows:Row[],change:(r:Row[])=>void}){
+export function SeparationPreview({rows,change,service}:{service:PayrollService,rows:Row[],change:(r:Row[])=>void}){
   const [index,select]=useState(0)
   const i=rows[index]?index:0,r=rows[i]
-  if(!r?.name)return null
+  if(!r)return null
+  const edit=(next:Row)=>change(rows.map((x,j)=>i===j?next:x))
   return <section className="separationReview" style={{marginBlock:24}}>
     <div className="toolbar"><label>발급 대상<select aria-label="발급 대상" value={i} onChange={e=>select(+e.target.value)}>
-      {rows.map((x,j)=><option key={j} value={j}>{x.name} · {x.employeeNumber}</option>)}
+      {rows.map((x,j)=><option key={j} value={j}>{x.name?x.name+' · '+x.employeeNumber:'신규 서식'}</option>)}
     </select></label></div>
+    {r.employeeId&&r.terminationDate&&<DepartureReview key={String(r.employeeId)+r.terminationDate} service={service} id={String(r.employeeId)} end={String(r.terminationDate)} approved={(reason,code)=>edit({...r,reason,reasonCode:code})}/>}
     {r._calc?<Document key={String(r.employeeId)} r={r} update={next=>change(rows.map((x,j)=>i===j?next:x))}/>:
-      <p>직원ID를 확인하고 자동으로 불러오기를 눌러 산정 내역을 연결하세요.</p>}
+      <><p>자동으로 불러오기를 눌러 퇴사자와 월별 산정 내역을 연결하세요.</p><SeparationSheet r={r} update={edit}/></>}
   </section>
 }
 function Document({r,update}:{r:Row,update:(next:Row)=>void}){
@@ -30,14 +35,12 @@ function Document({r,update}:{r:Row,update:(next:Row)=>void}){
     }catch(e){setError((e as Error).message)}
   }
   return <>
+    <h4>공식 서식 직접 작성</h4><small>파란 칸을 눌러 수정하세요. 서식에서 직접 변경한 값은 해당 신고 초안에만 저장됩니다.</small>
+    <SeparationSheet r={r} d={d} update={update}/>
     <div style={{background:'#f6f7f9',padding:16,borderRadius:8,marginBlock:12}}>
       <strong>피보험단위기간　{r.insuredDays==null?'산정 보류':r.insuredDays+'일'}　 ·　 1일 평균임금　{average(r)==null?'산정 보류':fmt(average(r))+'원'}</strong>
       <p>{r.wageStart} ~ {r.wageEnd}　 ·　 {calculation(r)}</p>
       {checks(r,d).map(n=><div key={n} style={{fontSize:13,color:'#87451d'}}>{n}</div>)}
-    </div>
-    <div className="toolbar">
-      <label>이직코드<input value={r.reasonCode??''} style={{width:90}} onChange={e=>update({...r,reasonCode:e.target.value})}/></label>
-      <label style={{flex:1}}>구체적 이직사유<input placeholder="직원관리에 없는 경우 10자 이상 입력" value={r.reason??''} onChange={e=>update({...r,reason:e.target.value})}/></label>
     </div>
     <details><summary>월별 유급일·임금 및 서식 정보 검토</summary>
       <p>직원관리 및 원장은 유지됩니다. 아래 보정은 이 서식에만 저장됩니다.</p>

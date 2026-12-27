@@ -74,6 +74,7 @@ export class PayrollService {
   dailyWorkers() { return this.repository.listDailyWorkers() }
   dailyWorkRecords() { return this.repository.listDailyWorkRecords() }
   resignationFiles(){return this.repository.resignationFiles()}
+  approveDeparture(input:import('./departure').Approval){return this.repository.approveDeparture(input)}
   saveResignation(record:import('./resignation').Resignation,expectedId?:string){return this.repository.saveResignation(record,expectedId)}
   saveRetirement(rows:RetirementSettlement[],reason:string){return this.repository.saveRetirementBatch(rows,reason)}
   saveYearEnd(rows:YearEndTaxCase[],reason:string){return this.repository.saveYearEndBatch(rows,reason)}

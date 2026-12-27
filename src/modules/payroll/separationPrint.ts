@@ -37,7 +37,7 @@ export async function renderSeparation(r:Row,d:Detail){
   g.drawImage(image,0,0,724,1024)
   put('검토용 · 실습 자료',651,78,155,11,'right')
   put(r.managementNumber,275,177);put(r.companyName,269,199,122);put(r.companyTelephone,504,199,145)
-  put(d.office,270,222,376);put(r.name,248,285,145);put(d.mobile,505,285,141)
+  put(d.office,270,222,376);put(r.subcontract,505,248,140);put(r.name,248,285,145);put(d.mobile,505,285,141)
   const id=String(r.residentNumber??'').replaceAll('-','')
   put(id.slice(0,6),436,313,120,11,'right');put(id.slice(6),461,313,180)
   put(d.address,246,335,401);put(r.acquisitionDate,325,362,72);put(r.terminationDate,566,362,84)
