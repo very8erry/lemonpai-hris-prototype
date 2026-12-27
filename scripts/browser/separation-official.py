@@ -24,6 +24,22 @@ def check(context,url,*args):
         click('4대보험 민원서식 (12종)')
         page.get_by_label('신고 현황 기준 연월 연도').select_option('2026')
         page.get_by_label('신고 현황 기준 연월 월').select_option('09')
+    nav.get_by_text('서류작성',exact=True).click()
+    page.get_by_text('사직서',exact=True).first.click()
+    click('새 사직서')
+    page.get_by_label('직원 검색').fill('E00339')
+    page.locator('.exitRows button').filter(has_text='E00339').click()
+    page.get_by_label('작성일',exact=True).fill('2025-03-03')
+    other='계약기간 만료로 근로계약 종료 (실습)'
+    page.get_by_label('사직 사유').fill(other)
+    click('검토하기')
+    click('사직서 자동 작성')
+    click('작성본을 직원관리에 첨부')
+    page.locator('.resignRecord .departureReview').wait_for()
+    assert page.get_by_label('사유코드 검토').input_value()=='32'
+    click('검토 후 직원관리 승인')
+    page.get_by_text('직원관리 승인 완료',exact=True).wait_for()
+    print('PASS new resignation approval 32',flush=True)
     enter()
     page.get_by_text('12. 이직확인서',exact=True).click()
     click('자동으로 불러오기')
@@ -107,6 +123,9 @@ def check(context,url,*args):
     page.get_by_text('2025-03 퇴사자',exact=False).last.wait_for()
     panel.get_by_text('피보험단위기간　산정 보류',exact=False).first.wait_for()
     assert '피보험단위기간　산정 보류' in panel.inner_text(),panel.inner_text()[:250]
+    panel.get_by_label('발급 대상').select_option(label='이준서 · E00339')
+    assert panel.get_by_label('이직코드',exact=True).input_value()=='32'
+    assert panel.get_by_label('구체적 이직사유').input_value()==other
     print('PASS missing daily records not counted as zero',flush=True)
     nav.get_by_text('직원 관리',exact=True).click()
     page.get_by_placeholder('이름 / 영문명 / 사번 검색').fill('E00356')

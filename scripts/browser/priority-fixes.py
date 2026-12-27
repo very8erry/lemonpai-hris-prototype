@@ -16,29 +16,18 @@ def check(context,url,*args):
         p.wait_for_timeout(1100)
     def btn(t):
         return p.get_by_role('button',name=t,exact=True)
-    go('근태')
-    p.get_by_label('근태 이름 검색').wait_for()
-    assert btn('근태 업로드').count()==1 and btn('근태 일괄 수기 수정').count()
+    assert not nav.get_by_text('근태',exact=True).count()
     go('급여')
-    tab('근태 조회')
+    tab('근태')
     p.get_by_label('근태 이름 검색').wait_for()
-    assert btn('근태 다운로드').count()
-    def readonly():
-        for name in ['근태 일괄 수기 수정','근태 업로드','근태 마감','근태 캘린더','수정','확정','개별 등록','사용','수정 파일 업로드']:
-            assert not btn(name).count(),name
-    readonly()
-    p.locator('.attendanceTable tbody tr').first.click()
-    p.locator('.modal').first.wait_for()
-    readonly()
-    p.reload()
-    nav.wait_for(timeout=90000)
-    for name in ['연차','휴무']:
-        go('근태')
-        go('급여')
-        tab('근태 조회')
-        p.locator('main .moduleTabs').nth(1).get_by_text(name,exact=True).click()
-        p.wait_for_timeout(750)
-        readonly()
+    for action in ['근태 업로드','근태 일괄 수기 수정','근태 다운로드','근태 캘린더']:
+        assert btn(action).is_visible(),action
+    for name in ['연차','휴무','근태 조회']:
+        sub=p.locator('main .moduleTabs').nth(1).get_by_text(name,exact=True)
+        sub.click()
+        assert 'active' in sub.get_attribute('class')
+    tab('급여 입력')
+    assert not btn('근태 업로드').count()
     print('PASS attendance',flush=True)
     asyncCount="""async reset=>{
       const req=r=>new Promise(ok=>r.onsuccess=()=>ok(r.result))
