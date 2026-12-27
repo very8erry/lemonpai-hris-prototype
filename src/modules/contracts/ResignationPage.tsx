@@ -1,6 +1,7 @@
 import {Studio} from './Shared'
 import {DirectoryFilters} from './Roster'
 import {blankFilter,byName,matches} from './register'
+import {nextCalendarDay} from '../payroll/filingWorksheet'
 import {resignationKey} from '../payroll/resignation'
 import {FilePlus2, Files} from 'lucide-react'
 
@@ -37,7 +38,7 @@ export function EmployeeResignation({employee:e,service,draft}:Props & {draft?:S
     }catch(err){fail((err as Error).message)}finally{pending(false)}
   }
   return <section className="resignRecord">
-    <strong>사직서 · 퇴직일 {row.terminationDate}</strong>
+    <strong>사직서 · 마지막 근무일 {row.terminationDate} · 사직일 {nextCalendarDay(row.terminationDate)}</strong>
     <span>{file?.name??(ready?'미첨부':'')}</span>
     {ready&&!busy&&<ResignationCell row={row} person={e.name+' · '+e.employeeNumber} file={file} save={async record=>{
       await service.saveResignation(record,file?.id)
@@ -52,6 +53,7 @@ export function EmployeeResignation({employee:e,service,draft}:Props & {draft?:S
 export function ResignationPage({employees,company,service,back}:{employees:EmployeeView[];company:string;service:PayrollService;back:(delivery:boolean)=>void}){
   const [step,go]=useState(-1),[filter,setFilter]=useState(blankFilter)
   const [status,scope]=useState('전체'),[id,pick]=useState('')
+  const [address,setAddress]=useState('')
   const [end,setEnd]=useState(''),[date,setDate]=useState(''),[reason,setReason]=useState('')
   const [file,preview]=useState<StoredFile>(),[error,fail]=useState('')
   const [files,load]=useState<Map<string,StoredFile>>()
@@ -66,10 +68,10 @@ export function ResignationPage({employees,company,service,back}:{employees:Empl
     return e.terminationDate?files?.get(resignationKey({employmentId:e.employmentId,terminationDate:e.terminationDate})):undefined
   }
   const people=employees.filter(e=>matches(e,filter)).sort(byName)
-  const subset=(s:string)=>people.filter(e=>s==='전체'||s===(e.terminationDate?attachment(e)?'첨부 완료':'퇴직 · 미첨부':'퇴직일 미등록'))
+  const subset=(s:string)=>people.filter(e=>s==='전체'||s===(e.terminationDate?attachment(e)?'첨부 완료':'퇴직 · 미첨부':'마지막 근무일 미등록'))
   const e=employees.find(x=>x.employmentId===id)
   function select(x:EmployeeView){
-    pick(x.employmentId);setEnd(x.terminationDate??'');setDate(seoulDate())
+    setAddress(x.address==='-'?'':x.address.trim());pick(x.employmentId);setEnd(x.terminationDate??'');setDate(seoulDate())
     setReason('');preview(undefined);fail('');go(1)
   }
   function leave(){
@@ -81,23 +83,24 @@ export function ResignationPage({employees,company,service,back}:{employees:Empl
     if(next===0){if(leave())go(0);return}
     if(!e)return
     if(next===2){
-      if(!date||!end||date<e.hireDate||end<e.hireDate)return fail('작성일과 퇴직일을 입사일 이후로 입력하세요.')
+      if(!date||!end||date<e.hireDate||end<e.hireDate)return fail('작성일과 마지막 근무일을 입사일 이후로 입력하세요.')
+      if(!address.trim())return fail('신청인 주소를 입력하세요.')
       if(!reason.trim())return fail('직원이 밝힌 사직 사유를 입력하세요.')
     }
     if(next===3){
-      try{preview(resignationForm(e,company,end,date,reason))}
+      try{preview(resignationForm({...e,address:address.trim()},company,end,date,reason))}
       catch(err){fail((err as Error).message);return}
     }
     go(next)
   }
   const directory=<div className="studioStack">
     <DirectoryFilters people={employees} filter={filter} set={setFilter}/>
-    <div className="exitCounts">{['전체','퇴직 · 미첨부','첨부 완료','퇴직일 미등록'].map(s=>
+    <div className="exitCounts">{['전체','퇴직 · 미첨부','첨부 완료','마지막 근무일 미등록'].map(s=>
       <Button key={s} variant="outline" aria-pressed={s===status} onClick={()=>scope(s)}>{s} · {files?subset(s).length:'…'}</Button>)}</div>
     <div className="exitRows">
       {files&&subset(status).map(x=><button key={x.employmentId} onClick={()=>select(x)}>
         <span><strong>{x.name}</strong> · {x.employeeNumber}<small>{x.organizationName} · {x.job} · {x.grade}</small></span>
-        <span>{x.terminationDate||'퇴직일 미등록'}<small>{attachment(x)?'첨부 완료':x.terminationDate?'미첨부':'작성 가능'}</small></span>
+        <span>{x.terminationDate||'마지막 근무일 미등록'}<small>{attachment(x)?'첨부 완료':x.terminationDate?'미첨부':'작성 가능'}</small></span>
       </button>)}
       {files&&!subset(status).length&&<p>조건에 맞는 직원이 없습니다.</p>}
     </div>
@@ -122,20 +125,23 @@ export function ResignationPage({employees,company,service,back}:{employees:Empl
           <p>{e.organizationName} · {e.job} · {e.grade}</p>
           <p>입사일 {e.hireDate}</p>
           {step===1?<><label>작성일<input type="date" required min={e.hireDate} value={date} onChange={ev=>setDate(ev.target.value)}/></label>
-            <label>퇴직일<input type="date" required min={e.hireDate} readOnly={!!e.terminationDate} value={end} onChange={ev=>setEnd(ev.target.value)}/></label>
+            <label>주소<input value={address} onChange={ev=>setAddress(ev.target.value)}/></label>
+            <label>마지막 근무일<input type="date" required min={e.hireDate} readOnly={!!e.terminationDate} value={end} onChange={ev=>setEnd(ev.target.value)}/></label>
+            <label>사직일<input type="date" readOnly value={nextCalendarDay(end)}/></label>
+            <small>직원관리의 퇴직일은 마지막 근무일입니다. 사직일은 다음 달력일로 자동 계산합니다.</small>
             <label>사직 사유<textarea required maxLength={100} rows={4} placeholder="직원이 직접 밝힌 사유 (100자 이내)" value={reason} onChange={ev=>setReason(ev.target.value)}/></label></>:
-            <><p>작성일 {date}</p><p>퇴직일 {end}</p><p>사직 사유 · {reason}</p>{date>end&&<p className="studioWarn">퇴직일 이후 작성하는 문서입니다.</p>}</>}
+            <><p>작성일 {date}</p><p>주소 {address}</p><p>마지막 근무일 {end}</p><p>사직일 {nextCalendarDay(end)}</p><p>사직 사유 · {reason}</p>{date>end&&<p className="studioWarn">퇴직일 이후 작성하는 문서입니다.</p>}</>}
           {e.terminationDate?<EmployeeResignation key={id} employee={e} service={service} draft={step===3?file:undefined}/>:
             <p>작성해도 재직 상태는 유지됩니다. 퇴직일 등록 후 직원관리에 첨부할 수 있습니다.</p>}
         </div>
         <section className="resignPaper">
           {step===3&&file?<><a href={file.dataUrl} download={file.name}>작성본 다운로드 (PNG)</a>
             <img alt="사직서 작성본" src={file.dataUrl}/></>:
-            <article><h2>사 직 서</h2><p>{e.organizationName} · {e.job} · {e.grade}</p><p>{e.name} · {e.employeeNumber}</p>
-            <p>입사일 {e.hireDate}　퇴직일 {end||'미입력'}</p>
+            <article><h2>사 직 원</h2><p>{e.name} · {e.organizationName} · {e.grade}</p><p>주소 {address}</p>
+            <p>마지막 근무일 {end||'미입력'}</p>
             <p>{reason.trim()||'사직 사유를 입력하세요.'}</p>
-            <p>위 사유로 {end||'____'}자로 사직하고자 이 서류를 제출합니다.</p>
-            <p>{date}</p><p>제출자　{e.name}　　 (서명 또는 인)</p><strong>{company} 귀하</strong></article>}
+            <p>사직일 {nextCalendarDay(end)||'미입력'}</p><p>위 사유로 사직하고자 사직원을 제출합니다.</p>
+            <p>{date}</p><p>신청인　{e.name}　　 (서명 또는 인)</p><strong>{company} 귀하</strong></article>}
         </section>
       </div>}
       {error&&<p role="alert">{error}</p>}

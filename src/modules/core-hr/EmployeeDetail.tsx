@@ -165,7 +165,7 @@ function PersonalTab({detail,currentVisa,currentBank,onAddDependent,onEditDepend
 
 function EmploymentTab({detail,managerName,onEditManagers}:{detail:EmployeeMasterDetail;managerName:(id:string|null|undefined)=>string;onEditManagers:()=>void}) {
   const e=detail.employee;const r=detail.managerRelationship;return <div className="detailGrid">
-    <Section title="Employment"><Info label="사번" value={e.employeeNumber}/><Info label="재직상태" value={statusLabel[e.status]}/><Info label="고용형태" value={employmentTypeLabel[e.employmentType]}/><Info label="입사일" value={e.hireDate}/><Info label="퇴직일" value={shortDate(e.terminationDate)}/></Section>
+    <Section title="Employment"><Info label="사번" value={e.employeeNumber}/><Info label="재직상태" value={statusLabel[e.status]}/><Info label="고용형태" value={employmentTypeLabel[e.employmentType]}/><Info label="입사일" value={e.hireDate}/><Info label="퇴직일 (마지막 근무일)" value={shortDate(e.terminationDate)}/></Section>
     <Section title="Assignment"><Info label="조직" value={e.organizationName}/><Info label="직급" value={e.grade}/><Info label="직책" value={e.title}/><Info label="직무" value={e.job}/><Info label="근무지" value={e.workLocation}/><Info label="근무제" value={detail.workSchedule?.name??'-'}/></Section>
     <Section title="승인자/관리자 라인" action={<Button className="smallButton" onClick={onEditManagers}>관계 수정</Button>}><Info label="직속 관리자" value={managerName(r?.directManagerId)}/><Info label="HR 담당자" value={managerName(r?.hrManagerId)}/><Info label="업무 승인자" value={managerName(r?.leaveApproverId)}/><Info label="평가자" value={managerName(r?.performanceReviewerId)}/></Section>
   </div>

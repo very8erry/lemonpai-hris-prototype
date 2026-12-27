@@ -53,6 +53,38 @@ def check(context, url, output=None):
     dialog.locator('input').set_input_files({'name':'manual.png','mimeType':'image/png','buffer':files['E00345']})
     dialog.get_by_text('사직서 저장',exact=True).click()
     box.get_by_text('확인',exact=True).wait_for()
+    def ledgers():
+        return page.evaluate("""async () => {
+          const read = req => new Promise((ok,fail)=>{
+            req.onsuccess=()=>ok(req.result)
+            req.onerror=()=>fail(req.error)
+          })
+          const db=await read(indexedDB.open('hr-training-simulator'))
+          const stores=['employments','attendanceMonthlySummaries','payrollResults','retirementSettlements']
+          const tx=db.transaction(stores,'readonly')
+          try {
+            return await Promise.all(stores.map(async name=>{
+              const rows=await read(tx.objectStore(name).getAll())
+              if(!rows.length)throw Error(name)
+              const bytes=new TextEncoder().encode(JSON.stringify(rows))
+              return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))
+            }))
+          } finally { db.close() }
+        }""")
+    before=ledgers()
+    menu('업무일정')
+    page.set_viewport_size({'width':1440,'height':900})
+    group=page.locator('.workDateGroup')
+    group.wait_for()
+    gaps=page.locator('.workToolbar').evaluate('''el=>{
+        const boxes=[...el.querySelectorAll('.workDateGroup select,input[aria-label="업무 검색"]')].map(x=>x.getBoundingClientRect())
+        return boxes.slice(1).map((b,i)=>b.left-boxes[i].right)
+    }''')
+    print('date filter gaps',gaps,flush=True)
+    assert len(gaps)==3 and 0<=gaps[1]<gaps[2] and abs(gaps[0]-gaps[1])<2,gaps
+    page.set_viewport_size({'width':390,'height':890})
+    assert group.evaluate("el=>new Set([...el.querySelectorAll('select')].map(x=>x.getBoundingClientRect().top)).size===1")
+    page.set_viewport_size({'width':1440,'height':890})
     menu('서류작성')
     click('사직서')
     click('새 사직서')
@@ -62,7 +94,9 @@ def check(context, url, output=None):
     page.set_viewport_size({'width':1440,'height':890})
     page.get_by_label('직원 검색').fill('E00001')
     page.locator('.exitRows button').filter(has_text='E00001').click()
-    page.get_by_label('퇴직일',exact=True).fill('2026-12-31')
+    page.get_by_label('마지막 근무일',exact=True).fill('2026-12-31')
+    assert page.get_by_label('사직일',exact=True).input_value()=='2027-01-01'
+    assert page.get_by_label('주소',exact=True).input_value().strip()
     page.get_by_label('작성일',exact=True).fill('2026-12-01')
     click('검토하기')
     page.get_by_text('직원이 밝힌 사직 사유를 입력하세요.',exact=True).wait_for()
@@ -75,6 +109,8 @@ def check(context, url, output=None):
     click('사직서 목록')
     page.get_by_label('직원 검색').fill('E00339')
     page.locator('.exitRows button').filter(has_text='E00339').click()
+    assert page.get_by_label('마지막 근무일',exact=True).input_value()=='2025-03-20'
+    assert page.get_by_label('사직일',exact=True).input_value()=='2025-03-21'
     page.get_by_label('작성일',exact=True).fill('2025-03-03')
     page.get_by_label('사직 사유').fill('개인 사정 (문서 작성 테스트)')
     click('검토하기')
@@ -85,6 +121,8 @@ def check(context, url, output=None):
         assert page.locator('.resignLayout').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     click('작성본을 직원관리에 첨부')
     page.locator('.resignRecord').get_by_text('확인',exact=True).wait_for()
+    assert before==ledgers(), '원장 변경 발생'
+    print('PASS employee, attendance, payroll and settlement stores unchanged',flush=True)
     page.reload()
     nav.wait_for(timeout=620000)
     assert read(employee('E00339'))==files['E00339']
