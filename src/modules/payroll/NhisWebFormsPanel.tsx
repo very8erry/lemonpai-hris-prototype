@@ -1,3 +1,4 @@
+import { InsuranceWorksheet } from './InsuranceWorksheet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CheckCircle2,
@@ -89,15 +90,27 @@ export function NhisWebFormsPanel({
   runs,
   service,
   initialFormId = 'ACQUISITION',
+  initialSeparation = false,
 }: {
   employees: EmployeeView[]
   runs: PayrollRun[]
   service: PayrollService
   onJumpEdi?: (kind: 'ACQUISITION' | 'LOSS') => void
   initialFormId?: NhisFormId
+  initialSeparation?: boolean
 }) {
   const today = seoulDate()
-  const [activeId, setActiveId] = useState<NhisFormId>(initialFormId)
+  const [separation, setSeparation] = useState(initialSeparation)
+  const [visitedSeparation, setVisitedSeparation] = useState(initialSeparation)
+  function showSeparation(enabled: boolean) {
+    if (enabled) setVisitedSeparation(true)
+    setSeparation(enabled)
+  }
+  const [activeId, selectNhis] = useState<NhisFormId>(initialFormId)
+  function setActiveId(id: NhisFormId) {
+    showSeparation(false)
+    selectNhis(id)
+  }
   const [selectedPeriod, setSelectedPeriod] = useState<string>(() =>
     detectInitialPeriod(employees, today),
   )
@@ -435,6 +448,7 @@ export function NhisWebFormsPanel({
     targetKind: 'ACQUISITION' | 'ACQUISITION_WITH_DEP' | 'LOSS',
     chosenEmpIds: string[],
   ) => {
+    showSeparation(false)
     const targetEmps = employees.filter((e) => chosenEmpIds.includes(e.employmentId))
     if (!targetEmps.length) {
       setMessage('불러올 대상자를 1명 이상 선택하세요.')
@@ -860,7 +874,7 @@ export function NhisWebFormsPanel({
         {!sidebarCollapsed && (
           <aside className="nhisSidebar" aria-label="민원서식 선택하기">
             <div className="nhisSidebarHead">
-              <h4>민원서식 선택 (11종)</h4>
+              <h4>민원서식 선택 (12종)</h4>
               <button
                 type="button"
                 className="nhisCollapseBtn"
@@ -877,7 +891,7 @@ export function NhisWebFormsPanel({
                 {nhisFormCatalog
                   .filter((item) => item.category === grp)
                   .map((item) => {
-                    const isActive = item.id === activeId
+                    const isActive = !separation && item.id === activeId
                     const pendingBadge =
                       item.id === 'ACQUISITION'
                         ? monthlyStatus.acqPending.length
@@ -905,38 +919,51 @@ export function NhisWebFormsPanel({
                   })}
               </div>
             ))}
+            <div className="nhisGroupLabel">고용보험</div>
+            <button type="button" className={separation ? 'nhisMenuBtn active' : 'nhisMenuBtn'}
+              aria-pressed={separation} onClick={() => showSeparation(true)}>
+              <span className="nhisMenuTitleRow">12. 이직확인서</span>
+              <small>피보험자 이직확인서 · 별지 제75호의4</small>
+            </button>
           </aside>
         )}
 
-        <div className="nhisEditorCard">
+        <div className="nhisFormBody" style={{minWidth:0}}>
+          {sidebarCollapsed && (
+            <div className="nhisTitleLine" style={{marginBottom:12}}>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label="민원서식 목록 펼치기"
+                onClick={() => setSidebarCollapsed(false)}
+              >
+                <PanelLeftOpen size={14} />
+                서식 목록
+              </Button>
+              <NativeSelect
+                aria-label="민원서식 빠른 선택"
+                value={separation ? 'SEPARATION' : activeId}
+                onChange={(e) => e.target.value === 'SEPARATION' ? showSeparation(true) : setActiveId(e.target.value as NhisFormId)}
+                style={{ width: 225, height: 32 }}
+              >
+                {nhisFormCatalog.map((item) => (
+                  <option key={item.menuNo} value={item.id}>
+                    {item.menuNo}. {item.shortTitle}
+                  </option>
+                ))}
+                <option value="SEPARATION">12. 이직확인서</option>
+              </NativeSelect>
+            </div>
+          )}
+          {visitedSeparation && <div className="nhisEditorCard" style={separation ? undefined : {display:'none'}}>
+            <small>고용보험 · 피보험자 이직확인서 · {selectedPeriod} 퇴사자 기준</small>
+            <InsuranceWorksheet key={selectedPeriod} kind="SEPARATION" filingPeriod={selectedPeriod}
+              employees={employees} runs={runs} service={service}/>
+          </div>}
+          <div className="nhisEditorCard" style={separation ? {display:'none'} : undefined}>
           <div className="nhisEditorHead">
             <div className="nhisEditorTitleCol">
               <div className="nhisTitleLine">
-                {sidebarCollapsed && (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label="민원서식 목록 펼치기"
-                      onClick={() => setSidebarCollapsed(false)}
-                    >
-                      <PanelLeftOpen size={14} />
-                      서식 목록
-                    </Button>
-                    <NativeSelect
-                      aria-label="민원서식 빠른 선택"
-                      value={activeId}
-                      onChange={(e) => setActiveId(e.target.value as NhisFormId)}
-                      style={{ width: 225, height: 32 }}
-                    >
-                      {nhisFormCatalog.map((item) => (
-                        <option key={item.menuNo} value={item.id}>
-                          {item.menuNo}. {item.shortTitle}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </>
-                )}
                 <h4>
                   {meta.menuNo}. {meta.title}
                 </h4>
@@ -1250,6 +1277,7 @@ export function NhisWebFormsPanel({
               </div>
             </details>
           )}
+          </div>
         </div>
       </div>
 

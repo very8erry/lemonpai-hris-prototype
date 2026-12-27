@@ -51,7 +51,7 @@ const defaultPayDate = (period:string) => `${period}-25`
 type PayrollView='input'|'query'|'attendance'|'daily'|'retirement'|'yearend'|'filing'|'insurance'|'summary'|'settings'|'simplified'
 
 export function PayrollPage({service,onNotice,employees,organizations}:{service:PayrollService;onNotice:(message:string)=>void;employees:EmployeeView[];organizations:Organization[]}) {
-  const [settingsView,setSettingsView]=useState('급여 산출기준');const [view,setView]=useState<PayrollView>('input'),[separation,setSeparation]=useState(false)
+  const [settingsView,setSettingsView]=useState('급여 산출기준');const [view,setView]=useState<PayrollView>('input')
   const [runs,setRuns]=useState<PayrollRun[]>([])
   const [selectedId,setSelectedId]=useState<string|null>(null)
   const [entries,setEntries]=useState<PayrollEntry[]>([])
@@ -113,7 +113,7 @@ export function PayrollPage({service,onNotice,employees,organizations}:{service:
     {view==='query'&&<PayrollQuery runs={runs} service={service} employees={employees} onChanged={async()=>{await refreshRuns();await refreshReference();if(selectedId)await refreshSelected(selectedId)}}/>}
     {view==='attendance'&&<AttendancePage service={service} employees={employees} readOnly/>}
     {view==='daily'&&<DailyWorkerPage service={service} organizations={organizations} onNotice={onNotice}/>}
-    {view==='retirement'&&<><Button onClick={()=>setSeparation(v=>!v)}>이직확인서 작성</Button>{separation&&<InsuranceFilingPanel runs={runs} service={service} employees={employees} initialKind="SEPARATION"/>}<RetirementPanel service={service} onConfirm={async(rows)=>{await service.confirmRecords('retirement',rows.map(r=>r.id));await refreshReference()}} rows={retirement} employees={employees} onSave={async(rows,reason)=>{await service.saveRetirement(rows,reason);await refreshReference()}} onCalculate={async(id)=>{await act(()=>service.calculateRetirement(id),'퇴직정산을 계산했습니다.')}}/></>}
+    {view==='retirement'&&<RetirementPanel service={service} onConfirm={async(rows)=>{await service.confirmRecords('retirement',rows.map(r=>r.id));await refreshReference()}} rows={retirement} employees={employees} onSave={async(rows,reason)=>{await service.saveRetirement(rows,reason);await refreshReference()}} onCalculate={async(id)=>{await act(()=>service.calculateRetirement(id),'퇴직정산을 계산했습니다.')}}/>}
     {view==='yearend'&&<><YearEndDocumentReview service={service} employees={employees} rows={yearEnd} onSaved={refreshReference}/><YearEndPanel onConfirm={async(rows)=>{await service.confirmRecords('yearend',rows.map(r=>r.id));await refreshReference()}} rows={yearEnd} employees={employees} onSave={async(rows,reason)=>{await service.saveYearEnd(rows,reason);await refreshReference()}}/></>}
     {view==='simplified'&&<SimplifiedEarnedPanel service={service} employees={employees}/>}
     {view==='filing'&&<WithholdingFilingPanel runs={runs} service={service}/>}
