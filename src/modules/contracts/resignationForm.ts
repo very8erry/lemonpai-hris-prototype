@@ -30,6 +30,7 @@ export function resignationForm(e:EmployeeView, company:string, end:string, date
     row.forEach((value,j)=>text(value||'—',[135,264,648,775][j],498+i*100,j%2?32:27,j%2?330:110,'left',j%2===0))
   })
   rule(735)
+  text('재직기간     '+e.hireDate+'  ~  '+end,135,778,27)
   text('사직 사유',135,825,30,800,'left',true)
   let line='',y=895
   ctx.font='32px system-ui, sans-serif'
@@ -45,8 +46,8 @@ export function resignationForm(e:EmployeeView, company:string, end:string, date
   rule(1135)
   text('위 사유로 '+end+'자로 사직하고자 이 서류를 제출합니다.',620,1250,33,990,'center')
   text(date,620,1370,32,800,'center')
-  text('신청인   '+e.name,832,1480,32,620,'right',true)
-  text('(서명)',1100,1480,27,150,'right')
+  text('제출자   '+e.name,832,1480,32,620,'right',true)
+  text('(서명 또는 인)',1100,1480,27,200,'right')
   text(company+' 귀하',620,1620,40,990,'center',true)
   const dataUrl=canvas.toDataURL('image/png')
   return {id:crypto.randomUUID(),name:(demo?'실습용_':'작성본_')+'사직서_'+e.employeeNumber+'_'+end+'.png',

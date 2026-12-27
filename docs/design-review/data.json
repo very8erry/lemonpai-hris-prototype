@@ -5480,7 +5480,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "657efa25b7c39369217a6951510dbf9ec54f107ee1f60f01d0d990ebccb20e3c"
+      "sha256": "328d8000a4dbfc6ce803aea5795be7706cdd9c340e449f0c8d22af7ffc667c4d"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5600,11 +5600,11 @@
     },
     {
       "file": "src/modules/contracts/resignationForm.ts",
-      "sha256": "2332bd14d8be3a3bfe64c12e01fb4866da16d73fa47ad1fdf2af9c6589d6c5cc"
+      "sha256": "1c99a7260693c71e49c4e1d6f321787165c49fedf4a18afd22988f46e56cd549"
     },
     {
       "file": "src/modules/contracts/ResignationPage.tsx",
-      "sha256": "f770e63868c71e000e9fc35635aae02cc2d2f2d42a08edd53c35c64858b8646f"
+      "sha256": "8da84ef44f4b256cd6b6ef83f90b22c7b30836ae967c98bdf1597c4ada709bff"
     },
     {
       "file": "src/modules/contracts/Roster.tsx",
@@ -5620,7 +5620,7 @@
     },
     {
       "file": "src/modules/contracts/Shared.tsx",
-      "sha256": "56c33cbab629b6bd936d434bf2449354627443db346c49c94917db2af6b18ae5"
+      "sha256": "282002487e4db0f5e46bfe374ba366b7e61a580feb533bc48fa6159a0692918f"
     },
     {
       "file": "src/modules/contracts/TermsEditor.tsx",

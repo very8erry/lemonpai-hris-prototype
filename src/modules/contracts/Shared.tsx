@@ -4,7 +4,6 @@ import { Button } from '../../components/ui/button'
 import { storeFile } from '../../domain/attachments'
 import { candidateText } from '../recruiting/candidateText'
 import { compareLines } from './rules'
-import './studio.css'
 
 export function Studio({
   title,
