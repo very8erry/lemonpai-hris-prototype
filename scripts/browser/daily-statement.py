@@ -13,15 +13,55 @@ def check(context,url,output=None):
     page.goto(url)
     nav=page.get_by_role('navigation',name='주요 메뉴')
     nav.wait_for(timeout=620000)
+    # Reproduce the pre-week snapshot only inside the isolated training profile.
+    page.evaluate("""async()=>{
+      const req=r=>new Promise(ok=>r.onsuccess=()=>ok(r.result))
+      const db=await req(indexedDB.open("hr-training-simulator"))
+      const tx=db.transaction('calendarEvents','readwrite'),store=tx.objectStore('calendarEvents')
+      const event=(await req(store.getAll())).find(x=>x.work?.templateId==='PAYROLL'&&x.work.period==='2026-12')
+      const names='근태·수당·공제·인사변동 취합|내부 검증·전달본 확정|급여 담당자에게 자료 전달|내부 급여 계산·질의·회신|내부 크로스체크|수정 요청·회신·재검증|회사 최종 승인|이체파일 검증·자금 준비|급여 지급 확인|명세서 교부·오류 후속 처리|세무사에게 최종 지급자료 전달'.split('|')
+      event.startDate='2026-12-09'; event.endDate='2026-12-29'
+      const w=event.work
+      delete w.payrollReview
+      w.revision=3; w.status='진행중'; w.history=[{at:'2026-12-18',reason:'2026-12-18 기준 더미 업무 정상 처리·완료'}]
+      w.stages.forEach((s,i)=>{
+        s.title=names[i]
+        s.startDate='2026-12-'+['09',14,16,16,18,18,22,22,24,24,28][i]
+        s.endDate='2026-12-'+[11,15,16,18,18,21,22,23,24,28,29][i]
+        s.status=i<5?'완료':i===5?'진행중':'예정'
+        s.completedAt=i<5?s.endDate:''
+        s.note=i<5?'2026-12-18 기준 정상 처리 완료':''
+        s.actualHours=i<5?Math.max(.5,s.estimateMin):0
+        s.checks.forEach(c=>c.done=i<5)
+      })
+      await req(store.put(event));db.close()
+    }""")
+    if output:
+        # Exercise the fallback when a restored schedule has no automatic sample notes.
+        page.evaluate("""async()=>{
+          const req=r=>new Promise(ok=>r.onsuccess=()=>ok(r.result))
+          const db=await req(indexedDB.open("hr-training-simulator"))
+          const store=db.transaction("calendarEvents","readwrite").objectStore("calendarEvents")
+          const e=(await req(store.getAll())).find(x=>x.work?.templateId==="PAYROLL"&&x.work.period==="2026-12")
+          e.work.stages.forEach(s=>s.note="")
+          await req(store.put(e));db.close()
+        }""")
     nav.get_by_text('업무일정',exact=True).click()
     page.get_by_label('기간 연도',exact=True).select_option('2026')
     page.get_by_label('기간 월',exact=True).select_option('12')
     panel=page.locator('.ganttPanel[aria-label="2026-12 간트차트"]')
     note=panel.locator('.payrollScheduleNote')
+    if output:
+        page.once('dialog',lambda d:d.accept())
+        page.get_by_text('5일 일정 적용',exact=True).click()
     note.wait_for(timeout=90000)
     print(note.inner_text(),flush=True)
     assert all(x in note.inner_text() for x in ['12/21','12/24','4일 · 11단계'])
     assert len(panel.locator('.ganttBar').all())==11
+    if output:
+        Path(output).mkdir(parents=True,exist_ok=True)
+        page.set_viewport_size({'width':1750,'height':1300})
+        panel.screenshot(path=str(Path(output)/'schedule.png'))
     def click(t):
         page.get_by_text(t,exact=True).first.click()
     nav.get_by_text('급여',exact=True).click()
@@ -57,13 +97,39 @@ def check(context,url,output=None):
     assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     page.set_viewport_size({'width':1440,'height':990})
     dialog.get_by_text('닫기').click()
+    show('D0028')
+    frame.get_by_text('김다온').wait_for()
+    assert not dialog.locator('input[type=date]').count()
+    for v in ['2026-12-07','2026-12-10','2026-12-15','2026-12-24','510,000','1,620','160','4,590','6,370','503,630']:
+        assert v in body.inner_text(),v
+    with page.expect_download() as dl:
+        click('명세서 다운로드')
+    data=dl.value.path().read_bytes()
+    assert data.decode()==dialog.locator('iframe').get_attribute('srcdoc')
+    if output:
+        (folder/'D0028.html').write_bytes(data)
+        preview.set_content(data.decode())
+        preview.locator('body').screenshot(path=str(folder/'D0028.png'))
+    dialog.get_by_text('닫기').click()
+    search.fill('D0026')
+    page.locator('tr').filter(has_text='D0026').first.get_by_text('지급일 등록').click()
+    payment=page.get_by_role('dialog',name='지급일 등록')
+    payment.get_by_label('지급일',exact=True).first.fill('2026-12-24')
+    payment.get_by_text('지급일 저장').click()
+    payment.wait_for(state='hidden')
+    page.reload()
+    nav.wait_for(timeout=620000)
+    nav.get_by_text('일용직',exact=True).click()
+    page.get_by_label('조회 시작일').fill('2026-12-16')
+    page.get_by_label('조회 종료일').fill('2026-12-16')
+    click('조회')
     click('근무·수당 목록')
     show('D0026')
-    assert dialog.get_by_text('명세서 다운로드').is_disabled()
-    dialog.get_by_label('지급일').fill('2026-12-24')
     frame.get_by_text('응우옌민').wait_for()
-    frame.get_by_text('지급일 2026-12-24',exact=False).wait_for()
-    assert 'D0027' not in body.inner_text() and '1,350' in body.inner_text()
+    print(body.inner_text()[:210],flush=True)
+    for v in ['2026-12-24','4일 근무','800,000','5,400','540','7,200','786,860']:
+        assert v in body.inner_text(),v
+    assert 'D0027' not in body.inner_text()
     assert not errors,errors
     print('PASS Gantt 4 days, worker & workday statements, personal separation, deductions, pay date, mobile and raw download')
 

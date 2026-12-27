@@ -37,7 +37,7 @@ export interface PayrollRepository {
   refreshIssues():Promise<void>
   convertCandidate(input:import("../recruiting/evaluations").OnboardingInput):Promise<{personId:string;employmentId:string}>
   planningReview():Promise<import('../operations/planningReview').PlanningReview>
-  populateWorkYear(year:number):Promise<void>
+  populateWorkYear(year:number,replaceLegacyId?:string):Promise<void>
   setScheduleImportance(id:string,important:boolean):Promise<void>
   saveWorkEvents(events:import('../operations/operations').CalendarEvent[]):Promise<void>
   proposeWorkEvent(row:import('../operations/operations').CalendarEvent):Promise<string>
@@ -61,6 +61,7 @@ export interface PayrollRepository {
   isAttendanceClosed(period:string):Promise<boolean>
   closeAttendance(period:string):Promise<void>
   closeDaily(period:string):Promise<void>
+  registerDailyPayment(rows:DailyWorkRecord[],date:string):Promise<void>
   dailyClosedPeriods():Promise<Record<string,string>>
   ensureDemoHistory():Promise<void>
 

@@ -522,6 +522,24 @@ export function completeRetirementsThroughCutoff(
 }
 
 /** Only the original automatic plans may be re-templated. Never infer user completion from dates. */
+// The earliest 12/18 demo was also distributed in backups without the seed marker.
+// Identify the actual workflow and evidence rather than relying on the DB revision.
+export function oldDecemberPayroll(event:CalendarEvent){
+  const w=event.work
+  const dates=['09-11','14-15','16-16','16-18','18-18','18-21','22-22','22-23','24-24','24-28','28-29']
+  const titles=['근태·수당·공제·인사변동 취합','내부 검증·전달본 확정','급여 담당자에게 자료 전달','내부 급여 계산·질의·회신','내부 크로스체크','수정 요청·회신·재검증','회사 최종 승인','이체파일 검증·자금 준비','급여 지급 확인','명세서 교부·오류 후속 처리','세무사에게 최종 지급자료 전달']
+  return w?.templateId==='PAYROLL' && w.period==='2026-12' && w.status==='진행중' &&
+    !w.manual && !event.note && !event.supersededBy && !w.deletedAt && w.applicability==='적용' &&
+    w.stages.length===11 && w.stages.every((s,i)=>!s.manual&&!s.files.length&&!s.receiptDate&&
+      !s.externalHours&&!s.waitingHours&&!s.employeeHours&&s.title===titles[i]&&
+      s.startDate==='2026-12-'+dates[i].slice(0,2)&&s.endDate==='2026-12-'+dates[i].slice(3)&&
+      s.status===(i<5?'완료':i===5?'진행중':'예정')&&
+      (!s.completedAt||i<5&&s.completedAt===s.endDate)&&
+      (!s.note||i<5&&s.note===DEMO_WORK_CUTOFF+' 기준 정상 처리 완료')&&
+      (!s.actualHours||i<5&&s.actualHours===Math.max(.5,s.estimateMin))&&
+      s.checks.every(c=>!c.done||i<5))
+}
+
 export function refreshSettlementPlan(
   old: CalendarEvent,
   plan: CalendarEvent,
