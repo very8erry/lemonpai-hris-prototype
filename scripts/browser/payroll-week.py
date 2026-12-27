@@ -14,6 +14,7 @@ with sync_playwright() as p:
     nav.get_by_text("업무일정", exact=True).click()
     page.get_by_label("기간 연도", exact=True).select_option("2026")
     page.get_by_label("기간 월", exact=True).select_option("12")
+    page.get_by_text("급여 단계",exact=True).click()
     panel = page.locator('.ganttPanel[aria-label="2026-12 간트차트"]')
     note = panel.locator(".payrollScheduleNote")
     note.wait_for(timeout=90000)

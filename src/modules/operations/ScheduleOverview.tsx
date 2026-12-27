@@ -53,8 +53,8 @@ export function ScheduleOverview({events,month,onSelect,onMonth}:Props){
       </div>
       {[...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')).map(topic=>{
         const rows=groups.get(topic)!
-        return <section key={topic} className="soGroup">
-          <h4>{topic} · {rows.length}건</h4>
+        return <section key={topic} className="soGroup" aria-label={topic}>
+          {groups.size>1&&<h4>{topic} · {rows.length}건</h4>}
           {rows.map(e=>{
             const status=late(e)?'지연':e.work?.status||'일정'
             const range=short(e.startDate)+(e.startDate===e.endDate?'':' – '+short(e.endDate))

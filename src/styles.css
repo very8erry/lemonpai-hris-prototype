@@ -330,3 +330,24 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .soBar[data-status=지연]{background:#dc2626;color:white;box-shadow:none}
 .soBar[data-status=취소]{background:#e4e4e7;box-shadow:none}
 @media(max-width:640px){.scheduleOverview{--label:154px}.soLabel{padding:7px}}
+
+/* 업무일정은 한 번에 한 가지 보기만 사용한다. */
+.scheduleViews{display:flex;gap:18px;overflow:auto;border-bottom:1px solid #e4e4e7;margin-top:14px}
+.scheduleViews button{flex:none;padding:10px 2px;font-size:13px;font-weight:600;color:#71717a;border-bottom:2px solid transparent}
+.scheduleViews button[aria-pressed=true]{color:#18181b;border-color:currentColor}
+.scheduleViews button:hover,.scheduleLink:hover{color:#1d4ed8}
+.workSchedulePage .workToolbar{margin:16px 0 8px}
+.workSchedulePage .scheduleTopics{flex-wrap:wrap}
+.scheduleBody .workAnnualPanel{padding:0;background:none;border:0}
+.scheduleBody .workAnnualHead{justify-content:start;flex-wrap:wrap}
+.scheduleBody .soGrid{min-height:0}
+.scheduleBody td small{display:block;font-size:11px;color:#64748b;margin-top:3px}
+.scheduleBody td:nth-child(5){white-space:normal;min-width:96px;max-width:200px}
+.scheduleLink{text-align:left;font-weight:600;text-decoration:underline;text-decoration-color:#cbd5e1;text-underline-offset:3px}
+.scheduleDay,.scheduleEmpty{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:13px}
+@media(max-width:640px){
+ .workSchedulePage .scheduleTopics{flex-wrap:nowrap}
+ .scheduleViews{gap:10px}
+ .scheduleViews button{font-size:12px}
+ .workSchedulePage .workToolbar>input{flex-basis:100%}
+}
