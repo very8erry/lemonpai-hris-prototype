@@ -37,7 +37,6 @@ import { GanttTimeline } from '../src/modules/operations/GanttTimeline'
 import { PeriodCalendar } from '../src/modules/operations/PeriodCalendar'
 import { WorkSchedulePage } from '../src/modules/operations/WorkSchedulePage'
 import { projectWork } from '../src/modules/operations/planningReview'
-import { seoulDate } from '../src/modules/payroll/companyInfo'
 import { qualifyFixture, attendanceFixture } from './helpers/payroll-qualification-fixture'
 import type { Employment, LeaveCase, RetirementSettlement } from '../src/domain/types'
 
@@ -452,8 +451,12 @@ assert(summaryCalHtml.includes('급여 외'))
 assert(summaryCalHtml.includes('긴급 추가'))
 
 const pageHtml = renderToStaticMarkup(<WorkSchedulePage service={service} />)
-for (const text of ['월 전체', '1일', '15일', '31일', '긴급 추가', '수기입력', `${seoulDate().slice(0, 7)} 전체 적용업무표`]) {
+for (const text of ['월 전체', '1일', '15일', '31일', '긴급 추가', '수기입력', '월간 간트', '달력', '목록', '12개월 현황', '급여 단계']) {
   assert(pageHtml.includes(text), `WorkSchedulePage should include "${text}"`)
+}
+assert(pageHtml.includes('월간 업무 간트'))
+for (const extra of ['summaryCalendar','ganttPanel','<table','연간 업무 간트','aria-label="업무 분야"']) {
+  assert(!pageHtml.includes(extra), 'Initial view should not duplicate '+extra)
 }
 assert(!pageHtml.includes('aria-label="특정일 검색"'), 'WorkSchedulePage should not render redundant date input')
 assert(!pageHtml.includes('>특정일<'), 'WorkSchedulePage should not render redundant 특정일 button')

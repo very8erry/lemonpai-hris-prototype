@@ -140,7 +140,7 @@ try {
   ]) {
     await schedule.getByLabel('기간 월', { exact: true }).selectOption(m)
     const date = year + '-' + m + '-' + day
-    await schedule.locator('.topicChip').filter({ hasText: '인사운영' }).first().waitFor()
+    await button('달력', schedule).click()
     await button(date, schedule).click()
     const tableRow = schedule.locator('tbody tr').filter({ hasText: title })
     await tableRow.waitFor()
@@ -150,7 +150,7 @@ try {
     await shot('schedule-' + m)
     for (const layout of ['리스트형', '달력형']) {
       const file = page.waitForEvent('download')
-      await button('월별업무표 · ' + layout, schedule).click()
+      await schedule.getByLabel('월별업무표 다운로드').selectOption(layout==='리스트형'?'list':'calendar')
       const book = new ExcelJS.Workbook()
       await book.xlsx.readFile(await (await file).path())
       const sheet = book.worksheets[0]

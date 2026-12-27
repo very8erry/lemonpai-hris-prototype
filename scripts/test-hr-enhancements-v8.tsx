@@ -78,7 +78,7 @@ assert(reconcileIdx < siteIconIdx, '홈택스 아이콘이 원천징수이행상
 
 // 2. Gantt label changed from PM 간트차트 -> 간트차트 & unified day dropdown (월 전체 + 1일..31일)
 const workScheduleMarkup = renderToStaticMarkup(<WorkSchedulePage service={service} />)
-assert(workScheduleMarkup.includes('간트차트'), '업무일정에 간트차트 버튼이 있어야 함')
+assert(workScheduleMarkup.includes('월간 간트'), '업무일정에 간트차트 버튼이 있어야 함')
 assert(!workScheduleMarkup.includes('PM 간트차트'), 'PM 간트차트 문구가 제거되어야 함')
 assert(workScheduleMarkup.includes('aria-label="조회 일자"'), '조회 일자 드롭박스가 렌더링되어야 함')
 assert(workScheduleMarkup.includes('>월 전체</option>'), '조회 일자 드롭박스에 월 전체 옵션이 있어야 함')
