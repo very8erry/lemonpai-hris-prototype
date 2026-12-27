@@ -1,4 +1,4 @@
-import {oldDecemberPayroll} from './demoWorkCompletion'
+import {ScheduleOverview} from './ScheduleOverview'
 import {useState} from 'react'
 import {AlertCircle,CalendarDays,CalendarPlus,Settings2,Download,GanttChart} from 'lucide-react'
 import type {PayrollService} from '../payroll/payrollService'
@@ -28,6 +28,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
  const [state,setState]=useState('')
  const [showGantt,setShowGantt]=useState(true)
  const [settings,setSettings]=useState(false)
+ const [listMode,setListMode]=useState(false)
  const [annual,setAnnual]=useState(false)
  const [edit,setEdit]=useState<{event:CalendarEvent;stageId?:string}|null>(null)
  const [yearNum,monthNum]=month.split('-').map(Number)
@@ -36,9 +37,13 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
  const selected=selectedDay?`${month}-${selectedDay}`:today
  const data=useWorkSchedule(service,yearNum),{events,info,sources,error,setError}=data
  const all=activeSchedules(events)
- const topics=[...new Set(all.filter(e=>e.work).map(scheduleTopic))].sort()
- const rows=all.filter(e=>e.startDate<=month+'-31'&&e.endDate>=month+'-01'&&(!category||scheduleTopic(e)===category)&&(!state||e.work?.status===state)&&(!query||(e.title+' '+e.work?.owner+' '+e.work?.stages.map(s=>s.title+' '+s.owner).join(' ')).includes(query)))
+ const topics=[...new Set(['급여·신고','인사운영','채용',...all.map(scheduleTopic)])]
+ const filtered=all.filter(e=>(!state||e.work?.status===state)&&(!query||(e.title+' '+e.work?.owner+' '+e.work?.stages.map(s=>s.title+' '+s.owner).join(' ')).includes(query)))
+ const matching=filtered.filter(e=>!category||scheduleTopic(e)===category)
+ const inMonth=(e:CalendarEvent)=>e.startDate<=month+'-31'&&e.endDate>=month+'-01'
+ const rows=matching.filter(inMonth)
  const ganttTargets=(!category||category==='급여·신고')?rows.filter(isGanttWorkflow):rows.filter(e=>(e.work?.stages.length??0)>1)
+ const scope=annual?filtered.filter(e=>e.startDate<=yearNum+'-12-31'&&e.endDate>=yearNum+'-01-01'):filtered.filter(inMonth)
  const tableRows=(scopeMode==='MONTH'?rows:schedulesForDay(rows,selected)).slice().sort((a,b)=>Number(isUrgentSchedule(b))-Number(isUrgentSchedule(a))||Number(isGanttWorkflow(b))-Number(isGanttWorkflow(a))||a.startDate.localeCompare(b.startDate)||a.title.localeCompare(b.title))
  const pickDay=(date:string)=>{if(date.slice(0,7)!==month)setMonth(date.slice(0,7));setSelectedDay(date.slice(8,10))}
  const select=(id:string,stageId?:string)=>{const event=events.find(e=>e.id===id);if(event?.work)setEdit({event,stageId});else if(event){pickDay(event.startDate)}}
@@ -54,6 +59,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
   const next=e.work.stages.find(s=>s.status!=='완료'&&s.status!=='취소')
   return next?`${done}/${total} 완료 · 다음: ${next.title}`:`${done}/${total} 완료`
  }
+ const calendar=<PeriodCalendar month={month} events={rows} summaryMode ganttEvents={ganttTargets} regularLabel={category?'일정':'급여 외'} selectedDate={scopeMode==='DAY'?selected:null} onSelect={select} onDay={pickDay}/>
  return <section className="workSchedulePage">
   <div className="pageTitle">
    <h2><CalendarDays size={22}/> 업무일정</h2>
@@ -71,43 +77,26 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
     {Array.from({length:daysInMonth},(_,i)=>{const d=String(i+1).padStart(2,'0');return <option key={d} value={d}>{i+1}일</option>})}
    </NativeSelect>
    <Input placeholder="업무·단계·담당자 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
-   <NativeSelect aria-label="업무 분야" value={category} onChange={e=>setCategory(e.target.value)}><option value="">모든 분야</option>{topics.map(c=><option key={c}>{c}</option>)}</NativeSelect>
+   <NativeSelect aria-label="업무 분야" value={category} onChange={e=>{setCategory(e.target.value);setSelectedDay('')}}><option value="">모든 분야</option>{topics.map(c=><option key={c}>{c}</option>)}</NativeSelect>
    <NativeSelect aria-label="업무 상태" value={state} onChange={e=>setState(e.target.value)}><option value="">모든 상태</option>{['예정','진행중','외부 회신 대기','완료','취소'].map(s=><option key={s}>{s}</option>)}</NativeSelect>
    <Button type="button" variant={showGantt?'default':'outline'} aria-pressed={showGantt} onClick={()=>setShowGantt(v=>!v)}><GanttChart size={15}/>간트차트</Button>
    <Button type="button" variant={annual?'default':'outline'} aria-pressed={annual} onClick={()=>setAnnual(v=>!v)}>12개월 현황</Button>
+  </div>
+  <div className="scheduleTopics" role="group" aria-label="업무별 보기">
+   {['',...topics].map(t=><button key={t} type="button" aria-pressed={category===t} onClick={()=>{setCategory(t);setSelectedDay('')}}>
+    {t||'전체'} <span>{t?scope.filter(e=>scheduleTopic(e)===t).length:scope.length}</span>
+   </button>)}
   </div>
   {annual&&<div className="workAnnualPanel" role="region" aria-label={`${yearNum}년 12개월 현황`}>
    <div className="workAnnualHead">
     <div><strong>{yearNum}년 12개월 업무 현황</strong><small>월을 클릭하면 해당 월의 간트차트·캘린더·업무표로 이동합니다.</small></div>
     <Button type="button" variant="outline" onClick={()=>setAnnual(false)}>닫기</Button>
    </div>
-   <div className="workAnnual">
-    {Array.from({length:12},(_,i)=>{
-     const m=`${yearNum}-${String(i+1).padStart(2,'0')}`
-     const mRows=all.filter(e=>e.startDate<=m+'-31'&&e.endDate>=m+'-01')
-     const doneCount=mRows.filter(e=>e.work?.status==='완료').length
-     const lateCount=mRows.filter(e=>e.work&&overdue(e.work)).length
-     return <button key={m} type="button" className={m===month?'active':''} onClick={()=>{setMonth(m);setSelectedDay('');setAnnual(false)}}>
-      <div className="workAnnualTop"><strong>{i+1}월</strong><span>{mRows.length}건</span></div>
-      <div className="workAnnualMeta">
-       <small>완료 {doneCount}</small>
-       {lateCount>0?<small className="late">지연 {lateCount}</small>:<small>잔여 {Math.max(0,mRows.length-doneCount)}</small>}
-      </div>
-     </button>
-    })}
-   </div>
+   <ScheduleOverview events={matching} month={month} onSelect={select} onMonth={m=>{setMonth(m);setSelectedDay('');setAnnual(false)}}/>
   </div>}
-  {showGantt&&ganttTargets.filter(e=>isGanttWorkflow(e)&&!e.work?.payrollReview).map(e=>
-    <div key={e.id} className="payrollScheduleNote">
-      <strong>이전 급여 일정 · {e.startDate} ~ {e.endDate}</strong>
-      {oldDecemberPayroll(e)&&!sources?.runs.some(r=>r.period===e.work?.period&&['CONFIRMED','CLOSED','PAID'].includes(r.status))?
-        <Button variant="outline" onClick={async()=>{
-          if(!confirm('기존 실습 일정과 완료 이력을 로그에 보관하고 지급일 포함 5일 이내 일정으로 다시 배치할까요?'))return
-          try{await service.populateWorkYear(yearNum,e.id);await data.reload()}catch(err){setError((err as Error).message)}
-        }}>5일 일정 적용</Button>:<span>보존된 일정입니다. 급여 확정 여부와 수기 변경 이력을 확인하세요.</span>}
-    </div>)}
-  {showGantt&&ganttTargets.length>0&&<GanttTimeline month={month} events={ganttTargets} selectedDate={scopeMode==='DAY'?selected:null} onSelectStage={select} onSelectDay={pickDay}/>}
-  <PeriodCalendar month={month} events={rows} summaryMode ganttEvents={ganttTargets} regularLabel={category?'일정':'급여 외'} selectedDate={scopeMode==='DAY'?selected:null} onSelect={select} onDay={pickDay}/>
+
+  {!annual&&showGantt&&ganttTargets.length>0&&<GanttTimeline month={month} events={ganttTargets} selectedDate={scopeMode==='DAY'?selected:null} onSelectStage={select} onSelectDay={pickDay}/>}
+  {!category&&calendar}
   <div className="workTableHead">
    <div className="workTableTitleRow">
     <h3>{scopeMode==='MONTH'?`${month} 전체 적용업무표`:`${selected} 적용업무표`} <small>({tableRows.length}건)</small></h3>
@@ -117,11 +106,13 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
     </div>}
    </div>
    <div className="toolbar">
+    {showGantt&&<Button variant="outline" onClick={()=>setListMode(v=>!v)}>{listMode?'기간 보기':'목록 보기'}</Button>}
     <Button onClick={()=>void exportSchedules(month,rows,'calendar').catch(e=>setError(e.message))}><Download/>월별업무표 · 달력형</Button>
     <Button onClick={()=>void exportSchedules(month,rows,'list').catch(e=>setError(e.message))}><Download/>월별업무표 · 리스트형</Button>
    </div>
   </div>
-  <ScrollTable><table><thead><tr>{['중요','분야','업무','세부 업무','기간','유관부서 담당자','상태','상세'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{tableRows.map(e=>{const steps=e.work?.stages.filter(s=>scopeMode==='MONTH'||(s.startDate<=selected&&s.endDate>=selected))??[];const late=e.work?overdue(e.work):false;return <tr key={e.id}><td><input type="checkbox" aria-label={e.title+" 중요"} checked={!!e.important} onChange={x=>void service.setScheduleImportance(e.id,x.target.checked).then(()=>data.reload()).catch(x=>setError(x.message))}/></td><td>{isUrgentSchedule(e)&&<span className="urgentBadge">긴급</span>}{scheduleTopic(e)}</td><td>{e.title}</td><td style={{whiteSpace:'normal',minWidth:220}}>{stageSummary(e)}</td><td>{e.startDate} ~ {e.endDate}</td><td>{[...new Set([e.work?.externalOwner,...steps.map(s=>s.externalOwner)].filter(Boolean))].join(', ')}</td><td>{e.work?<span className={`statusPill ${statusClass(e)}`}>{e.work.status}{late?' · 지연':''}</span>:'일정'}</td><td>{e.work&&<Button onClick={()=>select(e.id)}>상세</Button>}</td></tr>})}{!tableRows.length&&<tr><td colSpan={8}>등록된 업무가 없습니다.</td></tr>}</tbody></table></ScrollTable>
+  {!listMode&&showGantt?<ScheduleOverview events={tableRows} month={month} onSelect={select}/>:<ScrollTable><table><thead><tr>{['중요','분야','업무','세부 업무','기간','유관부서 담당자','상태','상세'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{tableRows.map(e=>{const steps=e.work?.stages.filter(s=>scopeMode==='MONTH'||(s.startDate<=selected&&s.endDate>=selected))??[];const late=e.work?overdue(e.work):false;return <tr key={e.id}><td><input type="checkbox" aria-label={e.title+" 중요"} checked={!!e.important} onChange={x=>void service.setScheduleImportance(e.id,x.target.checked).then(()=>data.reload()).catch(x=>setError(x.message))}/></td><td>{isUrgentSchedule(e)&&<span className="urgentBadge">긴급</span>}{scheduleTopic(e)}</td><td>{e.title}</td><td style={{whiteSpace:'normal',minWidth:220}}>{stageSummary(e)}</td><td>{e.startDate} ~ {e.endDate}</td><td>{[...new Set([e.work?.externalOwner,...steps.map(s=>s.externalOwner)].filter(Boolean))].join(', ')}</td><td>{e.work?<span className={`statusPill ${statusClass(e)}`}>{e.work.status}{late?' · 지연':''}</span>:'일정'}</td><td>{e.work&&<Button onClick={()=>select(e.id)}>상세</Button>}</td></tr>})}{!tableRows.length&&<tr><td colSpan={8}>등록된 업무가 없습니다.</td></tr>}</tbody></table></ScrollTable>}
+  {category&&calendar}
   {manual&&<ManualScheduleDialog date={manual.date} initialUrgent={manual.urgent} events={events} service={service} onClose={()=>setManual(null)} onSaved={()=>void data.reload()}/>}
   {settings&&info&&<WorkSettingsPanel info={info} service={service} onClose={()=>setSettings(false)} onSaved={()=>void data.reload()}/>}
   {edit&&info&&sources&&<WorkDetail key={edit.event.id} {...edit} service={service} employees={sources.employees} info={info} runs={sources.runs} events={events} onClose={()=>setEdit(null)} onSaved={()=>void data.reload()}/>}

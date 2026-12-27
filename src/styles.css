@@ -304,3 +304,29 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .dailySlipFields label{display:grid;gap:6px;min-width:0;max-width:100%}
 .dailySlipFields :is(input,select){max-width:100%;min-width:0;border:1px solid #d4d4d8;border-radius:6px;padding:8px}
 .dailySlipFields .dailySlipFields{margin:0}
+
+.scheduleTopics{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:8px}
+.scheduleTopics button{flex:none;padding:6px 11px;border:1px solid #e2e8f0;border-radius:18px;background:#fff;font-size:12px;font-weight:600;color:#475569}
+.scheduleTopics button span{margin-left:4px;opacity:.8;font-variant-numeric:tabular-nums}
+.scheduleTopics button[aria-pressed=true]{background:#18181b;border-color:#18181b;color:white}
+.scheduleOverview{--label:254px;overflow:auto;max-height:62vh;border:1px solid #dce3ed;border-radius:10px;margin-bottom:18px;background:white}
+.scheduleOverview p{text-align:center;color:#64748b;padding:30px}
+.scheduleOverview .soRow{display:grid;grid-template-columns:var(--label) 1fr;width:100%;padding:0;text-align:left;align-items:stretch;border:0;border-bottom:1px solid #e9edf3;background:white;font-size:12px;color:#1e293b}
+.scheduleOverview .soHead{position:sticky;top:0;z-index:3;background:#f8fafc;font-weight:700}
+.soLabel{position:sticky;left:0;z-index:1;background:inherit;border-right:1px solid #dce3ed;padding:8px 12px;min-width:0}
+.soLabel b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.scheduleOverview small{display:block;color:#64748b;font-weight:500;font-size:11px;margin-top:2px}
+.soScale{display:flex;align-items:stretch}
+.soScale>*{flex:1;min-width:0;padding:0;border-left:1px solid #e9edf3;display:grid;align-content:center;text-align:center;font-size:12px}
+.soScale .weekend{color:#94a3b8}
+.soScale button:hover,.soScale button[aria-pressed=true]{background:#e0edff;color:#1d4ed8}
+.soGroup{background:#f1f5f9}
+.soGroup h4{position:sticky;left:0;width:var(--label);font-size:12px;padding:6px 12px;margin:0;color:#475569}
+.scheduleOverview .soTask:hover,.scheduleOverview .soTask:focus-visible{background:#eff6ff}
+.soTrack{position:relative;background-image:linear-gradient(to left,#edf0f5 1px,transparent 1px)}
+.soBar{position:absolute;top:50%;transform:translateY(-50%);height:21px;line-height:21px;min-width:7px;border-radius:4px;background:#dbeafe;box-shadow:inset 0 0 0 1px #60a5fa;color:#1e40af;text-align:center;font-size:11px}
+.soBar[data-status=완료]{background:#059669;color:white;box-shadow:none}
+.soBar[data-status=진행중]{background:#2563eb;color:white;box-shadow:none}
+.soBar[data-status=지연]{background:#dc2626;color:white;box-shadow:none}
+.soBar[data-status=취소]{background:#e4e4e7;box-shadow:none}
+@media(max-width:640px){.scheduleOverview{--label:154px}.soLabel{padding:7px}}

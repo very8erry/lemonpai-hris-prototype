@@ -37,7 +37,7 @@ export interface PayrollRepository {
   refreshIssues():Promise<void>
   convertCandidate(input:import("../recruiting/evaluations").OnboardingInput):Promise<{personId:string;employmentId:string}>
   planningReview():Promise<import('../operations/planningReview').PlanningReview>
-  populateWorkYear(year:number,replaceLegacyId?:string):Promise<void>
+  populateWorkYear(year:number):Promise<void>
   setScheduleImportance(id:string,important:boolean):Promise<void>
   saveWorkEvents(events:import('../operations/operations').CalendarEvent[]):Promise<void>
   proposeWorkEvent(row:import('../operations/operations').CalendarEvent):Promise<string>
