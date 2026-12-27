@@ -3098,7 +3098,7 @@
       "id": "REQ-OPS-01",
       "group": "OPS",
       "title": "자동 일정 원천",
-      "detail": "공지·급여 지급일·직원 이슈·회사 캘린더에서 적용 가능한 일정을 만든다. 급여 검토부터 교부까지 지급일 포함 달력 5일 안에 배치한다.",
+      "detail": "공지·급여 지급일·직원 이슈·회사 캘린더에서 적용 가능한 일정을 만든다. 급여 검토부터 교부까지 지급일 포함 달력 5일 안에 자동 배치한다. 업무 분야별로 연간·월간 간트와 상세 목록을 조회한다.",
       "accept": "처음 달력이 비어 있지 않고 각 일정에 원천·적용근거가 연결된다.",
       "priority": "P1",
       "kind": "기능",
@@ -5416,7 +5416,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "6033ed6a0f369ec63059b03b564adb03c0245a68d5bca95841fb92ad8f47fd71"
+      "sha256": "33a8575f301ccaa9b936299836730325b4c600e137290666626983981dee9c59"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5692,7 +5692,7 @@
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "5ab8f4898ae26d0800a13f81c2ed575394f4bf57816621883ecb538776cc8024"
+      "sha256": "22756924b218e46b82e5e5d7aac6a6736e56e67efcf9d09ea8c0f5ab7bfc3a10"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5763,6 +5763,10 @@
       "sha256": "267fa1f9c802026500267d7e1df13d0fec5fcfe5df98085a018ae2496ef9d8fc"
     },
     {
+      "file": "src/modules/operations/ScheduleOverview.tsx",
+      "sha256": "8aebfbd79c3e2c18807f07e1708b1e1f753f70fe5ec24f2b3811deab77f970d6"
+    },
+    {
       "file": "src/modules/operations/schedulePresentation.ts",
       "sha256": "bcc5d6ef767d283708fb186fdaf0d909adb82659f2ef7cec8237567a0d311b99"
     },
@@ -5792,7 +5796,7 @@
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "7a224832d188ae296c6fe87a986c8358bab6e8176bdf954ed1fe83b5403e7bbc"
+      "sha256": "f68f63874a073e47562e0be77fd8d2fa0e662fcf5f4830069cb1ba6ed2d3ea4b"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
@@ -5960,7 +5964,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
-      "sha256": "e6123060035dccb68abaa13e13856b100e2ab830b84a4a26df33a3318858f664"
+      "sha256": "a0a5b56a1ff0a6246a214ccc13ba3e181145fd378e18a60c7bec59a35102f85f"
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
@@ -5968,7 +5972,7 @@
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "e4080a3947ef992fa366348d8ba472657f7ac0712645ea717a92e270e305e01d"
+      "sha256": "12cb0b4b253eb1f83885305423d8399b4251216eb4c8cce519b775252426a8c8"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",

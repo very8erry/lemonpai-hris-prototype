@@ -51,10 +51,8 @@ def check(context,url,output=None):
     page.get_by_label('기간 월',exact=True).select_option('12')
     panel=page.locator('.ganttPanel[aria-label="2026-12 간트차트"]')
     note=panel.locator('.payrollScheduleNote')
-    if output:
-        page.once('dialog',lambda d:d.accept())
-        page.get_by_text('5일 일정 적용',exact=True).click()
     note.wait_for(timeout=90000)
+    assert page.get_by_text('5일 일정 적용',exact=True).count()==0
     print(note.inner_text(),flush=True)
     assert all(x in note.inner_text() for x in ['12/21','12/24','4일 · 11단계'])
     assert len(panel.locator('.ganttBar').all())==11
@@ -62,6 +60,37 @@ def check(context,url,output=None):
         Path(output).mkdir(parents=True,exist_ok=True)
         page.set_viewport_size({'width':1750,'height':1300})
         panel.screenshot(path=str(Path(output)/'schedule.png'))
+    saved=page.evaluate("""async()=>{
+      const req=r=>new Promise(ok=>r.onsuccess=()=>ok(r.result))
+      const db=await req(indexedDB.open("hr-training-simulator"))
+      const rows=await req(db.transaction("calendarEvents").objectStore("calendarEvents").getAll())
+      db.close()
+      return rows.filter(x=>x.work?.templateId==="PAYROLL"&&x.work.period==="2026-12").map(x=>[x.startDate,x.endDate,x.work.revision])
+    }""")
+    assert saved==[['2026-12-21','2026-12-24',4]],saved
+    topics=page.locator('.scheduleTopics')
+    page.get_by_text('12개월 현황',exact=True).click()
+    annual=page.get_by_role('region',name='연간 업무 간트')
+    assert annual.locator('.soScale button').count()==12
+    for topic in ['급여·신고','인사운영','채용']:
+        topics.get_by_text(topic).first.click()
+        assert page.get_by_label('업무 분야',exact=True).input_value()==topic
+        print(topic,annual.locator('h4').all_text_contents(),flush=True)
+        assert annual.locator('h4').count()==1 and annual.locator('.soBar').count()>0
+    if output:
+        page.locator('.workAnnualPanel').screenshot(path=str(Path(output)/'annual.png'))
+    page.set_viewport_size({'width':390,'height':844})
+    assert annual.evaluate('e=>e.scrollWidth>e.clientWidth && e.clientWidth<=390')
+    page.set_viewport_size({'width':1750,'height':1300})
+    annual.locator('.soScale button').last.click()
+    assert not annual.is_visible()
+    monthly=page.get_by_role('region',name='월간 업무 간트')
+    assert monthly.locator('.soScale span').count()==31
+    assert monthly.locator('.soBar').count()>0
+    page.get_by_text('목록 보기',exact=True).click()
+    assert not monthly.is_visible()
+    page.get_by_text('기간 보기',exact=True).click()
+    assert monthly.is_visible()
     def click(t):
         page.get_by_text(t,exact=True).first.click()
     nav.get_by_text('급여',exact=True).click()
