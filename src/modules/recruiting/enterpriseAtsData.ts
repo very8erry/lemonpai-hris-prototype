@@ -111,7 +111,7 @@ export interface EnterpriseAtsState {
   talentPool: AtsTalentProfile[]
 }
 
-const ATS_STORAGE_KEY = 'lemonpai_enterprise_ats_v1'
+export const ATS_STORAGE_KEY = 'lemonpai_enterprise_ats_v1'
 
 export function defaultEnterpriseAtsState(): EnterpriseAtsState {
   return {

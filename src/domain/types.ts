@@ -705,6 +705,7 @@ export interface ManagerRelationshipInput {
 }
 
 export interface DatabaseExport {
+  browserData?: import('../modules/core-hr/browserBackup').BrowserBackup
   exportedAt: string
   schemaVersion: number
   data: SeedBundle

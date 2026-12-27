@@ -86,7 +86,7 @@ export const seedTrackerKeywords: TrackerKeyword[] = [
   { id: 'KW-012', keyword: '자격취득', category: '4대보험', siteId: '4insure', enabled: true, source: 'SEED', note: '4대보험 자격취득·상실 및 서식 개정' },
 ]
 
-const STORAGE_KEY = 'lemonpai_site_tracker_v1'
+export const TRACKER_STORAGE_KEY = 'lemonpai_site_tracker_v1'
 
 export const seedTrackerNotices: SiteNoticeChange[] = [
   {
@@ -448,7 +448,7 @@ export function countKeywordMatches(notices: SiteNoticeChange[], kw: TrackerKeyw
 export function loadTrackerState(): TrackerState {
   if (typeof window === 'undefined' || !window.localStorage) return defaultTrackerState()
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(TRACKER_STORAGE_KEY)
     if (!raw) return defaultTrackerState()
     const parsed = JSON.parse(raw) as TrackerState
     if (!Array.isArray(parsed.notices) || !parsed.config) return defaultTrackerState()
@@ -461,7 +461,7 @@ export function loadTrackerState(): TrackerState {
 export function saveTrackerState(state: TrackerState): void {
   if (typeof window === 'undefined' || !window.localStorage) return
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    window.localStorage.setItem(TRACKER_STORAGE_KEY, JSON.stringify(state))
     window.dispatchEvent(new Event('regulatory-tracker-changed'))
   } catch {
     // Ignore storage quota errors in prototype mode

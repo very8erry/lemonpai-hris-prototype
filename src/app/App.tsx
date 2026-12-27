@@ -121,7 +121,7 @@ export default function App() {
       {view==='contracts'&&<Suspense fallback={<p>서류 불러오는 중…</p>}><ContractsPage payroll={payrollService} companyName={company?.name??""} key={dataRevision} initial={contractEmployee} companyId={company?.id??''} initialDocument={contractDoc} repo={repository.letters()} employees={employees} openEmployee={id=>{setSelectedId(id);setView('employees')}} onMasterSynced={async(msg)=>{await refresh();setDataRevision(v=>v+1);setNotice(msg)}}/></Suspense>}
       {view==='performance'&&<Suspense fallback={<p>평가 불러오는 중…</p>}><PerformancePage key={dataRevision} repo={repository.performance()} onChanged={refresh}/></Suspense>}
       {view==='dashboard'&&<OperationsDashboard key={dataRevision} employees={employees} service={payrollService} onOpenTracker={()=>setView('regulatoryTracker')}/>} 
-      {view==='regulatoryTracker'&&<RegulatoryTrackerPage/>}
+      {view==='regulatoryTracker'&&<RegulatoryTrackerPage key={dataRevision}/>}
       {view==='annualBoard'&&<AnnualBoard service={payrollService}/>}
       {view==='issues'&&<EmployeeIssueBoard employees={employees} leaves={leaveCases} today={seoulDate()} service={payrollService}/>}
       {view==='workSchedule'&&<WorkSchedulePage key={dataRevision} service={payrollService}/>}
@@ -132,7 +132,7 @@ export default function App() {
       {view==='payroll'&&<PayrollPage key={dataRevision} service={payrollService} onNotice={setNotice} employees={employees} organizations={organizations}/>} 
       {view==='daily'&&<DailyWorkerPage key={dataRevision} service={payrollService} organizations={organizations} onNotice={setNotice}/>} 
       {view==='company'&&<CompanyInfoPage employees={employees} service={payrollService} onNotice={m=>{void refresh();setNotice(m)}}/>}
-      {view==='recruiting'&&<EnterpriseAtsPage/>}
+      {view==='recruiting'&&<EnterpriseAtsPage key={dataRevision}/>}
       {view==='recruitingLocal'&&<RecruitingPage key={dataRevision} service={payrollService} organizations={organizations} onChanged={refresh} heading="채용 (로컬)"/>}
       {view==='notices'&&<NoticeBoard service={payrollService}/>} {view==='welfare'&&<WelfarePanel service={payrollService} employees={employees}/>} {view==='audit'&&<AuditList rows={auditLogs}/>} 
     </main>
