@@ -10,3 +10,14 @@
 .resignPaper img{display:block;width:100%;margin-top:16px;box-shadow:0 2px 8px #0001}
 .resignPaper a{font-weight:600;text-decoration:underline}
 @media(max-width:850px){.resignLayout,.resignSearch{grid-template-columns:minmax(0,1fr);gap:18px}.resignLayout>*,.resignRecord{padding:14px}}
+.resignIndex{margin-top:20px;background:white;border:1px solid #e4e4e7;border-radius:12px;padding:20px}
+.resignIndex>p,.exitRows small{display:block;color:#52525b;margin:5px 0 14px}
+.exitCounts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.exitCounts button[aria-pressed=true]{background:#18181b;color:white}
+.exitRows{overflow:auto;max-height:52vh;border:1px solid #e4e4e7;border-radius:10px}
+.exitRows button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;width:100%;text-align:left;border-bottom:1px solid #eee;cursor:pointer}
+.exitRows button:hover,.exitRows button:focus-visible{background:#f4f4f5}
+.exitRows button span:last-child{text-align:right;flex:none}
+.exitRows small{margin-bottom:0}
+.resignPaper article{background:white;padding:10% 6%;line-height:1.8;box-shadow:0 2px 8px #0001}
+.resignPaper article p{margin:6% 0}
