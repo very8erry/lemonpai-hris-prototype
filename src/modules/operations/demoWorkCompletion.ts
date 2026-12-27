@@ -541,8 +541,13 @@ export function refreshSettlementPlan(
   const payroll = prior.templateId === 'PAYROLL'
   const legacy = payroll ? prior.stages[0].title==='근태·수당·공제·인사변동 취합'
     : prior.stages[0].title==='근태 마감·승인 확인 준비'
-  const snapshot = demo && legacy && prior.period==='2026-12' && prior.status==='진행중' &&
-    prior.revision===1 && prior.history.length===1 &&
+  const priorWeek = payroll && old.startDate==='2026-12-18' && old.endDate==='2026-12-24' &&
+    prior.stages.every((s,i)=>s.title===target.stages[i].title &&
+      s.startDate===s.endDate && s.startDate==='2026-12-'+[18,18,21,21,22,22,23,23,24,24,24][i])
+  const snapshot = demo && (legacy || priorWeek) && prior.period==='2026-12' && prior.status==='진행중' &&
+    ((prior.revision===1 && prior.history.length===1) ||
+      (priorWeek && prior.revision===2 && prior.history.length===2 &&
+        prior.history[1].reason==='지급 주간 검토·월말 근태 대조 일정 갱신')) &&
     prior.history[0].reason===DEMO_WORK_CUTOFF+' 기준 더미 업무 정상 처리·완료' &&
     prior.stages.every(s=>{
       const done = s.endDate <= DEMO_WORK_CUTOFF

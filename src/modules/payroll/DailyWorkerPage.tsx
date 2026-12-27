@@ -1,3 +1,4 @@
+import {DailyStatement} from './DailyStatement'
 import { FileDown } from 'lucide-react'
 import { InsuranceQualificationFields } from '../core-hr/InsuranceQualificationFields'
 import { Modal } from '../../components/ui/modal'
@@ -50,6 +51,11 @@ export function DailyWorkerPage({
 }) {
   const [fileError, setFileError] = useState('')
   const [fileBusy, setFileBusy] = useState(false)
+  const [statement,setStatement]=useState<{worker:DailyWorker;rows:DailyWorkRecord[];company:string}>()
+  async function showStatement(worker:DailyWorker,rows:DailyWorkRecord[]){
+    try{setStatement({worker,rows,company:(await service.companyInfo()).name})}
+    catch(err){setFileError((err as Error).message)}
+  }
   const [recordsView, setRecordsView] = useState(false)
   const masterUpload = useRef<HTMLInputElement>(null)
   const recordsUpload = useRef<HTMLInputElement>(null)
@@ -123,6 +129,7 @@ export function DailyWorkerPage({
 
   return (
     <section>
+      {statement&&<DailyStatement {...statement} close={()=>setStatement(undefined)}/>}
       <div className="pageTitle">
         <div>
           <h2>일용직</h2>
@@ -376,6 +383,7 @@ export function DailyWorkerPage({
           <table>
             <thead>
               <tr>
+                <th>급여명세서</th>
                 {dailyHeaders.map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -391,6 +399,7 @@ export function DailyWorkerPage({
                     setRecordWorker(workers.find((w) => w.id === r.dailyWorkerId)!)
                   }
                 >
+                  <td onClick={e=>e.stopPropagation()}><Button variant="outline" onClick={()=>void showStatement(workers.find(w=>w.id===r.dailyWorkerId)!,[r])}>명세서 보기</Button></td>
                   {dailyValues(workers.find((w) => w.id === r.dailyWorkerId)!, r).map((v, i) => (
                     <td key={dailyHeaders[i]}>
                       {typeof v === 'number' ? v.toLocaleString('ko-KR') : v || '—'}
@@ -431,6 +440,7 @@ export function DailyWorkerPage({
           <table>
             <thead>
               <tr>
+                <th>급여명세서</th>
                 {dailyWorkerHeaders.map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -440,6 +450,7 @@ export function DailyWorkerPage({
             <tbody>
               {visibleWorkers.map((w) => (
                 <tr key={w.id} onClick={() => setRecordWorker(w)}>
+                  <td onClick={e=>e.stopPropagation()}><Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id)} onClick={()=>void showStatement(w,filteredRecords)}>명세서 보기</Button></td>
                   {dailyWorkerValues(
                     w,
                     records,

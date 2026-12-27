@@ -443,6 +443,8 @@ export interface DailyWorkerInput {
 }
 
 export interface DailyWorkRecord {
+  dailyRateSnapshot?: number
+  payDate?: string
   insuranceQualificationSnapshot?:import('../modules/payroll/insuranceQualification').InsuranceQualification
   insuranceErrors?:string[]
   insuranceRate?:number
