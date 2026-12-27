@@ -59,22 +59,10 @@ export function WelfarePanel({
   const [edit, setEdit] = useState<WelfareCase | null>(null)
   const [showRubric, setShowRubric] = useState(true)
   const [error, setError] = useState('')
-  const [seeded, setSeeded] = useState(false)
+  const [restoring, setRestoring] = useState(false)
 
   const load = async () => {
     const d = await service.operations()
-    if (d.welfareCases.length === 0 && !seeded && employees.length > 0) {
-      const demo = buildDemoWelfareCases(employees)
-      if (demo.length) {
-        for (const item of demo) {
-          await service.saveOperation('welfareCases', item)
-        }
-        setSeeded(true)
-        const reloaded = await service.operations()
-        setRows(reloaded.welfareCases)
-        return
-      }
-    }
     setRows(d.welfareCases)
   }
 
@@ -85,11 +73,15 @@ export function WelfarePanel({
 
   const restoreDemo = async () => {
     const demo = buildDemoWelfareCases(employees)
-    for (const item of demo) {
-      await service.saveOperation('welfareCases', item)
+    const existing = new Set((await service.operations()).welfareCases.map(row=>row.id))
+    const missing = demo.filter(row=>!existing.has(row.id))
+    if (!missing.length) {
+      setError('추가할 실습 신청이 없습니다.')
+      return
     }
-    const d = await service.operations()
-    setRows(d.welfareCases)
+    if (!window.confirm('실습 신청 '+missing.length+'건을 추가할까요? 기존 신청과 심사 결과는 유지됩니다.')) return
+    for (const item of missing) await service.saveOperation('welfareCases', item)
+    await load()
   }
 
   const score = edit ? calculateWelfareTotal(edit.evaluationCriteria) : 0
@@ -108,9 +100,13 @@ export function WelfarePanel({
             <BookOpen size={14} />
             {showRubric ? '평가 기준표 접기' : '평가 기준표(메뉴판) 보기'}
           </Button>
-          <Button variant="outline" onClick={() => void restoreDemo().catch((e) => setError(e.message))}>
+          <Button variant="outline" disabled={restoring} onClick={() => {
+            setRestoring(true)
+            setError('')
+            void restoreDemo().catch((e) => setError(e.message)).finally(()=>setRestoring(false))
+          }}>
             <RotateCcw size={14} />
-            더미 신청 복원
+            실습 신청 추가
           </Button>
           <Button variant="default" onClick={() => setEdit(emptyWelfareCase(employees))}>
             <Plus size={14} />

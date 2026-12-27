@@ -8,9 +8,12 @@ import type {PayrollService} from './payrollService'
 export type SummaryRow={period:string;employeeIds:string[];workerIds:string[];regular:number;daily:number;income:number;local:number;pension:number;health:number;care:number;employment:number;other:number;ded:number;net:number}
 export async function payrollSummary(service:PayrollService):Promise<SummaryRow[]>{
  const [runs,records]=await Promise.all([service.runs(),service.dailyWorkRecords()]);const bundles=await Promise.all(runs.map(async run=>({run,results:await service.results(run.id)})))
- return [...new Set(runs.map(r=>r.period))].sort().map(period=>{
+ // Both ledgers contribute months. Daily wages belong to the work month, even when paid later.
+ const periods=new Set(runs.map(r=>r.period))
+ for(const record of records) periods.add(record.workDate.slice(0,7))
+ return [...periods].sort().map(period=>{
  const regular=bundles.filter(b=>b.run.period===period).flatMap(b=>b.results),daily=records.filter(r=>r.workDate.startsWith(period)),sum=(key:string)=>regular.reduce((s,r)=>s+Number((r as unknown as Record<string,unknown>)[key]??0),0),ds=(key:string)=>daily.reduce((s,r)=>s+Number((r as unknown as Record<string,unknown>)[key]??0),0)
- return {period,employeeIds:[...new Set(regular.map(r=>r.employmentId))],workerIds:[...new Set(daily.map(r=>r.dailyWorkerId))],regular:sum('grossPay'),daily:ds('grossPay'),income:sum('incomeTax')+ds('incomeTax'),local:sum('localIncomeTax')+ds('localIncomeTax'),pension:sum('nationalPension'),health:sum('healthInsurance'),care:sum('longTermCareInsurance'),employment:sum('employmentInsurance'),other:sum('otherDeductions'),ded:sum('totalDeductions')+ds('grossPay')-ds('netPay'),net:sum('netPay')+ds('netPay')}
+ return {period,employeeIds:[...new Set(regular.map(r=>r.employmentId))],workerIds:[...new Set(daily.map(r=>r.dailyWorkerId))],regular:sum('grossPay'),daily:ds('grossPay'),income:sum('incomeTax')+ds('incomeTax'),local:sum('localIncomeTax')+ds('localIncomeTax'),pension:sum('nationalPension'),health:sum('healthInsurance'),care:sum('longTermCareInsurance'),employment:sum('employmentInsurance')+ds('employmentInsurance'),other:sum('otherDeductions'),ded:sum('totalDeductions')+ds('grossPay')-ds('netPay'),net:sum('netPay')+ds('netPay')}
  })
 }
 export function summaryTotal(rows:SummaryRow[]):SummaryRow{return {...rows[0],period:'합계',employeeIds:rows.flatMap(r=>r.employeeIds),workerIds:rows.flatMap(r=>r.workerIds),...Object.fromEntries(['regular','daily','income','local','pension','health','care','employment','other','ded','net'].map(k=>[k,rows.reduce((s,r)=>s+Number(r[k as keyof SummaryRow]),0)]))} as SummaryRow}

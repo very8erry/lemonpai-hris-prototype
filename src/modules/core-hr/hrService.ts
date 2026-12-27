@@ -1,3 +1,4 @@
+import {captureBrowserBackup,restoreBrowserBackup} from './browserBackup'
 import type {
   DatabaseExport,
   DependentInput,
@@ -29,8 +30,17 @@ export class HrService {
   events(employmentId?: string) { return this.repository.listPersonnelEvents(employmentId) }
   auditLogs() { return this.repository.listAuditLogs() }
   resetDemo() { return this.repository.resetDemo() }
-  exportDatabase() { return this.repository.exportDatabase() }
-  importDatabase(payload: DatabaseExport) { return this.repository.importDatabase(payload) }
+  async exportDatabase():Promise<DatabaseExport> {
+    const db=await this.repository.exportDatabase()
+    if (typeof window==='undefined') return db
+    return {...db,browserData:captureBrowserBackup(window.localStorage)}
+  }
+  async importDatabase(payload: DatabaseExport) {
+    const restore=()=>this.repository.importDatabase(payload)
+    if (payload.browserData===undefined) return restore()
+    await restoreBrowserBackup(window.localStorage,payload.browserData,restore)
+    window.dispatchEvent(new Event('regulatory-tracker-changed'))
+  }
   dependentsAt(employmentId: string, date: string) { return this.repository.getDependentsAtDate(employmentId,date) }
   payrollDependentInfo(employmentId: string, date: string) { return this.repository.getPayrollDependentInfo(employmentId,date) }
 

@@ -159,6 +159,7 @@ export function Policies({ service }: { service: PayrollService }) {
 }
 
 type Props = {
+  readOnly?: boolean
   service: PayrollService
   employees: EmployeeView[]
   rows?: AnnualLeaveLedger[]
@@ -184,7 +185,7 @@ const heads = [
   '전환항목',
   '합의일',
 ]
-export function OfficePanel({ service, employees, rows, year, onChanged }: Props) {
+export function OfficePanel({ service, employees, rows, year, onChanged, readOnly=false }: Props) {
   const { ready, o, save, act, msg, message, owner, actor, refresh } = useBook(service)
   const [data, load] = useState<Awaited<ReturnType<typeof get>> | null>(null),
     [q, query] = useState(''),
@@ -532,7 +533,7 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
             </option>
           ))}
         </select>
-        <input aria-label="원장 담당자" value={owner} onChange={(e) => actor(e.target.value)} />
+        {!readOnly && <input aria-label="원장 담당자" value={owner} onChange={(e) => actor(e.target.value)} />}
         {!isAL && (
           <select aria-label="휴무 단위" value={mode} onChange={(e) => unit(e.target.value)}>
             {['시간', '일수', '일수 + 시간'].map((s) => (
@@ -540,7 +541,7 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
             ))}
           </select>
         )}
-        <Button disabled={!emp} onClick={() => start('개별 등록')}>
+        {!readOnly && <><Button disabled={!emp} onClick={() => start('개별 등록')}>
           발생분 등록
         </Button>
         {!isAL && (
@@ -564,6 +565,7 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
             </label>
           </>
         )}
+        </>}
         <DownloadActions
           name={title + '_발생분'}
           label="원장 다운로드"
@@ -719,7 +721,7 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
                   <span>
                     {g.kind}　{g.date} ~ {g.expiry}　{g.qty}일
                   </span>
-                  <Button
+                  {!readOnly && <Button
                     disabled={!!source.find((x) => x.kind === g.kind && x.date === g.date)}
                     onClick={() => {
                       start('개별 등록')
@@ -730,7 +732,7 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
                     }}
                   >
                     근거 검토·등록
-                  </Button>
+                  </Button>}
                 </div>
               ))}
             </details>
@@ -754,11 +756,11 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
                       : rv
                         ? '재검토 필요'
                         : '미검토'}
-                    <Button
+                    {!readOnly && <Button
                       onClick={() => void run(() => save({ type: 'review', ledger: l.id }, '원장 검토'))}
                     >
                       검토 확인
-                    </Button>
+                    </Button>}
                   </div>
                 )
               })}
@@ -841,13 +843,13 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
                   ))}
                   <td>
                     <Button onClick={() => start('이력', g)}>이력</Button>
-                    <Button disabled={!available(g)} onClick={() => start('사용', g)}>
+                    {!readOnly && <><Button disabled={!available(g)} onClick={() => start('사용', g)}>
                       사용
                     </Button>
                     <Button disabled={!!g.close || !!g.parent} onClick={() => start('수정', g)}>
                       수정
                     </Button>
-                    <Button onClick={() => start('정산', g)}>정산</Button>
+                    <Button onClick={() => start('정산', g)}>정산</Button></>}
                   </td>
                 </tr>
               )
@@ -873,13 +875,14 @@ export function OfficePanel({ service, employees, rows, year, onChanged }: Props
           {isAL ? '기존 합계는 발생분 등록에서 근거 확인 후 배분할 수 있습니다.' : ''}
         </p>
       )}
-      {dialog && (
+      {dialog && (!readOnly || dialog==='이력') && (
         <Modal onClose={() => open('')} className="modalBackdrop">
           <form
             role="dialog"
             className="modal timeBox"
             onSubmit={(v) => {
               v.preventDefault()
+              if (readOnly) return
               const f = v.currentTarget
               void run(() => submit(f))
             }}
