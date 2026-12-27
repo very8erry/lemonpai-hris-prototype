@@ -1,3 +1,4 @@
+import {DepartureReview} from '../payroll/DepartureReview'
 import {Studio} from './Shared'
 import {DirectoryFilters} from './Roster'
 import {blankFilter,byName,matches} from './register'
@@ -16,7 +17,7 @@ import {resignationForm} from './resignationForm'
 
 type Props={employee:EmployeeView;service:PayrollService}
 
-export function EmployeeResignation({employee:e,service,draft}:Props & {draft?:StoredFile}){
+export function EmployeeResignation({employee:e,service,draft,reason}:Props & {draft?:StoredFile;reason?:string}){
   const [file,setFile]=useState<StoredFile>(),[ready,setReady]=useState(false)
   const [error,fail]=useState(''),[busy,pending]=useState(false)
   const row={employmentId:e.employmentId,terminationDate:e.terminationDate??''}
@@ -33,7 +34,7 @@ export function EmployeeResignation({employee:e,service,draft}:Props & {draft?:S
     if(!draft||busy||file)return
     pending(true)
     try{
-      await service.saveResignation({...row,file:draft})
+      await service.saveResignation({...row,file:draft,reason:reason?.trim()})
       setFile(draft)
     }catch(err){fail((err as Error).message)}finally{pending(false)}
   }
@@ -45,6 +46,7 @@ export function EmployeeResignation({employee:e,service,draft}:Props & {draft?:S
       setFile(record.file)
     }}/>}
     {ready&&draft&&!file&&<Button disabled={busy} onClick={()=>void attach()}>작성본을 직원관리에 첨부</Button>}
+    {file&&<DepartureReview key={file.id} service={service} id={row.employmentId} end={row.terminationDate}/>}
     <small>퇴직정산과 같은 파일입니다. 서명을 받은 후 확인 창에서 서명본으로 교체하세요.</small>
     {error&&<span role="alert">{error}</span>}
   </section>
@@ -131,7 +133,7 @@ export function ResignationPage({employees,company,service,back}:{employees:Empl
             <small>직원관리의 퇴직일은 마지막 근무일입니다. 사직일은 다음 달력일로 자동 계산합니다.</small>
             <label>사직 사유<textarea required maxLength={100} rows={4} placeholder="직원이 직접 밝힌 사유 (100자 이내)" value={reason} onChange={ev=>setReason(ev.target.value)}/></label></>:
             <><p>작성일 {date}</p><p>주소 {address}</p><p>마지막 근무일 {end}</p><p>사직일 {nextCalendarDay(end)}</p><p>사직 사유 · {reason}</p>{date>end&&<p className="studioWarn">퇴직일 이후 작성하는 문서입니다.</p>}</>}
-          {e.terminationDate?<EmployeeResignation key={id} employee={e} service={service} draft={step===3?file:undefined}/>:
+          {e.terminationDate?<EmployeeResignation key={id} employee={e} service={service} reason={reason} draft={step===3?file:undefined}/>:
             <p>작성해도 재직 상태는 유지됩니다. 퇴직일 등록 후 직원관리에 첨부할 수 있습니다.</p>}
         </div>
         <section className="resignPaper">

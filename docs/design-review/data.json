@@ -5244,7 +5244,7 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "ef99dfbd97c5028946bc1ac225bd86529e7ddc346aa71bc7952c352f77ea321a"
+      "sha256": "aba6fff8a9ed696f636741fcc6cc2c92c8c20053f771e233379147ca64c3af49"
     },
     {
       "file": "src/app/auditDescription.ts",
@@ -5312,7 +5312,7 @@
     },
     {
       "file": "src/components/TableControls.tsx",
-      "sha256": "389862970ab5f8a072a41e6aa7d33102bf5690a04f099bab21d97d59e02ba1d1"
+      "sha256": "e0947f6b81dd2cddafbc79cdd6d43648ca7c0c1d4607f0e7d3673687de800fc6"
     },
     {
       "file": "src/components/tableFreeze.ts",
@@ -5376,7 +5376,7 @@
     },
     {
       "file": "src/domain/types.ts",
-      "sha256": "5dee7662106663856ab1045689864df02a1b9975a6897884475f76653dc7e209"
+      "sha256": "2e967417cd54f72108d16d955981d6a2b9d04941479aafac7245b4a41b94b3ba"
     },
     {
       "file": "src/fixtures/decemberPremium.ts",
@@ -5420,7 +5420,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "1785fecc5bb794ff6957168419041bc395b62d10ede5887bea88d0001fc9e6e5"
+      "sha256": "0a01dcd88c72ef41b4834ebd9dfa43fa74e807a659bfe3b5d88c0e93121fd786"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5604,7 +5604,7 @@
     },
     {
       "file": "src/modules/contracts/ResignationPage.tsx",
-      "sha256": "34015514092197845cc3069ec6ac900756f7321ef856f6c3b181364d2af72e2e"
+      "sha256": "e6046a75ff80bf1c5eb32fd84f22e4e4e78112b02519c03e02e5273a081bad4b"
     },
     {
       "file": "src/modules/contracts/Roster.tsx",
@@ -5843,6 +5843,14 @@
       "sha256": "6b3523ee6774a75a237b17a81900cb0418961bb9a13b047e52cd1f392daf25fb"
     },
     {
+      "file": "src/modules/payroll/departure.ts",
+      "sha256": "4368379c13c49ddbed8bc412acdf5c1fbdba9bd2d91ba760552e945ff0d18733"
+    },
+    {
+      "file": "src/modules/payroll/DepartureReview.tsx",
+      "sha256": "f7138e68ed046bb4087a59c2b05cbf6c54c72db848af9abd7199a48dbc660286"
+    },
+    {
       "file": "src/modules/payroll/ediColumns.json",
       "sha256": "c7df75e6329a06c5b9c8e9cbdf788750388f5574b64ad9ad79d6692f2ce52bec"
     },
@@ -5856,7 +5864,7 @@
     },
     {
       "file": "src/modules/payroll/FilingPanel.tsx",
-      "sha256": "c0f7ecf6c4d19ab3b7327a8ab867283e968867b10a7eaf41e89ff7529938bcf6"
+      "sha256": "fc4e35683f5a756ae80e1be98d4273cd249ba27c47f7f745e0d9e67f9664c587"
     },
     {
       "file": "src/modules/payroll/filingWorksheet.ts",
@@ -5884,7 +5892,7 @@
     },
     {
       "file": "src/modules/payroll/InsuranceWorksheet.tsx",
-      "sha256": "e4423deb52d8128a7ac90d7ef95bcb9bb589dcdbd537e7c7b92f127a29234782"
+      "sha256": "783db8c6ede283b6dabc8cd3a4829e2adc66220c69d7b1d75c9e1e6a5bf939d5"
     },
     {
       "file": "src/modules/payroll/itemCalculation.ts",
@@ -5904,7 +5912,7 @@
     },
     {
       "file": "src/modules/payroll/nhisInsuranceFiling.ts",
-      "sha256": "48db2543833aa36a71a5a5fa8a6dce30e8d44013e6ac662c1ce0f730c001f84f"
+      "sha256": "98761a5846e8dd1d1608f8872c3827598899a41c378ef31ab927ab3f7b5cdb13"
     },
     {
       "file": "src/modules/payroll/NhisOfficialFormFrame.tsx",
@@ -5924,7 +5932,7 @@
     },
     {
       "file": "src/modules/payroll/NhisWebFormsPanel.tsx",
-      "sha256": "2078bbd48d4b210c6a25e968fbe0ea6ace7f63647e5d3daf4fee5fb7f4488369"
+      "sha256": "11489bf8550efa1b17f5f25c3b359266115773c8ddb863dea8867d4e011a49d8"
     },
     {
       "file": "src/modules/payroll/nonTaxRules.ts",
@@ -5964,7 +5972,7 @@
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "3f82cd8f81bc333e4f6d96dd85e58cc9f77736a71f757c203e389a4e3dabbef9"
+      "sha256": "1c246e17ad053ad564bff6604fd6607da6d15127064fce06699336a6f5120a50"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -5972,7 +5980,7 @@
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
-      "sha256": "a0a5b56a1ff0a6246a214ccc13ba3e181145fd378e18a60c7bec59a35102f85f"
+      "sha256": "b5d0ee487b1c0330c513b919b95a4a98029e06ff7a3b565b1d957f8a1a3a7d97"
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
@@ -5980,7 +5988,7 @@
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "12cb0b4b253eb1f83885305423d8399b4251216eb4c8cce519b775252426a8c8"
+      "sha256": "b3f63b39dfe94d1892d9a987cd519ef324440e571c77bdc7469d2c43acbbada2"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",
@@ -6012,7 +6020,7 @@
     },
     {
       "file": "src/modules/payroll/resignation.ts",
-      "sha256": "20d66524e84077e8228466ff736ad7e44ffdad7422a9116ef44d4b38aa0da326"
+      "sha256": "2347257a05b6affff8734595311c3adff8e6bc3c729c8e27f528319e04559551"
     },
     {
       "file": "src/modules/payroll/ResignationCell.tsx",
@@ -6028,15 +6036,19 @@
     },
     {
       "file": "src/modules/payroll/separation.ts",
-      "sha256": "f85e6fb3b91dcb2f47077f640f0f563dfa3b625a818dea2cac941b383f0ef401"
+      "sha256": "df507456569826c770640b454b99d622d2348c917a00737a9d95cd202de877cb"
     },
     {
       "file": "src/modules/payroll/SeparationPreview.tsx",
-      "sha256": "f6b49d65752c845c39e66a8f727365fb983f9544c85ebd02b7a84307dce41a7e"
+      "sha256": "d2e099316a94397e35660297f40091f60ccbeca31a9c272843ee2eae815f2a75"
     },
     {
       "file": "src/modules/payroll/separationPrint.ts",
-      "sha256": "45248cdecb352ee9fca247a9b80e55ee2603336260975f0846f296a97994ba6f"
+      "sha256": "11751538f01c3c0a519511347563a30dfff13ae2072b6ae8db0c938819d87ede"
+    },
+    {
+      "file": "src/modules/payroll/SeparationSheet.tsx",
+      "sha256": "7072c67c9e5d72d74ab47482b8311135a8027e93b55a8e2185e3e49e03a2907f"
     },
     {
       "file": "src/modules/payroll/SettlementPanels.tsx",

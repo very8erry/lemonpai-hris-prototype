@@ -211,8 +211,8 @@ export function buildEdiLabeledRowFromEmployee(input: {
     } else {
       r.c11 = '0'
     }
-    r.c14 = e.departureReasonCode ?? '11'
-    r.c15 = e.departureReason ?? '개인사정 자진퇴사'
+    r.c14 = e.departureReasonCode ?? ''
+    r.c15 = e.departureReason ?? ''
   }
 
   return ediRowsToLabeledRows(kind, [r])[0]
@@ -259,8 +259,8 @@ export function buildPreScheduledLabeledRow(input: {
     r.c6 = '2'
     r.c8 = '01'
     r.c11 = '0'
-    r.c14 = '11'
-    r.c15 = '개인사정 자진퇴사'
+    r.c14 = ''
+    r.c15 = ''
   }
   return ediRowsToLabeledRows(kind, [r])[0]
 }

@@ -21,3 +21,11 @@ assert.equal(average(row),210543.48)
 assert.equal(average({...row,basePay:null}),null)
 assert.equal(summarize(row,{...d,insured:countInsured('2025-03-01','2025-03-20',()=>null)}).insuredDays,null)
 console.log('PASS separation paid days, leap year, partial oldest month, 180-day cutoff, missing records and wage average')
+
+import {recommend} from '../src/modules/payroll/departure'
+assert.equal(recommend('개인 사정으로 인한 자진 퇴사'),'11')
+assert.equal(recommend('계약기간 만료'),'32')
+assert.equal(recommend('권고사직'),'')
+assert.equal(recommend('정년 또는 계약기간 만료'),'')
+assert.equal(recommend('개인 사정 아님'),'')
+console.log('PASS departure suggestion and ambiguous reason safeguards')

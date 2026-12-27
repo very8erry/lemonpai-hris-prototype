@@ -30,7 +30,7 @@ import {
   type RemunerationRow,
 } from './remunerationReconciliation'
 
-type PremiumIssueFilter = 'ALL' | 'INSURANCE_ISSUE' | 'LTC_REDUCTION' | 'REMUNERATION_DIFF'
+type PremiumIssueFilter = 'ALL' | 'INSURANCE_ISSUE' | 'LTC_REDUCTION'
 
 interface LinkedInsuranceRow {
   row: PayrollRow
@@ -264,12 +264,6 @@ export function FilingPanel({
     return linkedRows.filter((item) => {
       if (issueFilter === 'INSURANCE_ISSUE' && item.issueSummary.issues.length === 0) return false
       if (issueFilter === 'LTC_REDUCTION' && !item.issueSummary.hasLtcReduction) return false
-      if (
-        issueFilter === 'REMUNERATION_DIFF' &&
-        (!item.remunerationEval || item.remunerationEval.status === '일치')
-      ) {
-        return false
-      }
       if (!q) return true
       return [
         item.row.entry.employeeNameSnapshot,
@@ -287,8 +281,7 @@ export function FilingPanel({
     let issueCount = 0
     let ltcCount = 0
     let ltcMonthlyDiff = 0
-    let remDiffCount = 0
-    let remNeedsCheckCount = 0
+    let remCount = 0
     for (const item of linkedRows) {
       if (item.issueSummary.issues.length > 0) issueCount += 1
       if (item.issueSummary.hasLtcReduction) {
@@ -296,14 +289,9 @@ export function FilingPanel({
         const ltcIssue = item.issueSummary.issues.find((i) => i.code === 'LTC_REDUCTION_30')
         ltcMonthlyDiff += ltcIssue?.expectedNoticeDiff ?? 0
       }
-      if (item.remunerationEval && item.remunerationEval.status !== '일치') {
-        remDiffCount += 1
-        if (item.remunerationEval.verificationStatus === '상세 확인 요망') {
-          remNeedsCheckCount += 1
-        }
-      }
+      if (item.remunerationEval) remCount += 1
     }
-    return { issueCount, ltcCount, ltcMonthlyDiff, remDiffCount, remNeedsCheckCount }
+    return { issueCount, ltcCount, ltcMonthlyDiff, remCount }
   }, [linkedRows])
 
   const detailItem = useMemo(
@@ -508,28 +496,19 @@ export function FilingPanel({
           <span className="insRedKpiLabel">조회 대상 인원 ({selected?.period ?? '급여월'})</span>
           <strong className="insRedKpiValue">{linkedRows.length.toLocaleString()}명</strong>
           <span className="insRedKpiSub">
-            {destinations.find(([k]) => k === destination)?.[1]} 기준 · 필터 {filteredLinkedRows.length}명
+            {destinations.find(([k]) => k === destination)?.[1]} · 전원 자동 점검 · 표시 {filteredLinkedRows.length}명
           </span>
         </div>
         <div className="insRedKpiCard">
           <span className="insRedKpiLabel">당월 보험 감면·고지 이슈</span>
           <strong className="insRedKpiValue">{insuranceStats.issueCount}명</strong>
-          <span className="insRedKpiSub">장기요양감면·육아휴직·취득월 선공제 등</span>
+          <span className="insRedKpiSub">정상 {linkedRows.length-insuranceStats.issueCount}명 · 보수총액 연동 {insuranceStats.remCount}명</span>
         </div>
         <div className="insRedKpiCard">
           <span className="insRedKpiLabel">장기요양 30% 감면 (소득분위 무관)</span>
           <strong className="insRedKpiValue">{insuranceStats.ltcCount}명</strong>
           <span className="insRedKpiSub">
             공단 경감 월 고지차액 {formatSignedWon(insuranceStats.ltcMonthlyDiff)}
-          </span>
-        </div>
-        <div className="insRedKpiCard">
-          <span className="insRedKpiLabel">
-            보수총액 연동 ({remYearLoaded ?? selectedYear ?? '-'}년)
-          </span>
-          <strong className="insRedKpiValue">차액·검토 {insuranceStats.remDiffCount}명</strong>
-          <span className="insRedKpiSub">
-            상세 확인 요망 {insuranceStats.remNeedsCheckCount}명 · 클릭 시 월별 상세 이동
           </span>
         </div>
       </div>
@@ -561,7 +540,6 @@ export function FilingPanel({
                 ['ALL', `전체 ${linkedRows.length}`],
                 ['INSURANCE_ISSUE', `감면·고지 이슈 ${insuranceStats.issueCount}`],
                 ['LTC_REDUCTION', `장기요양 30% 감면 ${insuranceStats.ltcCount}`],
-                ['REMUNERATION_DIFF', `보수총액 차액·검토 ${insuranceStats.remDiffCount}`],
               ] as const
             ).map(([k, label]) => (
               <Button
@@ -610,7 +588,7 @@ export function FilingPanel({
                 <th key={c.label}>{c.label}</th>
               ))}
               <th>공단 예상 고지 (감면 반영)</th>
-              <th>보험 감면·고지 이슈</th>
+              <th data-issue-order="true">보험 감면·고지 이슈</th>
               <th>보수총액 연동 ({remYearLoaded ?? selectedYear ?? '-'}년)</th>
               <th>상세</th>
             </tr>
@@ -659,7 +637,7 @@ export function FilingPanel({
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-issue={item.issueSummary.issues.length?'1':'0'}>
                       {item.issueSummary.issues.length === 0 ? (
                         <span className="insIssuePill ok">정상</span>
                       ) : (

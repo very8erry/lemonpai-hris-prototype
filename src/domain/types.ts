@@ -184,6 +184,7 @@ export interface SocialInsuranceProfile {
   healthDependentRegistered?:boolean
   basicLivelihoodReduction?:boolean
 
+  departureFileId?:string
   departureReasonCode?:string
   departureReason?:string
   id: string

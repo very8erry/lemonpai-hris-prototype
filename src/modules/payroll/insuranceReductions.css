@@ -180,7 +180,7 @@
 }
 
 .insRedRowFocus td {
-  background: #f0fdfa66;
+  background: #f0fdfa;
 }
 
 .insRedMuted {
@@ -428,3 +428,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+.insPremiumWrap .issueOrder {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:26px; margin-left:6px; padding:0; vertical-align:middle;
+  font-size:13px; font-weight:700; background:white; border:1px solid #cbd5e1; border-radius:6px;
+}
+.insPremiumWrap .issueOrder:hover {background:#e2e8f0}
+.insPremiumWrap .dataTableViewport tbody td.frozenColumn {background-color:white}
+.insPremiumWrap .dataTableViewport tbody .insRedRowFocus td.frozenColumn {background-color:#f0fdfa}
+.insPremiumWrap .dataTableViewport tbody .rowMismatch td.frozenColumn {background-color:#fff7ed}
+.insPremiumWrap .dataTableViewport thead th {background-color:#f2f5fa;z-index:5}
+.insPremiumWrap .dataTableViewport thead th.frozenColumn {z-index:6}
+@media(min-width:1025px){.insPremiumWrap .insRedKpiGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}

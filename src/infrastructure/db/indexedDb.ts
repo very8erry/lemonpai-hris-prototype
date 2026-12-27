@@ -1,4 +1,5 @@
 import {decemberClocks,decemberCases,premiumDemoKey} from '../../fixtures/decemberPremium'
+import {codes,profileAt,departureFields,type Approval} from '../../modules/payroll/departure'
 import {resignationPrefix,resignationKey,validateResignation,type Resignation} from '../../modules/payroll/resignation'
 import {demoPayrollAmounts} from '../../fixtures/demoPayrollAmounts'
 import { LetterRepository, checkBook, restoreBook } from '../../modules/contracts/repository'
@@ -460,6 +461,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       this.getAll<Employment>(STORES.employments), this.getAll<Assignment>(STORES.assignments),
       this.getAll<CompensationSnapshot>(STORES.compensations), this.getAll<Organization>(STORES.organizations),
     ])
+    const departures=new Map((await this.resignationFiles()).map(r=>[resignationKey(r),r]))
     const insuranceProfiles=await this.getAll<SocialInsuranceProfile>(STORES.socialInsuranceProfiles);const reporting=await this.companyInfo(),mappings=await this.getAll<OccupationMapping>(STORES.occupationCodeMappings);
     const pMap = new Map(persons.map((p) => [p.id, p]))
     const oMap = new Map(orgs.map((o) => [o.id, o]))
@@ -501,7 +503,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
         domesticForeignType:person.domesticForeignType, nationality:person.nationality, mobile:person.mobile, email:person.email,
         address:address ? `${address.addressLine1} ${address.addressLine2}` : '-', syntheticIdentifier:person.syntheticIdentifier,
         bankName:bank?.bankName ?? '-', bankAccount:bank?.accountNumberMasked ?? '-', hireDate:employment.hireDate,
-        departureReasonCode:insuranceProfiles.find(p=>p.employmentId===employment.id&&!p.effectiveEndDate)?.departureReasonCode,departureReason:insuranceProfiles.find(p=>p.employmentId===employment.id&&!p.effectiveEndDate)?.departureReason,terminationDate:employment.terminationDate, employmentType:employment.employmentType, status:employment.status,
+        ...departureFields(employment.terminationDate?departures.get(resignationKey({employmentId:employment.id,terminationDate:employment.terminationDate})):undefined,profileAt(insuranceProfiles,employment.id,employment.terminationDate||seoulDate())),terminationDate:employment.terminationDate, employmentType:employment.employmentType, status:employment.status,
         organizationId:assignment.organizationId, organizationName:oMap.get(assignment.organizationId)?.name ?? '미지정',
         occupationCode:occupationCode(mappings,seoulDate(),assignment.organizationId,assignment.job,reporting.occupationCode,assignment.occupationCodeManual?assignment.occupationCode:undefined),occupationCodeManual:assignment.occupationCodeManual,grade:assignment.grade, title:assignment.title, job:assignment.job, workLocation:assignment.workLocation,
         annualSalary:comp.annualSalary,
@@ -1423,13 +1425,13 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.ensureDemoWorkCompleted()
     await this.ensureDailySlipSample()
     await this.ensureDailySlipSample(true)
-    if(c.id==='DEMO-CO-001'&&typeof document!=='undefined'&&typeof CanvasRenderingContext2D!=='undefined'&&!await this.getOne(STORES.meta,'demoResignationV1')){
+    if(c.id==='DEMO-CO-001'&&typeof document!=='undefined'&&typeof CanvasRenderingContext2D!=='undefined'&&!await this.getOne(STORES.meta,'demoResignationV2')){
       const {resignationForm}=await import('../../modules/contracts/resignationForm')
       const samples:Resignation[]=[]
-      for(const [number,end] of [['00341','2025-06-20'],['00343','2025-08-20']]){
+      for(const [number,end] of [['00341','2025-06-20'],['00343','2025-08-20'],['00356','2026-09-20']]){
         const e=employees.find(v=>v.employmentId==='EMPLOY-'+number&&v.employeeNumber==='E'+number)
         if(!e||e.status!=='TERMINATED'||e.terminationDate!==end||e.departureReason||e.departureReasonCode)continue
-        samples.push({employmentId:e.employmentId,terminationDate:end,
+        samples.push({employmentId:e.employmentId,terminationDate:end,reason:'개인 사정으로 인한 자진 퇴사 (실습용 예시)',
           file:resignationForm(e,c.name,end,end.slice(0,8)+'02','개인 사정으로 인한 자진 퇴사 (실습용 예시)',true)})
       }
       const tx=this.requireDb().transaction([STORES.meta,STORES.employments],'readwrite')
@@ -1438,12 +1440,16 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
         for(const sample of samples){
           const id=resignationKey(sample)
           const worker=await requestToPromise<Employment|undefined>(tx.objectStore(STORES.employments).get(sample.employmentId))
-          if(worker?.terminationDate===sample.terminationDate&&!await requestToPromise(meta.get(id))){
+          const prior=await requestToPromise<{value:Resignation}|undefined>(meta.get(id))
+          if(worker?.terminationDate===sample.terminationDate&&prior&&!prior.value.reason&&prior.value.file.name===sample.file.name&&prior.value.file.dataUrl===sample.file.dataUrl){
+            meta.put({id,value:{...prior.value,reason:sample.reason}})
+          }
+          if(worker?.terminationDate===sample.terminationDate&&!prior){
             validateResignation(sample,worker)
             meta.add({id,value:sample})
           }
         }
-        meta.put({id:'demoResignationV1',value:true})
+        meta.put({id:'demoResignationV2',value:true})
       }
       await done
     }
@@ -2201,6 +2207,23 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const range=IDBKeyRange.bound(resignationPrefix,resignationPrefix+'\uffff')
     const rows=await requestToPromise<{value:Resignation}[]>(tx.objectStore(STORES.meta).getAll(range))
     return rows.map(r=>r.value)
+  }
+  async approveDeparture(input:Approval){
+    const tx=this.requireDb().transaction([STORES.meta,STORES.employments,STORES.socialInsuranceProfiles,STORES.auditLogs],'readwrite')
+    const done=txDone(tx)
+    try{
+      const row=await requestToPromise<{value:Resignation}|undefined>(tx.objectStore(STORES.meta).get(resignationKey(input)))
+      const worker=await requestToPromise<Employment|undefined>(tx.objectStore(STORES.employments).get(input.employmentId))
+      if(!row||row.value.file.id!==input.fileId||worker?.terminationDate!==input.terminationDate)throw new Error('사직서 또는 퇴직일 변경 · 다시 조회하세요.')
+      const store=tx.objectStore(STORES.socialInsuranceProfiles)
+      const p=profileAt(await requestToPromise<SocialInsuranceProfile[]>(store.getAll()),input.employmentId,input.terminationDate)
+      if(!p||p.departureReasonCode!==input.previous||p.departureReason!==input.previousReason)throw new Error('직원 보험 정보가 없거나 변경되었습니다. 다시 조회하세요.')
+      if(!Object.hasOwn(codes,input.code)||!input.reason.trim())throw new Error('사유와 구분코드를 확인하세요.')
+      store.put({...p,departureReason:input.reason.trim(),departureReasonCode:input.code,departureFileId:input.fileId})
+      tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',
+        action:'APPROVE_DEPARTURE',entityType:'employment',entityId:input.employmentId,detail:JSON.stringify({fileId:input.fileId,code:input.code,priorCode:input.previous})})
+    }catch(err){tx.abort();await done.catch(()=>{});throw err}
+    await done
   }
   async saveResignation(record:Resignation,expectedId?:string){
     const tx=this.requireDb().transaction([STORES.meta,STORES.employments,STORES.auditLogs],'readwrite')

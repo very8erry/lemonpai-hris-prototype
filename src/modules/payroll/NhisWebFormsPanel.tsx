@@ -1,3 +1,4 @@
+import {currentDepartures} from './departure'
 import { InsuranceWorksheet } from './InsuranceWorksheet'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -255,7 +256,7 @@ export function NhisWebFormsPanel({
           selectedEmployeeId: options?.empId || selectedEmpId || employees[0]?.employmentId,
           dependents: deps,
           targetPeriod: effectivePeriod,
-          targetEmployees: options?.targetEmployees,
+          targetEmployees: targetFormId==='LOSS'&&options?.targetEmployees?await currentDepartures(service,options.targetEmployees):options?.targetEmployees,
           lossTotalsByEmp,
         })
         setDraft(built)
@@ -449,7 +450,7 @@ export function NhisWebFormsPanel({
     chosenEmpIds: string[],
   ) => {
     showSeparation(false)
-    const targetEmps = employees.filter((e) => chosenEmpIds.includes(e.employmentId))
+    let targetEmps = employees.filter((e) => chosenEmpIds.includes(e.employmentId))
     if (!targetEmps.length) {
       setMessage('불러올 대상자를 1명 이상 선택하세요.')
       return
@@ -496,6 +497,7 @@ export function NhisWebFormsPanel({
         return
       }
 
+      if(targetKind==='LOSS')targetEmps=await currentDepartures(service,targetEmps)
       const lossTotals =
         targetKind === 'LOSS'
           ? await computeLossRemunerationTotals(allRuns, service, selectedPeriod)
@@ -541,9 +543,14 @@ export function NhisWebFormsPanel({
           existingFilled.map((r) => String(r['공통 · 성명'] ?? '').trim()),
         )
         const dedupedNew = newRows.filter(
-          (r) => !existingIds.has(r._empId) && !existingNames.has(String(r['공통 · 성명'] ?? '').trim()),
+          (r) => r._empId ? !existingIds.has(r._empId) : !existingNames.has(String(r['공통 · 성명'] ?? '').trim()),
         )
-        const merged = [...existingFilled, ...dedupedNew]
+        // Re-importing a selected departure refreshes only its linked reason fields.
+        const merged = [...existingFilled.map(row=>{
+          const fresh=targetKind==='LOSS'&&row._empId?newRows.find(n=>n._empId===row._empId):undefined
+          if(!fresh)return row
+          return {...row,...Object.fromEntries(['고용보험 · 구체적 상실사유','고용보험 · 상실사유'].map(k=>[k,fresh[k]??'']))}
+        }), ...dedupedNew]
         baseBuilt.rows = merged.length ? merged : newRows
         baseBuilt.sourceEmployeeIds = [
           ...new Set([...draft.sourceEmployeeIds, ...targetEmps.map((e) => e.employmentId)]),

@@ -53,10 +53,22 @@ const doc={employmentId:employee.employmentId,terminationDate:employee.terminati
 const beforeFiles=await repo.listRetirementSettlements()
 await assert.rejects(repo.saveResignation({...doc,terminationDate:'1990-01-01'}),/퇴직일/)
 await assert.rejects(repo.saveResignation({...doc,file:{...doc.file,size:0}}),/용량/)
-await repo.saveResignation(doc)
+const reason='개인 사정으로 인한 자진 퇴사'
+await repo.saveResignation({...doc,reason})
+const master=async()=>(await repo.listEmployees()).find(e=>e.employmentId===doc.employmentId)!
+assert.equal((await master()).departureReason,reason)
+assert.equal((await master()).departureReasonCode,'')
+const review={employmentId:doc.employmentId,terminationDate:doc.terminationDate,fileId:doc.file.id,code:'11',reason}
+await assert.rejects(repo.approveDeparture({...review,code:'99'}))
+await repo.approveDeparture(review)
+assert.equal((await master()).departureReasonCode,'11')
+await assert.rejects(repo.approveDeparture(review))
 await assert.rejects(repo.saveResignation(doc),/변경/)
 const replacement={...doc,file:{...doc.file,id:'sample2',name:'changed.pdf'}}
 await repo.saveResignation(replacement,doc.file.id)
+await assert.rejects(repo.approveDeparture(review))
+assert.equal((await master()).departureReasonCode,'')
+console.log('PASS resignation source, unapproved code, approval, concurrency and file replacement')
 assert.deepEqual(await repo.listRetirementSettlements(),beforeFiles)
 const savedFiles=await repo.exportDatabase()
 assert.deepEqual(savedFiles.data.resignations,[replacement])

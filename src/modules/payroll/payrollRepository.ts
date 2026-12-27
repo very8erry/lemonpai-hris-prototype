@@ -101,6 +101,7 @@ export interface PayrollRepository {
   upsertDailyWorkRecord(record: DailyWorkRecord): Promise<DailyWorkRecord>
   deleteDailyWorkRecord(recordId: string): Promise<void>
   resignationFiles():Promise<import('./resignation').Resignation[]>
+  approveDeparture(input:import('./departure').Approval):Promise<void>
   saveResignation(record:import('./resignation').Resignation,expectedId?:string):Promise<void>
   saveRetirementBatch(rows:RetirementSettlement[],reason:string):Promise<void>
   saveYearEndBatch(rows:YearEndTaxCase[],reason:string):Promise<void>

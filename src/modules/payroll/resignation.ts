@@ -1,7 +1,7 @@
 import type {StoredFile} from '../../domain/attachments'
 import type {Employment} from '../../domain/types'
 
-export type Resignation={employmentId:string;terminationDate:string;file:StoredFile}
+export type Resignation={reason?:string;employmentId:string;terminationDate:string;file:StoredFile}
 export const resignationPrefix='resignation/'
 export const resignationKey=(r:Pick<Resignation,'employmentId'|'terminationDate'>)=>
  resignationPrefix+encodeURIComponent(r.employmentId)+'/'+r.terminationDate
