@@ -180,22 +180,6 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 
 /* Work schedule Gantt timeline, day selector, 12-month overview, and daily count chips */
 .workDaySelect{width:108px!important;flex:0 0 auto!important;min-width:96px!important}
-.workAnnualPanel{border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:18px}
-.workAnnualHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.workAnnualHead strong{display:block;font-size:13px;color:#0f172a}
-.workAnnualHead small{display:block;font-size:11px;color:#64748b;margin-top:2px}
-.workAnnualPanel .workAnnual{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.workAnnualPanel .workAnnual button{min-height:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s,background .15s}
-.workAnnualPanel .workAnnual button:hover{border-color:#94a3b8;background:#fff}
-.workAnnualPanel .workAnnual button.active{border-color:#2563eb;background:#eff6ff}
-.workAnnualTop{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:6px}
-.workAnnualTop strong{font-size:13px;color:#0f172a}
-.workAnnualTop span{font-size:12px;font-weight:700;color:#1d4ed8;font-variant-numeric:tabular-nums}
-.workAnnualMeta{display:flex;align-items:center;gap:8px;width:100%;font-size:11px}
-.workAnnualMeta small{color:#64748b;font-variant-numeric:tabular-nums}
-.workAnnualMeta small.late{color:#dc2626;font-weight:600}
-@media(max-width:960px){.workAnnualPanel .workAnnual{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.workAnnualPanel .workAnnual{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .workTableTitleRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .workTableTitleRow h3{margin:0}
 .workTableTitleRow small{color:#64748b;font-weight:500}
@@ -319,7 +303,6 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .soScale{display:flex;align-items:stretch}
 .soScale>*{flex:1;min-width:0;padding:0;border-left:1px solid #e9edf3;display:grid;align-content:center;text-align:center;font-size:12px}
 .soScale .weekend{color:#94a3b8}
-.soScale button:hover,.soScale button[aria-pressed=true]{background:#e0edff;color:#1d4ed8}
 .soGroup{background:#f1f5f9}
 .soGroup h4{position:sticky;left:0;width:var(--label);font-size:12px;padding:6px 12px;margin:0;color:#475569}
 .scheduleOverview .soTask:hover,.scheduleOverview .soTask:focus-visible{background:#eff6ff}
@@ -338,8 +321,6 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .scheduleViews button:hover,.scheduleLink:hover{color:#1d4ed8}
 .workSchedulePage .workToolbar{margin:16px 0 8px}
 .workSchedulePage .scheduleTopics{flex-wrap:wrap}
-.scheduleBody .workAnnualPanel{padding:0;background:none;border:0}
-.scheduleBody .workAnnualHead{justify-content:start;flex-wrap:wrap}
 .scheduleBody .soGrid{min-height:0}
 .scheduleBody td small{display:block;font-size:11px;color:#64748b;margin-top:3px}
 .scheduleBody td:nth-child(5){white-space:normal;min-width:96px;max-width:200px}
@@ -351,3 +332,11 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
  .scheduleViews button{font-size:12px}
  .workSchedulePage .workToolbar>input{flex-basis:100%}
 }
+
+.scheduleAgenda{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.scheduleBody .ganttGridWrap{max-height:62vh}
+.scheduleBody .ganttHeadRow{position:sticky;top:0;z-index:5}
+.scheduleBody .ganttGridWrap .ganttHeadLabel{background:#f8fafc}
+.ganttEventHeading{background:#f1f5f9;color:#334155;padding:6px 0;font-size:12px;font-weight:650}
+.ganttEventHeading span{position:sticky;left:12px;display:inline-block;max-width:min(80vw,560px);overflow-wrap:anywhere}
+.scheduleBody .ganttTaskText strong{white-space:normal;overflow-wrap:anywhere}

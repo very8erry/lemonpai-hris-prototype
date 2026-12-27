@@ -451,11 +451,11 @@ assert(summaryCalHtml.includes('급여 외'))
 assert(summaryCalHtml.includes('긴급 추가'))
 
 const pageHtml = renderToStaticMarkup(<WorkSchedulePage service={service} />)
-for (const text of ['월 전체', '1일', '15일', '31일', '긴급 추가', '수기입력', '월간 간트', '달력', '목록', '12개월 현황', '급여 단계']) {
+for (const text of ['월 전체', '1일', '15일', '31일', '긴급 추가', '수기입력', '업무 단계', '달력', '목록']) {
   assert(pageHtml.includes(text), `WorkSchedulePage should include "${text}"`)
 }
 assert(pageHtml.includes('월간 업무 간트'))
-for (const extra of ['summaryCalendar','ganttPanel','<table','연간 업무 간트','aria-label="업무 분야"']) {
+for (const extra of ['12개월 현황','급여 단계','summaryCalendar','ganttPanel','<table','연간 업무 간트','aria-label="업무 분야"']) {
   assert(!pageHtml.includes(extra), 'Initial view should not duplicate '+extra)
 }
 assert(!pageHtml.includes('aria-label="특정일 검색"'), 'WorkSchedulePage should not render redundant date input')
