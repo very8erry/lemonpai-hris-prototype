@@ -437,7 +437,7 @@ assert(
 const panelMarkup = renderToStaticMarkup(
   <InsuranceFilingPanel runs={[runJan, runFeb]} service={service} employees={employees} />,
 )
-assert(panelMarkup.includes('4대보험 민원서식 (11종)'), '통합 탭 명칭이 4대보험 민원서식 (11종)이어야 함')
+assert(panelMarkup.includes('4대보험 민원서식 (12종)'), '통합 탭 명칭이 4대보험 민원서식 (12종)이어야 함')
 assert(
   !panelMarkup.includes('>자격취득</button>') && !panelMarkup.includes('>자격상실</button>'),
   '상단 중복 자격취득/자격상실 탭이 제거되어야 함',
@@ -489,3 +489,7 @@ for (const kind of ['ACQUISITION', 'LOSS'] as const) {
 }
 
 console.log('✅ Unified NHIS 4-insurance forms, monthly status, collapsible sidebar, Excel→official sync & multi-page split check passed')
+
+assert(webFormsMarkup.includes('12. 이직확인서') && !panelMarkup.includes('이직확인서'))
+const separationPanel=renderToStaticMarkup(<InsuranceFilingPanel initialKind="SEPARATION" employees={employees} runs={[runJan]} service={service}/>)
+assert(separationPanel.includes('separation-original.hwp') && separationPanel.includes('민원서식 선택 (12종)'))

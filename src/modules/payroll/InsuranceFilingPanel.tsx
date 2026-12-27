@@ -1,6 +1,5 @@
 import { NhisWebFormsPanel } from './NhisWebFormsPanel'
 import { RemunerationWorksheet } from './RemunerationWorksheet'
-import { InsuranceWorksheet } from './InsuranceWorksheet'
 import { InsuranceReductionRatesPanel } from './InsuranceReductionRatesPanel'
 import { Card } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
@@ -38,7 +37,7 @@ export function InsuranceFilingPanel({
   employees: EmployeeView[]
 }) {
   const mappedInitialKind: InsurancePanelTab =
-    initialKind === 'ACQUISITION' || initialKind === 'LOSS' ? 'NHIS_WEB_FORM' : initialKind
+    initialKind === 'ACQUISITION' || initialKind === 'LOSS' || initialKind === 'SEPARATION' ? 'NHIS_WEB_FORM' : initialKind
   const mappedInitialFormId: NhisFormId =
     initialKind === 'ACQUISITION' || initialKind === 'LOSS' ? initialKind : 'ACQUISITION'
   const [kind, setKind] = useState<InsurancePanelTab>(mappedInitialKind)
@@ -172,9 +171,8 @@ export function InsuranceFilingPanel({
         {(
           [
             ['PREMIUM', '개인별 보험료'],
-            ['NHIS_WEB_FORM', '4대보험 민원서식 (11종)'],
+            ['NHIS_WEB_FORM', '4대보험 민원서식 (12종)'],
             ['REMUNERATION', '보수총액'],
-            ['SEPARATION', '이직확인서'],
             ['REDUCTION_RATES', '감면·면제 요율표'],
           ] as const
         ).map(([k, l]) => (
@@ -223,14 +221,7 @@ export function InsuranceFilingPanel({
           runs={runs}
           service={service}
           initialFormId={mappedInitialFormId}
-        />
-      ) : ['SEPARATION'].includes(kind) ? (
-        <InsuranceWorksheet
-          key={kind}
-          kind={kind as 'ACQUISITION' | 'LOSS' | 'REMUNERATION' | 'SEPARATION'}
-          employees={employees}
-          runs={runs}
-          service={service}
+          initialSeparation={initialKind === 'SEPARATION'}
         />
       ) : (
         <>
