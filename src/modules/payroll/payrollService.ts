@@ -19,7 +19,7 @@ export class PayrollService {
  applyPaidCorrection(input:import('./payrollCorrections').PaidCorrectionInput){return this.repository.applyPaidCorrection(input)}
  payrollCorrections(runId:string){return this.repository.payrollCorrections(runId)}
 
-  populateWorkYear(year:number){return this.repository.populateWorkYear(year)}
+  populateWorkYear(year:number,replaceLegacyId?:string){return this.repository.populateWorkYear(year,replaceLegacyId)}
   async setScheduleImportance(id:string,important:boolean){await this.repository.setScheduleImportance(id,important);this.workChanged()}
   async saveWorkEvents(events:import('../operations/operations').CalendarEvent[]){await this.repository.saveWorkEvents(events);this.workChanged()}
   async applyWorkSettings(s:import('../operations/workSchedule').WorkSettings){validateWorkSettings(s);const c=await this.companyInfo();await this.saveCompanyInfo({...c,workPlanning:s})}
@@ -48,6 +48,7 @@ export class PayrollService {
   isAttendanceClosed(period:string){return this.repository.isAttendanceClosed(period)}
   closeAttendance(period:string){return this.repository.closeAttendance(period)}
   closeDaily(period:string){return this.repository.closeDaily(period)}
+  registerDailyPayment(rows:DailyWorkRecord[],date:string){return this.repository.registerDailyPayment(rows,date)}
   dailyClosedPeriods(){return this.repository.dailyClosedPeriods()}
   refreshIssues(){return this.repository.refreshIssues()}
   ensureDemoHistory(){return this.repository.ensureDemoHistory()}

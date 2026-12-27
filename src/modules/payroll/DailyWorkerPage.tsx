@@ -1,3 +1,4 @@
+import {DailyPayment} from './DailyPayment'
 import {DailyStatement} from './DailyStatement'
 import { FileDown } from 'lucide-react'
 import { InsuranceQualificationFields } from '../core-hr/InsuranceQualificationFields'
@@ -51,9 +52,14 @@ export function DailyWorkerPage({
 }) {
   const [fileError, setFileError] = useState('')
   const [fileBusy, setFileBusy] = useState(false)
+  const [payment,setPayment]=useState<DailyWorker>()
   const [statement,setStatement]=useState<{worker:DailyWorker;rows:DailyWorkRecord[];company:string}>()
   async function showStatement(worker:DailyWorker,rows:DailyWorkRecord[]){
-    try{setStatement({worker,rows,company:(await service.companyInfo()).name})}
+    try{
+      const dates=new Set(rows.filter(r=>r.dailyWorkerId===worker.id&&r.payDate).map(r=>r.payDate))
+      const group=records.filter(r=>r.dailyWorkerId===worker.id&&dates.has(r.payDate))
+      setStatement({worker,rows:group,company:(await service.companyInfo()).name})
+    }
     catch(err){setFileError((err as Error).message)}
   }
   const [recordsView, setRecordsView] = useState(false)
@@ -129,6 +135,8 @@ export function DailyWorkerPage({
 
   return (
     <section>
+      {payment&&<DailyPayment worker={payment} rows={filteredRecords.filter(r=>r.dailyWorkerId===payment.id&&!r.payDate&&!closed[r.workDate.slice(0,7)])}
+        close={()=>setPayment(undefined)} save={async(rows,date)=>{await service.registerDailyPayment(rows,date);await refresh()}}/>}
       {statement&&<DailyStatement {...statement} close={()=>setStatement(undefined)}/>}
       <div className="pageTitle">
         <div>
@@ -399,7 +407,7 @@ export function DailyWorkerPage({
                     setRecordWorker(workers.find((w) => w.id === r.dailyWorkerId)!)
                   }
                 >
-                  <td onClick={e=>e.stopPropagation()}><Button variant="outline" onClick={()=>void showStatement(workers.find(w=>w.id===r.dailyWorkerId)!,[r])}>명세서 보기</Button></td>
+                  <td onClick={e=>e.stopPropagation()}><div className="inlineActions">{r.payDate?<><span>{r.payDate}</span><Button variant="outline" onClick={()=>void showStatement(workers.find(w=>w.id===r.dailyWorkerId)!,[r])}>명세서 보기</Button></>:<Button variant="outline" disabled={!!closed[r.workDate.slice(0,7)]} onClick={()=>setPayment(workers.find(w=>w.id===r.dailyWorkerId))}>지급일 등록</Button>}</div></td>
                   {dailyValues(workers.find((w) => w.id === r.dailyWorkerId)!, r).map((v, i) => (
                     <td key={dailyHeaders[i]}>
                       {typeof v === 'number' ? v.toLocaleString('ko-KR') : v || '—'}
@@ -410,7 +418,7 @@ export function DailyWorkerPage({
                       <span className="confirmedMark">확정</span>
                     ) : (
                       <>
-                        <Button>근무·수당 수기 입력</Button>
+                        {!r.payDate&&<Button>근무·수당 수기 입력</Button>}
                         <Button
                           onClick={(e) => {
                             e.stopPropagation()
@@ -450,7 +458,10 @@ export function DailyWorkerPage({
             <tbody>
               {visibleWorkers.map((w) => (
                 <tr key={w.id} onClick={() => setRecordWorker(w)}>
-                  <td onClick={e=>e.stopPropagation()}><Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id)} onClick={()=>void showStatement(w,filteredRecords)}>명세서 보기</Button></td>
+                  <td onClick={e=>e.stopPropagation()}><div className="inlineActions">
+                    <Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id&&!r.payDate&&!closed[r.workDate.slice(0,7)])} onClick={()=>setPayment(w)}>지급일 등록</Button>
+                    <Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id&&r.payDate)} onClick={()=>void showStatement(w,filteredRecords)}>명세서 보기</Button>
+                  </div></td>
                   {dailyWorkerValues(
                     w,
                     records,
@@ -1334,14 +1345,14 @@ export function DailyRecordModal({
                   ))}
                   <td>
                     <Button
-                      disabled={busy || !!r.confirmedAt}
+                      disabled={busy || !!r.confirmedAt || !!r.payDate}
                       className="linkButton"
                       onClick={() => load(r)}
                     >
                       수기 수정
                     </Button>
                     <Button
-                      disabled={busy || !!r.confirmedAt}
+                      disabled={busy || !!r.confirmedAt || !!r.payDate}
                       className="linkButton"
                       onClick={() => void act(() => onDelete(r.id))}
                     >

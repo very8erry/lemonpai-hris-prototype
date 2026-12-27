@@ -1,3 +1,4 @@
+import {dailyPayment} from '../src/modules/payroll/dailyWorkerRules'
 import { dailyStatement } from '../src/modules/payroll/DailyStatement'
 import {calculateAttendanceDay,attendanceDayLabel} from '../src/modules/attendance/timeRules'
 import {batchPayrollValues} from '../src/modules/payroll/payrollColumns'
@@ -139,4 +140,40 @@ console.log('PASS atomic confirmation, all five ledger locks, daily/master/delet
   const night=dailyStatement(worker,extra,'회사',day,{nightAllowance:{hours:'2',method:'10,000원 × 2'}})
   assert(!night.warnings.length && night.html.includes('2시간 · 10,000원 × 2'))
   console.log('PASS daily statement rates, ledger reconciliation, identity, payment date and allowance evidence')
+}
+
+{
+  const sample=(rate:number,count:number)=>Array.from({length:count},(_,i)=>calculateDailyWorkRecord(
+    {...seed.dailyWorkers[0],dailyRate:rate},'2026-12-0'+(i+1),8))
+  const pay=(rate:number,count:number)=>dailyPayment(sample(rate,count),'2026-12-24')
+  const tax=(rate:number,count:number)=>pay(rate,count).reduce((x,r)=>[x[0]+r.incomeTax,x[1]+r.localIncomeTax],[0,0])
+  assert.deepEqual(tax(200000,5),[6750,670])
+  assert.deepEqual(tax(187000,1),[0,0])
+  assert.deepEqual(tax(187000,2),[1990,190])
+  assert.deepEqual(tax(170000,3),[1620,160])
+  assert.equal(pay(170000,3).reduce((n,r)=>n+r.netPay,0),503630)
+  const pair=sample(170000,2)
+  assert.throws(()=>dailyPayment(pair,'2026-12-01'))
+  assert.throws(()=>dailyPayment([pair[0],pair[0]],'2026-12-03'))
+  assert.throws(()=>dailyPayment([pair[0],{...pair[1],dailyWorkerId:'OTHER'}],'2026-12-03'))
+  console.log('PASS daily pay group NTS example, threshold, cumulative truncation, dates and identity')
+}
+{
+  const candidates=(await svc.dailyWorkRecords()).filter(r=>r.dailyWorkerId==='DW-0025'&&r.workDate.startsWith('2026-12')&&!r.confirmedAt&&!r.payDate)
+  assert(candidates.length>=3)
+  const batch=candidates.slice(0,2)
+  await svc.registerDailyPayment(batch,'2026-12-24')
+  await assert.rejects(()=>svc.registerDailyPayment(batch,'2026-12-25'))
+  await assert.rejects(()=>svc.registerDailyPayment([candidates[2]],'2026-12-24'))
+  const paid=(await svc.dailyWorkRecords()).filter(r=>batch.some(x=>x.id===r.id))
+  assert.equal(paid.reduce((n,r)=>n+r.incomeTax,0),1080)
+  await assert.rejects(()=>svc.saveDailyWorkRecords(batch))
+  await assert.rejects(()=>repo.deleteDailyWorkRecord(batch[0].id))
+  await svc.confirmRecords('daily',paid.map(r=>r.id))
+  const backup=await repo.exportDatabase()
+  await repo.importDatabase(backup)
+  const restored=(await svc.dailyWorkRecords()).filter(r=>r.dailyWorkerId==='DW-0025'&&r.payDate==='2026-12-24')
+  assert.equal(restored.length,2)
+  assert(restored.every(r=>r.confirmedAt&&r.incomeTax===540))
+  console.log('PASS payment persistence, stale writes, duplicates, paid locks, declaration confirmation and backup')
 }

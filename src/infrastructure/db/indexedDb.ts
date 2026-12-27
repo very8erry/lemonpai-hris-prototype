@@ -26,7 +26,7 @@ import {documentTasks,projectWork,stripWorkflowState} from '../../modules/operat
 import {proposeYear,proposeEvent,proposeSettings,proposePayDate,reviewChange,recordDelivery} from './planningRepository'
 import {archivePolicy} from '../../modules/operations/policyReading'
 import {adjacentCycles,generateWorkYear,payrollScheduleSettings,payrollChanges,applyPayrollChanges,defaultWorkSettings,validateWork,validDate,templateTask,workTemplates,type ScheduleSources} from '../../modules/operations/workSchedule'
-import {refreshSettlementPlan,DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,buildCompletedLeaveIssues,completeWorkEventThroughCutoff,completeYearEndCasesThroughCutoff,completeRetirementsThroughCutoff} from '../../modules/operations/demoWorkCompletion'
+import {oldDecemberPayroll,refreshSettlementPlan,DEMO_WORK_CUTOFF,DEMO_WORK_META_KEY,buildDemoUrgentEvents,buildCompletedLeaveIssues,completeWorkEventThroughCutoff,completeYearEndCasesThroughCutoff,completeRetirementsThroughCutoff} from '../../modules/operations/demoWorkCompletion'
 import {initialWithholding} from '../../modules/payroll/withholdingForm'
 import {nextBusinessDay} from '../../modules/operations/scheduleData'
 import {seedStaffNotices} from './staffNoticesSeed'
@@ -96,7 +96,7 @@ import type {
 } from '../../domain/types'
 import {defaultCompanyInfo,defaultSettlements,seoulDate,type CompanyInfo,type SettlementSetting} from '../../modules/payroll/companyInfo'
 import {comwelNationalityName,normalizeStayCode} from '../../modules/operations/comwelCodes'
-import {calculateDailyWorkRecord} from '../../modules/payroll/dailyWorkerRules'
+import {calculateDailyWorkRecord,dailyPayment} from '../../modules/payroll/dailyWorkerRules'
 import { extraItems } from '../../modules/payroll/itemDefaults'
 import { calculateAttendanceDay } from '../../modules/attendance/timeRules'
 import { createSeedBundle } from '../../fixtures/seed'
@@ -256,28 +256,30 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     for(const event of calendarSeed().filter(e=>e.id.startsWith('CAL-FOUNDING-')))tx.objectStore(STORES.calendarEvents).put(event);
     tx.objectStore(STORES.meta).put({id:'requestedV078',value:'1'});await done;
   }
-  private async ensureDailySlipSample(){
-    const key='dailyStatementSample202612'
+  private async ensureDailySlipSample(multi=false){
+    const suffix=multi?'0028':'0027'
+    const key=multi?'dailyBatchSample202612':'dailyStatementSample202612'
     if(await this.getOne(STORES.meta,key))return
     const tx=this.requireDb().transaction([STORES.company,STORES.meta,STORES.persons,STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.payrollItemMasters],'readwrite')
     const done=txDone(tx),meta=tx.objectStore(STORES.meta),workers=tx.objectStore(STORES.dailyWorkers)
     const people=tx.objectStore(STORES.persons),records=tx.objectStore(STORES.dailyWorkRecords)
     const company=(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]
-    const id='DW-0027',personId='PER-DW-0027',day='2026-12-17'
+    const id='DW-'+suffix,personId='PER-'+id,day=multi?'2026-12-07':'2026-12-17'
     if(company?.id!=='DEMO-CO-001'||company.dailyClosed?.['2026-12']||await requestToPromise(meta.get('importedData'))||
       await requestToPromise(meta.get(key))||await requestToPromise(people.get(personId))||
-      (await requestToPromise<DailyWorker[]>(workers.getAll())).some(w=>w.id===id||w.workerNumber==='D0027'||w.personId===personId)||
-      (await requestToPromise<DailyWorkRecord[]>(records.getAll())).some(r=>r.dailyWorkerId===id||r.id==='DWR-'+id+'-'+day))return done
-    const seed=createSeedBundle(),name='윤하람'
-    const worker:DailyWorker={...seed.dailyWorkers.find(w=>w.id==='DW-0025')!,id,personId,workerNameSnapshot:name,workerNumber:'D0027',
-      dailyRate:250000,startDate:day,accountNumberMasked:'DW-****-00027',
+      (await requestToPromise<DailyWorker[]>(workers.getAll())).some(w=>w.id===id||w.workerNumber==='D'+suffix||w.personId===personId)||
+      (await requestToPromise<DailyWorkRecord[]>(records.getAll())).some(r=>r.dailyWorkerId===id||r.id.startsWith('DWR-'+id+'-')))return done
+    const seed=createSeedBundle(),name=multi?'김다온':'윤하람'
+    const worker:DailyWorker={...seed.dailyWorkers.find(w=>w.id==='DW-0025')!,id,personId,workerNameSnapshot:name,workerNumber:'D'+suffix,
+      dailyRate:multi?170000:250000,startDate:day,accountNumberMasked:'DW-****-0'+suffix,
       employmentInsuranceQualification:{status:'ELIGIBLE',from:day,to:null,reason:'일용직 공제 실습',payment:'NORMAL'}}
     const items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll())
-    const row=calculateDailyWorkRecord(worker,day,8,'일용직 공제 실습',{},items)
-    people.add({...seed.persons.find(p=>p.id==='PER-DW-0025')!,id:personId,fullName:name,englishName:'Yun Ha-ram',
-      syntheticIdentifier:'SYN-DW-00027',mobile:'010-7777-0027',email:'daily27@example.invalid'})
+    const rows=(multi?[day,'2026-12-10','2026-12-15']:[day]).map(d=>calculateDailyWorkRecord(worker,d,8,'일용직 공제 실습',{},items))
+    if(rows.some(r=>r.insuranceErrors?.length))return done
+    people.add({...seed.persons.find(p=>p.id==='PER-DW-0025')!,id:personId,fullName:name,englishName:multi?'Kim Da-on':'Yun Ha-ram',
+      syntheticIdentifier:'SYN-DW-0'+suffix,mobile:'010-7777-'+suffix,email:'daily'+suffix+'@example.invalid'})
     workers.add(worker)
-    records.add({...row,startTime:'09:00',endTime:'18:00',breakStart:'12:00',breakMinutes:60,payDate:day})
+    for(const row of dailyPayment(rows,multi?'2026-12-24':day))records.add({...row,startTime:'09:00',endTime:'18:00',breakStart:'12:00',breakMinutes:60})
     meta.add({id:key,value:true})
     await done
   }
@@ -1099,7 +1101,14 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       if(rows.some(r=>!r))throw new Error('먼저 입력값을 저장한 뒤 확정하세요.')
       if(section==='daily'){
         const workers=await requestToPromise<DailyWorker[]>(tx.objectStore(STORES.dailyWorkers).getAll()),items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll())
-        for(const row of rows as DailyWorkRecord[]){const w=workers.find(w=>w.id===row.dailyWorkerId);if(!w)throw new Error('일용직 원장이 없습니다.');const current=calculateDailyWorkRecord(w,row.workDate,row.hours,row.note,row,items);if(current.insuranceErrors?.length)throw new Error(current.insuranceErrors.join(' / '));if(['grossPay','incomeTax','localIncomeTax','employmentInsurance','netPay'].some(k=>current[k as keyof DailyWorkRecord]!==row[k as keyof DailyWorkRecord])||JSON.stringify(current.insuranceQualificationSnapshot)!==JSON.stringify(row.insuranceQualificationSnapshot))throw new Error('일용직 자격·공제액 변경: 근무내역을 다시 저장하세요.')}
+        const paidDays=await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll())
+        for(const row of rows as DailyWorkRecord[]){const w=workers.find(w=>w.id===row.dailyWorkerId);if(!w)throw new Error('일용직 원장이 없습니다.');const current=calculateDailyWorkRecord(row.payDate&&row.dailyRateSnapshot?{...w,dailyRate:row.dailyRateSnapshot}:w,row.workDate,row.hours,row.note,row,items);
+        if(row.payDate){
+          const batch=paidDays.filter(r=>r.dailyWorkerId===row.dailyWorkerId&&r.payDate===row.payDate)
+          const paid=dailyPayment(batch,row.payDate).find(r=>r.id===row.id)!
+          current.incomeTax=paid.incomeTax;current.localIncomeTax=paid.localIncomeTax;current.netPay=current.grossPay-paid.totalDeductions
+        }
+        if(current.insuranceErrors?.length)throw new Error(current.insuranceErrors.join(' / '));if(['grossPay','incomeTax','localIncomeTax','employmentInsurance','netPay'].some(k=>current[k as keyof DailyWorkRecord]!==row[k as keyof DailyWorkRecord])||JSON.stringify(current.insuranceQualificationSnapshot)!==JSON.stringify(row.insuranceQualificationSnapshot))throw new Error('일용직 자격·공제액 변경: 근무내역을 다시 저장하세요.')}
       }
       if(section==='yearend'&&rows.some(r=>r.estimatedFinalTax===null))throw new Error('최종 소득세를 입력한 뒤 확정하세요.')
       if(rows.some(r=>r.confirmedAt||r.status==='CONFIRMED'))throw new Error('이미 확정된 자료입니다.')
@@ -1112,7 +1121,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   private async persistSelectionUpgrade(){const c=await this.getCompany();if(c.recruiting?.selectionVersion)return;const next=upgradeRecruiting(c.recruiting??recruitingSeed()),tx=this.requireDb().transaction([STORES.company,STORES.auditLogs],'readwrite'),done=txDone(tx);tx.objectStore(STORES.company).put({...c,recruiting:next});tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'SYSTEM',action:'UPGRADE_SELECTION_EVALUATION',entityType:'RECRUITING',entityId:c.id,detail:'기존 평가 사본과 원점수를 보존하며 역량·질문·Calibration 저장구조와 Payroll 평가 실습자료를 보강했습니다.'} satisfies AuditLog);await done}
   async refreshIssues():Promise<void>{const [ops,employees,attendance,leaves,daily,runs,results,recruiting]=await Promise.all([this.operations(),this.listEmployees(),this.listAttendanceDailyRecords(),this.listLeaveCases(),this.listDailyWorkRecords(),this.listPayrollRuns(),this.getAll<PayrollResult>(STORES.payrollResults),this.recruiting()]);const generated:import('../../modules/operations/operations').Issue[]=[],now=new Date().toISOString();const add=(sourceType:string,sourceId:string,date:string,title:string,description:string,employmentId?:string,category=sourceType)=>generated.push({id:'ISS-'+sourceType+'-'+sourceId,occurredDate:date,title,description,sourceType,sourceId,employmentId,organizationId:employees.find(e=>e.employmentId===employmentId)?.organizationId,category,severity:'MEDIUM',status:'OPEN',manual:false,createdAt:now});const em=new Map(employees.map(e=>[e.employmentId,e]));for(const r of attendance){const issue=issueForAttendance(r,em.get(r.employmentId),ops.calendarEvents);if(issue)generated.push(issue);else if(r.absence||r.activity==='SICK')add('AttendanceDailyRecord',r.id,r.workDate,r.absence?'결근 확인':'병가 처리 확인',r.note||r.editReason||'근태·급여 지급 구분 확인',r.employmentId,'근태')}for(const l of leaves)add('LeaveCase',l.id,l.startDate,'휴직 및 보험 처리 검토',l.note,l.employmentId,'휴직');for(const r of daily)if(r.hours>0&&dayPolicy(r.workDate,ops.calendarEvents).off)add('DailyWorkRecord',r.id,r.workDate,'일용직 휴무일 근로',r.note||'실제 근로·휴일수당 근거 확인',undefined,'일용직');for(const r of results)if(r.errors.length||r.warnings.length){const run=runs.find(v=>v.id===r.runId);add('PayrollResult',r.id,(run?.period??now.slice(0,7))+'-01',r.errors.length?'급여 오류':'급여 검토사항',[...r.errors,...r.warnings].join(' / '),r.employmentId,'급여')}for(const e of ops.calendarEvents.filter(e=>e.scope==='HR'&&e.startDate===seoulDate()))add('CalendarEvent',e.id,e.startDate,'오늘 HR 일정 · '+e.title,e.note||'HR 일정 확인',undefined,'HR스케줄');for(const e of recruiting.events.filter(e=>e.status==='실패'))add('RecruitingEvent',e.id,now.slice(0,10),'채용 자동화 전달 실패',e.error||'연결 설정 확인',undefined,'채용');for(const e of employees)if(e.terminationDate&&e.terminationDate<e.hireDate)add('Employment',e.employmentId,seoulDate(),'고용기간 오류','입사·퇴사일 원천정보 확인',e.employmentId,'직원');const known=new Set(ops.issues.map(i=>i.id)),fresh=generated.filter(i=>!known.has(i.id));if(!fresh.length)return;const tx=this.requireDb().transaction([STORES.issues,STORES.auditLogs],'readwrite'),done=txDone(tx);fresh.forEach(i=>tx.objectStore(STORES.issues).put(i));tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:now,actor:'SYSTEM',action:'DERIVE_ISSUES',entityType:'ISSUE',entityId:'BATCH',detail:JSON.stringify({added:fresh.length,sourceIds:fresh.map(i=>i.sourceId)})});await done}
   async scheduleSources():Promise<ScheduleSources>{return {issues:(await this.operations()).issues,employees:await this.listEmployees(),runs:await this.listPayrollRuns(),leaves:await this.listLeaveCases(),ledgers:await this.listAnnualLeaveLedgers(),visas:await this.getAll<Visa>(STORES.visas)}}
-  async populateWorkYear(year:number):Promise<void>{
+  async populateWorkYear(year:number,replaceLegacyId?:string):Promise<void>{
     if(!Number.isInteger(year)||year<2020||year>2100)throw new Error('연도를 확인하세요.');const [sources,info,ops]=await Promise.all([this.scheduleSources(),this.companyInfo(),this.operations()]);
     const settings=payrollScheduleSettings(info)
     const candidates=[...adjacentCycles(year,settings),
@@ -1121,13 +1130,33 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const tx=this.requireDb().transaction([STORES.calendarEvents,STORES.auditLogs,STORES.meta,STORES.company,STORES.payrollRuns],'readwrite')
     const done=txDone(tx),store=tx.objectStore(STORES.calendarEvents),now=new Date().toISOString()
     const imported=!!await requestToPromise(tx.objectStore(STORES.meta).get('importedData'))
-    const demo=!imported && !!await requestToPromise(tx.objectStore(STORES.meta).get(DEMO_WORK_META_KEY)) &&
-      (await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]?.id.startsWith('DEMO')
+    const demoCompany=(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]?.id.startsWith('DEMO')
+    const demo=!imported && demoCompany && !!await requestToPromise(tx.objectStore(STORES.meta).get(DEMO_WORK_META_KEY))
     const liveRuns=await requestToPromise<PayrollRun[]>(tx.objectStore(STORES.payrollRuns).getAll())
     let added=0,updated=0
     for(const c of candidates.filter(e=>e.work)){
       const old=await requestToPromise(store.get(c.id)) as CalendarEvent|undefined
       if(old?.work?.deletedAt)continue
+      if(replaceLegacyId && replaceLegacyId!==c.id)continue
+      if(old?.work && oldDecemberPayroll(old)){
+        const w=old.work,run=liveRuns.find(r=>r.period===w.period)
+        const automatic=demoCompany&&!imported&&w.history.every(h=>h.reason===DEMO_WORK_CUTOFF+' 기준 더미 업무 정상 처리·완료')&&
+          w.stages.slice(0,5).every(s=>s.note===DEMO_WORK_CUTOFF+' 기준 정상 처리 완료')
+        if((automatic||replaceLegacyId===old.id)&&(!run||!['CONFIRMED','CLOSED','PAID'].includes(run.status))&&
+          (!run||run.payDate===c.work!.payrollAnchor)){
+          const next=structuredClone(c)
+          next.work!.approval=w.approval??{approvedAt:now,approvedBy:'USER_REQUEST_V077',proposalId:'INITIAL-'+c.id}
+          next.work!.revision=(w.revision??0)+1
+          next.work!.history=[...w.history,{at:now,reason:'구형 12월 실습 급여를 지급일 포함 5일 이내로 재배치'}]
+          next.updatedAt=now
+          tx.objectStore(STORES.auditLogs).add({id:crypto.randomUUID(),occurredAt:now,actor:replaceLegacyId?'HR_ADMIN':'SYSTEM',
+            action:'UPGRADE_DEMO_SETTLEMENT_WEEK',entityType:'calendarEvents',entityId:old.id,detail:JSON.stringify({before:old,afterRevision:next.work!.revision})})
+          store.put(next)
+          updated++
+        }
+        continue
+      }
+      if(replaceLegacyId)continue
       if(old?.work?.approval){
         const w=old.work
         if(w.templateId!=='PAYROLL' && w.templateId!=='MONTH-0')continue
@@ -1167,6 +1196,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       store.put(stripWorkflowState(next))
       added++
     }
+    if(replaceLegacyId&&!updated){await done;throw Error('급여 확정 또는 일정 변경으로 재배치할 수 없습니다.')}
     if(added||updated)tx.objectStore(STORES.auditLogs).put({id:crypto.randomUUID(),occurredAt:now,actor:'SYSTEM',action:'POPULATE_WORK_SCHEDULE',entityType:'calendarEvents',entityId:String(year),detail:JSON.stringify({added,updated,basis:'사용자 요청: 원장·급여 지급일·공지 기준 운영계획 기본 입력'})});await done
   }
   async setScheduleImportance(id:string,important:boolean){const tx=this.requireDb().transaction(STORES.calendarEvents,"readwrite"),done=txDone(tx),store=tx.objectStore(STORES.calendarEvents);const row=await requestToPromise(store.get(id)) as CalendarEvent|undefined;if(row&&!row.work?.deletedAt)store.put({...row,important});await done;if(!row||row.work?.deletedAt)throw new Error("일정을 찾을 수 없습니다.")}
@@ -1395,6 +1425,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await this.ensureDemoInsuranceReductions()
     await this.ensureDemoWorkCompleted()
     await this.ensureDailySlipSample()
+    await this.ensureDailySlipSample(true)
     if(c.id==='DEMO-CO-001'&&typeof document!=='undefined'&&typeof CanvasRenderingContext2D!=='undefined'&&!await this.getOne(STORES.meta,'demoResignationV1')){
       const {resignationForm}=await import('../../modules/contracts/resignationForm')
       const samples:Resignation[]=[]
@@ -2065,7 +2096,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const currentWorkers=await requestToPromise<DailyWorker[]>(tx.objectStore(STORES.dailyWorkers).getAll()),currentRecords=await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll()),latestCompany=await requestToPromise<Company>(tx.objectStore(STORES.company).get(company.id)),items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll());
     if(JSON.stringify(currentWorkers.filter(w=>seen.has(w.id)).sort((a,b)=>a.id.localeCompare(b.id)))!==JSON.stringify(existing.filter(w=>seen.has(w.id)).sort((a,b)=>a.id.localeCompare(b.id)))||JSON.stringify(currentRecords.filter(r=>seen.has(r.dailyWorkerId)).sort((a,b)=>a.id.localeCompare(b.id)))!==JSON.stringify(records.filter(r=>seen.has(r.dailyWorkerId)).sort((a,b)=>a.id.localeCompare(b.id))))throw new Error('일용직 자격·근무내역이 변경되었습니다. 새로 조회하세요.')
     for(const w of next){
-      const changed=records.filter(r=>r.dailyWorkerId===w.id&&!r.confirmedAt&&!latestCompany.dailyClosed?.[r.workDate.slice(0,7)])
+      const changed=records.filter(r=>r.dailyWorkerId===w.id&&!r.confirmedAt&&!r.payDate&&!latestCompany.dailyClosed?.[r.workDate.slice(0,7)])
       if(JSON.stringify(latestCompany.dailyClosed)!==JSON.stringify(company.dailyClosed))throw new Error('일용직 마감 상태가 변경되었습니다. 새로 조회하세요.')
       tx.objectStore(STORES.dailyWorkers).put(w)
       changed.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put({...r,...calculateDailyWorkRecord(w,r.workDate,r.hours,r.note,r,items),id:r.id}))
@@ -2103,12 +2134,39 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     const worker=await this.getOne<DailyWorker>(STORES.dailyWorkers,workerId)
     const [records,employments,otherWorkers]=await Promise.all([this.listDailyWorkRecords(),this.getAll<Employment>(STORES.employments),this.listDailyWorkers()])
     const workerRecords=records.filter(r=>r.dailyWorkerId===workerId)
-    if(workerRecords.some(r=>r.confirmedAt))throw new Error('확정된 기록이 있는 일용직은 삭제할 수 없습니다.')
+    if(workerRecords.some(r=>r.confirmedAt||r.payDate))throw new Error('확정된 기록이 있는 일용직은 삭제할 수 없습니다.')
     const canDeletePerson=!!worker && !employments.some(e=>e.personId===worker.personId) && !otherWorkers.some(w=>w.id!==workerId&&w.personId===worker.personId)
     const db=this.requireDb(); const tx=db.transaction([STORES.persons,STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.auditLogs],'readwrite'); const done=txDone(tx)
+    const latest=(await requestToPromise<DailyWorkRecord[]>(tx.objectStore(STORES.dailyWorkRecords).getAll())).filter(r=>r.dailyWorkerId===workerId)
+    if(latest.length!==workerRecords.length||latest.some(r=>r.payDate||r.confirmedAt||!workerRecords.some(o=>o.id===r.id)))throw Error('근무내역이 변경되었습니다. 다시 조회하세요.')
     tx.objectStore(STORES.dailyWorkers).delete(workerId); workerRecords.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).delete(r.id)); if(worker&&canDeletePerson) tx.objectStore(STORES.persons).delete(worker.personId)
     tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'DELETE_DAILY_WORKER',entityType:'DAILY_WORKER',entityId:workerId,detail:'일용직과 근무기록 및 전용 Person 데이터를 삭제했습니다.'} satisfies AuditLog)
     await done
+  }
+
+  async registerDailyPayment(rows:DailyWorkRecord[],date:string){
+    const tx=this.requireDb().transaction([STORES.dailyWorkRecords,STORES.company,STORES.auditLogs],'readwrite')
+    const done=txDone(tx),store=tx.objectStore(STORES.dailyWorkRecords)
+    try{
+      const all=await requestToPromise<DailyWorkRecord[]>(store.getAll())
+      const company=(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]
+      const current=rows.map(r=>{
+        const saved=all.find(x=>x.id===r.id)
+        if(!saved||saved.payDate||JSON.stringify(saved)!==JSON.stringify(r)||company.dailyClosed?.[r.workDate.slice(0,7)])
+          throw Error('이미 지급일이 있거나 마감·변경된 근무입니다. 다시 조회하세요.')
+        return saved
+      })
+      const next=dailyPayment(current,date)
+      if(all.some(r=>r.dailyWorkerId===next[0].dailyWorkerId&&r.payDate===date))throw Error('이 직원의 해당 지급일이 이미 등록되어 있습니다.')
+      for(const r of next){
+        const old=current.find(x=>x.id===r.id)!
+        if(old.confirmedAt&&(old.incomeTax!==r.incomeTax||old.localIncomeTax!==r.localIncomeTax))throw Error('확정된 세액이 달라집니다. 신고자료 정정이 필요합니다.')
+        store.put(r)
+      }
+      tx.objectStore(STORES.auditLogs).add({id:crypto.randomUUID(),occurredAt:new Date().toISOString(),actor:'HR_ADMIN',
+        action:'DAILY_PAYMENT',entityType:'DAILY_WORKER',entityId:next[0].dailyWorkerId,detail:JSON.stringify({date,ids:next.map(r=>r.id)})})
+      await done
+    }catch(e){tx.abort();await done.catch(()=>{});throw e}
   }
 
   async saveDailyWorkRecordsBatch(records:DailyWorkRecord[]):Promise<void>{
@@ -2118,6 +2176,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       const next=records.map(r=>{
         const worker=workers.find(w=>w.id===r.dailyWorkerId),key=r.dailyWorkerId+'|'+r.workDate,old=existing.find(o=>o.dailyWorkerId===r.dailyWorkerId&&o.workDate===r.workDate)
         if(!worker||!validDate(r.workDate)||r.workDate<worker.startDate||worker.endDate&&r.workDate>worker.endDate||seen.has(key))throw new Error('일용직·근무기간·중복 근무일을 확인하세요.');seen.add(key)
+        if(old?.payDate||r.payDate)throw Error('지급일 등록 내역은 수정할 수 없습니다.')
         if(old?.confirmedAt)throw new Error('확정된 일용직 근무·수당은 수정할 수 없습니다.');if(company.dailyClosed?.[r.workDate.slice(0,7)])throw new Error('마감된 일용직 귀속월은 수정할 수 없습니다.')
         if(old&&old.id!==r.id||existing.some(o=>o.id===r.id&&(o.dailyWorkerId!==r.dailyWorkerId||o.workDate!==r.workDate)))throw new Error('일용직 근무기록 식별자 충돌입니다.')
         return {...r,...calculateDailyWorkRecord(worker,r.workDate,r.hours,r.note,r,items),id:old?.id??r.id,confirmedAt:undefined,confirmedBy:undefined}
@@ -2129,7 +2188,13 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
   }
   async upsertDailyWorkRecord(record:DailyWorkRecord): Promise<DailyWorkRecord> { await this.saveDailyWorkRecordsBatch([record]); return record }
   async deleteDailyWorkRecord(recordId:string): Promise<void> {
-    if((await this.getOne<DailyWorkRecord>(STORES.dailyWorkRecords,recordId))?.confirmedAt)throw new Error('확정된 기록은 삭제할 수 없습니다.'); await this.deleteOne(STORES.dailyWorkRecords,recordId) }
+    const tx=this.requireDb().transaction(STORES.dailyWorkRecords,'readwrite'),done=txDone(tx)
+    const store=tx.objectStore(STORES.dailyWorkRecords)
+    const saved=await requestToPromise<DailyWorkRecord|undefined>(store.get(recordId))
+    if(saved?.payDate||saved?.confirmedAt)throw new Error('지급일 등록 또는 확정된 기록은 삭제할 수 없습니다.')
+    store.delete(recordId)
+    await done
+  }
 
   private async saveManualLedger(store:string,rows:unknown[],before:unknown[],reason:string):Promise<void>{
     const tx=this.requireDb().transaction([store,STORES.auditLogs],'readwrite'),done=txDone(tx);rows.forEach(r=>tx.objectStore(store).put(r));tx.objectStore(STORES.auditLogs).put({id:`AUD-${crypto.randomUUID()}`,occurredAt:new Date().toISOString(),actor:'HR_ADMIN',action:'EDIT_MANUAL_LEDGER',entityType:store,entityId:store,detail:JSON.stringify({reason,before,after:rows})});await done

@@ -72,7 +72,7 @@
     },
     {
       "file": "src/modules/payroll/dailyWorkerRules.ts",
-      "sha256": "ec3d18d679298672fde22a2c24c07a7608d8211a281ac5eff43bf698b1ccd68a"
+      "sha256": "6b3523ee6774a75a237b17a81900cb0418961bb9a13b047e52cd1f392daf25fb"
     }
   ],
   "workflow": [

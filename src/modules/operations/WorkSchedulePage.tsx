@@ -1,3 +1,4 @@
+import {oldDecemberPayroll} from './demoWorkCompletion'
 import {useState} from 'react'
 import {AlertCircle,CalendarDays,CalendarPlus,Settings2,Download,GanttChart} from 'lucide-react'
 import type {PayrollService} from '../payroll/payrollService'
@@ -96,6 +97,15 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
     })}
    </div>
   </div>}
+  {showGantt&&ganttTargets.filter(e=>isGanttWorkflow(e)&&!e.work?.payrollReview).map(e=>
+    <div key={e.id} className="payrollScheduleNote">
+      <strong>이전 급여 일정 · {e.startDate} ~ {e.endDate}</strong>
+      {oldDecemberPayroll(e)&&!sources?.runs.some(r=>r.period===e.work?.period&&['CONFIRMED','CLOSED','PAID'].includes(r.status))?
+        <Button variant="outline" onClick={async()=>{
+          if(!confirm('기존 실습 일정과 완료 이력을 로그에 보관하고 지급일 포함 5일 이내 일정으로 다시 배치할까요?'))return
+          try{await service.populateWorkYear(yearNum,e.id);await data.reload()}catch(err){setError((err as Error).message)}
+        }}>5일 일정 적용</Button>:<span>보존된 일정입니다. 급여 확정 여부와 수기 변경 이력을 확인하세요.</span>}
+    </div>)}
   {showGantt&&ganttTargets.length>0&&<GanttTimeline month={month} events={ganttTargets} selectedDate={scopeMode==='DAY'?selected:null} onSelectStage={select} onSelectDay={pickDay}/>}
   <PeriodCalendar month={month} events={rows} summaryMode ganttEvents={ganttTargets} regularLabel={category?'일정':'급여 외'} selectedDate={scopeMode==='DAY'?selected:null} onSelect={select} onDay={pickDay}/>
   <div className="workTableHead">
