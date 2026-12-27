@@ -1,0 +1,90 @@
+"""Run in a disposable training profile only."""
+from pathlib import Path
+
+def check(context,url,*args):
+    if args!=('isolated-demo',): raise ValueError('Use a temporary demo profile')
+    context.route('**/*', lambda r:r.continue_() if r.request.method=='GET' and r.request.url.startswith((url,'blob:','data:')) else r.abort())
+    page=context.new_page()
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_default_timeout(20000)
+    page.goto(url)
+    nav=page.get_by_role('navigation',name='주요 메뉴')
+    nav.wait_for(timeout=480000)
+    def click(name):
+        page.get_by_role('button',name=name,exact=True).click()
+    def enter():
+        nav.get_by_text('급여',exact=True).click()
+        click('퇴직정산')
+        page.get_by_text('퇴직정산 산출식',exact=True).wait_for()
+        assert not page.get_by_text('이직확인서 작성',exact=True).count()
+        assert not page.locator('.nhisContainer').count()
+        click('4대보험 신고')
+        assert not page.get_by_role('button',name='이직확인서',exact=True).count()
+        click('4대보험 민원서식 (12종)')
+        page.get_by_label('신고 현황 기준 연월 연도').select_option('2026')
+        page.get_by_label('신고 현황 기준 연월 월').select_option('09')
+    enter()
+    page.get_by_text('12. 이직확인서',exact=True).click()
+    click('자동으로 불러오기')
+    sheet=page.locator('.filingWorksheet')
+    page.get_by_text('2026-09 퇴사자',exact=False).last.wait_for()
+    page.wait_for_function("()=>document.querySelector('.filingWorksheet tbody input')?.value")
+    names=sheet.locator('input[aria-label$="행 성명"]').all()
+    expected=[n.input_value() for n in names]
+    assert expected and all(expected)
+    assert all(x.input_value().startswith('2026-09') for x in sheet.locator('input[aria-label$="행 퇴사일"]').all())
+    panel=page.locator('.separationReview')
+    print(panel.inner_text()[:480],flush=True)
+    assert '180일' in panel.inner_text() and '210,543.48원' in panel.inner_text()
+    assert '(18,000,000 + 470,000 + 900,000 + 0) ÷ 92일' in panel.inner_text()
+    panel.get_by_label('이직코드').fill('11')
+    panel.get_by_label('구체적 이직사유').fill('개인 사정으로 인한 자진 퇴사 (실습용 예시)')
+    click('공식 양식 미리보기')
+    pic=panel.locator('img')
+    pic.first.wait_for()
+    assert pic.count()==2
+    import base64
+    for i in range(2):
+        Path('../demo'+str(i)+'.png').write_bytes(base64.b64decode(pic.nth(i).get_attribute('src').split(',')[1]))
+    with page.expect_download() as doc:
+        click('PDF 저장')
+    data=doc.value.path().read_bytes()
+    assert data.startswith(b'%PDF') and b'/Count 2' in data
+    Path('../demo.pdf').write_bytes(data)
+    page.evaluate('''()=>{const open=window.open.bind(window);window.open=(...args)=>{const w=open(...args);w.print=()=>w.printChecked=true;return w}}''')
+    with page.expect_popup() as popup:
+        click('인쇄')
+    popup.value.wait_for_function('()=>window.printChecked && document.images.length===2 && Array.from(document.images).every(i=>i.naturalWidth>0)')
+    popup.value.close()
+    print('PASS preview, PDF and print',len(data),flush=True)
+    before=panel.locator('strong').inner_text()
+    click('저장')
+    page.get_by_text('입력자료를 저장했습니다.',exact=True).wait_for()
+    with page.expect_download() as d:
+        page.get_by_text('이직확인서 원본 양식',exact=True).click()
+    assert d.value.path().read_bytes()==Path('public/forms/separation-original.hwp').read_bytes()
+    print('PASS retirement, automatic import, saved draft and HWP',len(expected),flush=True)
+    page.reload()
+    nav.wait_for(timeout=480000)
+    enter()
+    click('민원서식 목록 접기')
+    page.get_by_label('민원서식 빠른 선택').select_option('SEPARATION')
+    box=page.locator('details').filter(has_text='저장한 입력자료')
+    box.locator('summary').click()
+    box.locator('button').first.click()
+    assert [n.input_value() for n in sheet.locator('input[aria-label$="행 성명"]').all()]==expected
+    page.get_by_label('민원서식 빠른 선택').select_option('LOSS')
+    assert not sheet.is_visible()
+    page.get_by_label('민원서식 빠른 선택').select_option('SEPARATION')
+    assert [n.input_value() for n in sheet.locator('input[aria-label$="행 성명"]').all()]==expected
+    assert before==panel.locator('strong').inner_text()
+    assert panel.get_by_label('이직코드').input_value()=='11'
+    page.get_by_label('신고 현황 기준 연월 연도').select_option('2025')
+    page.get_by_label('신고 현황 기준 연월 월').select_option('03')
+    click('자동으로 불러오기')
+    page.get_by_text('2025-03 퇴사자',exact=False).last.wait_for()
+    assert '피보험단위기간　산정 보류' in panel.inner_text(),panel.inner_text()[:250]
+    print('PASS missing daily records not counted as zero',flush=True)
+    assert not errors,errors
+    print('PASS collapsed selector, reload, restore and switching',flush=True)
