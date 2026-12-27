@@ -2134,2668 +2134,2680 @@
     "line": 445,
     "fields": [
       {
+        "name": "dailyRateSnapshot",
+        "optional": true,
+        "type": "number",
+        "line": 446
+      },
+      {
+        "name": "payDate",
+        "optional": true,
+        "type": "string",
+        "line": 447
+      },
+      {
         "name": "insuranceQualificationSnapshot",
         "optional": true,
         "type": "import('../modules/payroll/insuranceQualification').InsuranceQualification",
-        "line": 446
+        "line": 448
       },
       {
         "name": "insuranceErrors",
         "optional": true,
         "type": "string[]",
-        "line": 447
+        "line": 449
       },
       {
         "name": "insuranceRate",
         "optional": true,
         "type": "number",
-        "line": 448
+        "line": 450
       },
       {
         "name": "insuranceRemuneration",
         "optional": true,
         "type": "number",
-        "line": 449
+        "line": 451
       },
       {
         "name": "totalDeductions",
         "optional": true,
         "type": "number",
-        "line": 450
+        "line": 452
       },
       {
         "name": "occupationCodeSnapshot",
         "optional": true,
         "type": "string",
-        "line": 452
-      },
-      {
-        "name": "manualEdited",
-        "optional": true,
-        "type": "boolean",
-        "line": 453
-      },
-      {
-        "name": "source",
-        "optional": true,
-        "type": "string",
         "line": 454
       },
       {
-        "name": "exceptionWork",
+        "name": "manualEdited",
         "optional": true,
         "type": "boolean",
         "line": 455
       },
       {
-        "name": "confirmedAt",
+        "name": "source",
         "optional": true,
         "type": "string",
         "line": 456
       },
       {
+        "name": "exceptionWork",
+        "optional": true,
+        "type": "boolean",
+        "line": 457
+      },
+      {
+        "name": "confirmedAt",
+        "optional": true,
+        "type": "string",
+        "line": 458
+      },
+      {
         "name": "confirmedBy",
         "optional": true,
         "type": "string",
-        "line": 457
+        "line": 459
       },
       {
         "name": "overtimeAllowance",
         "optional": true,
         "type": "number",
-        "line": 458
+        "line": 460
       },
       {
         "name": "nightAllowance",
         "optional": true,
         "type": "number",
-        "line": 459
+        "line": 461
       },
       {
         "name": "holidayAllowance",
         "optional": true,
         "type": "number",
-        "line": 460
+        "line": 462
       },
       {
         "name": "otherAllowance",
         "optional": true,
         "type": "number",
-        "line": 461
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 462
-      },
-      {
-        "name": "dailyWorkerId",
-        "optional": false,
-        "type": "string",
         "line": 463
       },
       {
-        "name": "workDate",
+        "name": "id",
         "optional": false,
         "type": "string",
         "line": 464
       },
       {
-        "name": "hours",
+        "name": "dailyWorkerId",
         "optional": false,
-        "type": "number",
+        "type": "string",
         "line": 465
-      },
-      {
-        "name": "startTime",
-        "optional": true,
-        "type": "string",
-        "line": 466
-      },
-      {
-        "name": "endTime",
-        "optional": true,
-        "type": "string",
-        "line": 467
-      },
-      {
-        "name": "endNextDay",
-        "optional": true,
-        "type": "boolean",
-        "line": 468
-      },
-      {
-        "name": "breakStart",
-        "optional": true,
-        "type": "string",
-        "line": 469
-      },
-      {
-        "name": "breakMinutes",
-        "optional": true,
-        "type": "number",
-        "line": 470
-      },
-      {
-        "name": "grossPay",
-        "optional": false,
-        "type": "number",
-        "line": 471
-      },
-      {
-        "name": "nonTaxablePay",
-        "optional": false,
-        "type": "number",
-        "line": 472
-      },
-      {
-        "name": "incomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 473
-      },
-      {
-        "name": "localIncomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 474
-      },
-      {
-        "name": "employmentInsurance",
-        "optional": false,
-        "type": "number",
-        "line": 475
-      },
-      {
-        "name": "netPay",
-        "optional": false,
-        "type": "number",
-        "line": 476
-      },
-      {
-        "name": "note",
-        "optional": false,
-        "type": "string",
-        "line": 477
-      }
-    ]
-  },
-  "RetirementSettlement": {
-    "source": "src/domain/types.ts",
-    "line": 480,
-    "fields": [
-      {
-        "name": "planType",
-        "optional": true,
-        "type": "'DB'|'DC'",
-        "line": 481
-      },
-      {
-        "name": "dcSourceAnnualWages",
-        "optional": true,
-        "type": "number",
-        "line": 482
-      },
-      {
-        "name": "dcAnnualWages",
-        "optional": true,
-        "type": "number|null",
-        "line": 483
-      },
-      {
-        "name": "dcAdditionalWages",
-        "optional": true,
-        "type": "number",
-        "line": 484
-      },
-      {
-        "name": "dcPaidContribution",
-        "optional": true,
-        "type": "number|null",
-        "line": 485
-      },
-      {
-        "name": "dcAccountBalance",
-        "optional": true,
-        "type": "number|null",
-        "line": 486
-      },
-      {
-        "name": "dcRequiredContribution",
-        "optional": true,
-        "type": "number",
-        "line": 487
-      },
-      {
-        "name": "dcUnpaidContribution",
-        "optional": true,
-        "type": "number",
-        "line": 488
-      },
-      {
-        "name": "dcExcludedMonths",
-        "optional": true,
-        "type": "number",
-        "line": 489
-      },
-      {
-        "name": "dcExcludedWages",
-        "optional": true,
-        "type": "number",
-        "line": 490
-      },
-      {
-        "name": "dcPriorAnnualContribution",
-        "optional": true,
-        "type": "number|null",
-        "line": 491
-      },
-      {
-        "name": "weeklyContractHours",
-        "optional": true,
-        "type": "number",
-        "line": 492
-      },
-      {
-        "name": "demoSource",
-        "optional": true,
-        "type": "boolean",
-        "line": 493
-      },
-      {
-        "name": "annualBonus",
-        "optional": true,
-        "type": "number|null",
-        "line": 495
-      },
-      {
-        "name": "annualLeaveAllowance",
-        "optional": true,
-        "type": "number|null",
-        "line": 496
-      },
-      {
-        "name": "excludedDays",
-        "optional": true,
-        "type": "number",
-        "line": 497
-      },
-      {
-        "name": "excludedWages",
-        "optional": true,
-        "type": "number",
-        "line": 498
-      },
-      {
-        "name": "interimSettlementDate",
-        "optional": true,
-        "type": "string|null",
-        "line": 499
-      },
-      {
-        "name": "calculationWindowStart",
-        "optional": true,
-        "type": "string",
-        "line": 500
-      },
-      {
-        "name": "calculationWindowEnd",
-        "optional": true,
-        "type": "string",
-        "line": 501
-      },
-      {
-        "name": "calendarDays",
-        "optional": true,
-        "type": "number",
-        "line": 502
-      },
-      {
-        "name": "sourcePayrollIds",
-        "optional": true,
-        "type": "string[]",
-        "line": 503
-      },
-      {
-        "name": "reviewRequired",
-        "optional": true,
-        "type": "boolean",
-        "line": 504
-      },
-      {
-        "name": "manualEdited",
-        "optional": true,
-        "type": "boolean",
-        "line": 505
-      },
-      {
-        "name": "editReason",
-        "optional": true,
-        "type": "string",
-        "line": 506
-      },
-      {
-        "name": "updatedAt",
-        "optional": true,
-        "type": "string",
-        "line": 507
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 508
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 509
-      },
-      {
-        "name": "calculationDate",
-        "optional": false,
-        "type": "string",
-        "line": 510
-      },
-      {
-        "name": "terminationDate",
-        "optional": false,
-        "type": "string",
-        "line": 511
-      },
-      {
-        "name": "serviceDays",
-        "optional": false,
-        "type": "number",
-        "line": 512
-      },
-      {
-        "name": "averageDailyWage",
-        "optional": false,
-        "type": "number",
-        "line": 513
-      },
-      {
-        "name": "ordinaryDailyWage",
-        "optional": false,
-        "type": "number",
-        "line": 514
-      },
-      {
-        "name": "appliedDailyWage",
-        "optional": false,
-        "type": "number",
-        "line": 515
-      },
-      {
-        "name": "retirementPay",
-        "optional": false,
-        "type": "number",
-        "line": 516
-      },
-      {
-        "name": "status",
-        "optional": false,
-        "type": "'DRAFT' | 'CALCULATED' | 'CONFIRMED'",
-        "line": 517
-      },
-      {
-        "name": "ruleVersion",
-        "optional": false,
-        "type": "string",
-        "line": 518
-      },
-      {
-        "name": "note",
-        "optional": false,
-        "type": "string",
-        "line": 519
-      }
-    ]
-  },
-  "YearEndTaxCase": {
-    "source": "src/domain/types.ts",
-    "line": 522,
-    "fields": [
-      {
-        "name": "collection",
-        "optional": true,
-        "type": "{requested:string;received:string;supplement:string;excluded:string;owner:string}",
-        "line": 523
-      },
-      {
-        "name": "documentReview",
-        "optional": true,
-        "type": "import('../modules/payroll/yearEndDocuments').YearEndDocumentCheck[]",
-        "line": 524
-      },
-      {
-        "name": "manualEdited",
-        "optional": true,
-        "type": "boolean",
-        "line": 525
-      },
-      {
-        "name": "editReason",
-        "optional": true,
-        "type": "string",
-        "line": 526
-      },
-      {
-        "name": "updatedAt",
-        "optional": true,
-        "type": "string",
-        "line": 527
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 528
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 529
-      },
-      {
-        "name": "taxYear",
-        "optional": false,
-        "type": "number",
-        "line": 530
-      },
-      {
-        "name": "grossPay",
-        "optional": false,
-        "type": "number",
-        "line": 531
-      },
-      {
-        "name": "incomeTaxWithheld",
-        "optional": false,
-        "type": "number",
-        "line": 532
-      },
-      {
-        "name": "localTaxWithheld",
-        "optional": false,
-        "type": "number",
-        "line": 533
-      },
-      {
-        "name": "basicDeductionCount",
-        "optional": false,
-        "type": "number",
-        "line": 534
-      },
-      {
-        "name": "childCount",
-        "optional": false,
-        "type": "number",
-        "line": 535
-      },
-      {
-        "name": "status",
-        "optional": false,
-        "type": "'DRAFT' | 'REVIEW' | 'CONFIRMED'",
-        "line": 536
-      },
-      {
-        "name": "estimatedFinalTax",
-        "optional": false,
-        "type": "number | null",
-        "line": 537
-      },
-      {
-        "name": "settlementAmount",
-        "optional": false,
-        "type": "number | null",
-        "line": 538
-      },
-      {
-        "name": "ruleVersion",
-        "optional": false,
-        "type": "string",
-        "line": 539
-      }
-    ]
-  },
-  "PayrollItemMaster": {
-    "source": "src/domain/types.ts",
-    "line": 542,
-    "fields": [
-      {
-        "name": "effectiveFrom",
-        "optional": true,
-        "type": "string",
-        "line": 543
-      },
-      {
-        "name": "previousRules",
-        "optional": true,
-        "type": "{from:string;to:string;item:Omit<PayrollItemMaster,'previousRules'>}[]",
-        "line": 544
-      },
-      {
-        "name": "fixedEligibility",
-        "optional": true,
-        "type": "{employmentIds:string[];condition:string}",
-        "line": 545
-      },
-      {
-        "name": "parameters",
-        "optional": true,
-        "type": "import('../modules/payroll/payrollParameters').ApprovedParameter[]",
-        "line": 546
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 547
-      },
-      {
-        "name": "code",
-        "optional": false,
-        "type": "string",
-        "line": 548
-      },
-      {
-        "name": "name",
-        "optional": false,
-        "type": "string",
-        "line": 549
-      },
-      {
-        "name": "category",
-        "optional": false,
-        "type": "PayrollItemCategory",
-        "line": 550
-      },
-      {
-        "name": "calculationMode",
-        "optional": true,
-        "type": "'DEFAULT' | 'FORMULA' | 'MANUAL'",
-        "line": 551
-      },
-      {
-        "name": "formula",
-        "optional": true,
-        "type": "string",
-        "line": 552
-      },
-      {
-        "name": "manualAmount",
-        "optional": true,
-        "type": "number",
-        "line": 553
-      },
-      {
-        "name": "workMultiplier",
-        "optional": true,
-        "type": "number",
-        "line": 554
-      },
-      {
-        "name": "holidayExtraMultiplier",
-        "optional": true,
-        "type": "number",
-        "line": 555
-      },
-      {
-        "name": "calculationMethod",
-        "optional": false,
-        "type": "PayrollCalculationMethod",
-        "line": 556
-      },
-      {
-        "name": "taxable",
-        "optional": false,
-        "type": "boolean",
-        "line": 557
-      },
-      {
-        "name": "active",
-        "optional": false,
-        "type": "boolean",
-        "line": 558
-      },
-      {
-        "name": "sortOrder",
-        "optional": false,
-        "type": "number",
-        "line": 559
-      },
-      {
-        "name": "updatedAt",
-        "optional": true,
-        "type": "string",
-        "line": 560
-      },
-      {
-        "name": "ordinaryWage",
-        "optional": true,
-        "type": "boolean",
-        "line": 561
-      },
-      {
-        "name": "minimumWage",
-        "optional": true,
-        "type": "boolean",
-        "line": 562
-      },
-      {
-        "name": "pensionIncluded",
-        "optional": true,
-        "type": "boolean",
-        "line": 563
-      },
-      {
-        "name": "healthIncluded",
-        "optional": true,
-        "type": "boolean",
-        "line": 564
-      },
-      {
-        "name": "employmentIncluded",
-        "optional": true,
-        "type": "boolean",
-        "line": 565
-      }
-    ]
-  },
-  "EmployeeView": {
-    "source": "src/domain/types.ts",
-    "line": 568,
-    "fields": [
-      {
-        "name": "departureReasonCode",
-        "optional": true,
-        "type": "string",
-        "line": 569
-      },
-      {
-        "name": "departureReason",
-        "optional": true,
-        "type": "string",
-        "line": 570
-      },
-      {
-        "name": "occupationCode",
-        "optional": true,
-        "type": "string",
-        "line": 571
-      },
-      {
-        "name": "occupationCodeManual",
-        "optional": true,
-        "type": "boolean",
-        "line": 572
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 573
-      },
-      {
-        "name": "personId",
-        "optional": false,
-        "type": "string",
-        "line": 574
-      },
-      {
-        "name": "employeeNumber",
-        "optional": false,
-        "type": "string",
-        "line": 575
-      },
-      {
-        "name": "name",
-        "optional": false,
-        "type": "string",
-        "line": 576
-      },
-      {
-        "name": "englishName",
-        "optional": false,
-        "type": "string",
-        "line": 577
-      },
-      {
-        "name": "birthDate",
-        "optional": false,
-        "type": "string",
-        "line": 578
-      },
-      {
-        "name": "gender",
-        "optional": false,
-        "type": "Gender",
-        "line": 579
-      },
-      {
-        "name": "domesticForeignType",
-        "optional": false,
-        "type": "DomesticForeignType",
-        "line": 580
-      },
-      {
-        "name": "nationality",
-        "optional": false,
-        "type": "string",
-        "line": 581
-      },
-      {
-        "name": "mobile",
-        "optional": false,
-        "type": "string",
-        "line": 582
-      },
-      {
-        "name": "email",
-        "optional": false,
-        "type": "string",
-        "line": 583
-      },
-      {
-        "name": "address",
-        "optional": false,
-        "type": "string",
-        "line": 584
-      },
-      {
-        "name": "syntheticIdentifier",
-        "optional": false,
-        "type": "string",
-        "line": 585
-      },
-      {
-        "name": "bankName",
-        "optional": false,
-        "type": "string",
-        "line": 586
-      },
-      {
-        "name": "bankAccount",
-        "optional": false,
-        "type": "string",
-        "line": 587
-      },
-      {
-        "name": "hireDate",
-        "optional": false,
-        "type": "string",
-        "line": 588
-      },
-      {
-        "name": "terminationDate",
-        "optional": false,
-        "type": "string | null",
-        "line": 589
-      },
-      {
-        "name": "employmentType",
-        "optional": false,
-        "type": "EmploymentType",
-        "line": 590
-      },
-      {
-        "name": "status",
-        "optional": false,
-        "type": "EmploymentStatus",
-        "line": 591
-      },
-      {
-        "name": "organizationId",
-        "optional": false,
-        "type": "string",
-        "line": 592
-      },
-      {
-        "name": "organizationName",
-        "optional": false,
-        "type": "string",
-        "line": 593
-      },
-      {
-        "name": "grade",
-        "optional": false,
-        "type": "string",
-        "line": 594
-      },
-      {
-        "name": "title",
-        "optional": false,
-        "type": "string",
-        "line": 595
-      },
-      {
-        "name": "job",
-        "optional": false,
-        "type": "string",
-        "line": 596
-      },
-      {
-        "name": "workLocation",
-        "optional": false,
-        "type": "string",
-        "line": 597
-      },
-      {
-        "name": "annualSalary",
-        "optional": false,
-        "type": "number",
-        "line": 598
-      }
-    ]
-  },
-  "EmployeeMasterDetail": {
-    "source": "src/domain/types.ts",
-    "line": 601,
-    "fields": [
-      {
-        "name": "employee",
-        "optional": false,
-        "type": "EmployeeView",
-        "line": 602
-      },
-      {
-        "name": "person",
-        "optional": false,
-        "type": "Person",
-        "line": 603
-      },
-      {
-        "name": "address",
-        "optional": false,
-        "type": "Address | null",
-        "line": 604
-      },
-      {
-        "name": "dependents",
-        "optional": false,
-        "type": "Dependent[]",
-        "line": 605
-      },
-      {
-        "name": "visas",
-        "optional": false,
-        "type": "Visa[]",
-        "line": 606
-      },
-      {
-        "name": "bankAccounts",
-        "optional": false,
-        "type": "BankAccount[]",
-        "line": 607
-      },
-      {
-        "name": "taxProfile",
-        "optional": false,
-        "type": "TaxProfile | null",
-        "line": 608
-      },
-      {
-        "name": "socialInsuranceProfile",
-        "optional": false,
-        "type": "SocialInsuranceProfile | null",
-        "line": 609
-      },
-      {
-        "name": "militaryServiceProfile",
-        "optional": false,
-        "type": "MilitaryServiceProfile | null",
-        "line": 610
-      },
-      {
-        "name": "educations",
-        "optional": false,
-        "type": "Education[]",
-        "line": 611
-      },
-      {
-        "name": "careers",
-        "optional": false,
-        "type": "CareerHistory[]",
-        "line": 612
-      },
-      {
-        "name": "certifications",
-        "optional": false,
-        "type": "Certification[]",
-        "line": 613
-      },
-      {
-        "name": "skills",
-        "optional": false,
-        "type": "EmployeeSkill[]",
-        "line": 614
-      },
-      {
-        "name": "resumes",
-        "optional": false,
-        "type": "ResumeDocument[]",
-        "line": 615
-      },
-      {
-        "name": "attendanceSetting",
-        "optional": false,
-        "type": "AttendanceSetting | null",
-        "line": 616
-      },
-      {
-        "name": "workSchedule",
-        "optional": false,
-        "type": "WorkSchedule | null",
-        "line": 617
-      },
-      {
-        "name": "managerRelationship",
-        "optional": false,
-        "type": "ManagerRelationship | null",
-        "line": 618
-      },
-      {
-        "name": "assignmentHistory",
-        "optional": false,
-        "type": "Assignment[]",
-        "line": 619
-      },
-      {
-        "name": "compensationHistory",
-        "optional": false,
-        "type": "CompensationSnapshot[]",
-        "line": 620
-      },
-      {
-        "name": "personnelEvents",
-        "optional": false,
-        "type": "PersonnelEvent[]",
-        "line": 621
-      }
-    ]
-  },
-  "PayrollDependentInfo": {
-    "source": "src/domain/types.ts",
-    "line": 624,
-    "fields": [
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 625
-      },
-      {
-        "name": "asOfDate",
-        "optional": false,
-        "type": "string",
-        "line": 626
-      },
-      {
-        "name": "dependents",
-        "optional": false,
-        "type": "Dependent[]",
-        "line": 627
-      },
-      {
-        "name": "basicDeductionCount",
-        "optional": false,
-        "type": "number",
-        "line": 628
-      },
-      {
-        "name": "childDeductionCount",
-        "optional": false,
-        "type": "number",
-        "line": 629
-      }
-    ]
-  },
-  "SeedBundle": {
-    "source": "src/domain/types.ts",
-    "line": 632,
-    "fields": [
-      {
-        "name": "resignations",
-        "optional": true,
-        "type": "import('../modules/payroll/resignation').Resignation[]",
-        "line": 633
-      },
-      {
-        "name": "employmentLetters",
-        "optional": true,
-        "type": "import('../modules/contracts/repository').Book",
-        "line": 634
-      },
-      {
-        "name": "performance",
-        "optional": true,
-        "type": "import('../modules/performance/repository').RecordRow[]",
-        "line": 635
-      },
-      {
-        "name": "company",
-        "optional": false,
-        "type": "Company",
-        "line": 636
-      },
-      {
-        "name": "organizations",
-        "optional": false,
-        "type": "Organization[]",
-        "line": 637
-      },
-      {
-        "name": "persons",
-        "optional": false,
-        "type": "Person[]",
-        "line": 638
-      },
-      {
-        "name": "addresses",
-        "optional": false,
-        "type": "Address[]",
-        "line": 639
-      },
-      {
-        "name": "dependents",
-        "optional": false,
-        "type": "Dependent[]",
-        "line": 640
-      },
-      {
-        "name": "visas",
-        "optional": false,
-        "type": "Visa[]",
-        "line": 641
-      },
-      {
-        "name": "bankAccounts",
-        "optional": false,
-        "type": "BankAccount[]",
-        "line": 642
-      },
-      {
-        "name": "employments",
-        "optional": false,
-        "type": "Employment[]",
-        "line": 643
-      },
-      {
-        "name": "assignments",
-        "optional": false,
-        "type": "Assignment[]",
-        "line": 644
-      },
-      {
-        "name": "compensations",
-        "optional": false,
-        "type": "CompensationSnapshot[]",
-        "line": 645
-      },
-      {
-        "name": "taxProfiles",
-        "optional": false,
-        "type": "TaxProfile[]",
-        "line": 646
-      },
-      {
-        "name": "socialInsuranceProfiles",
-        "optional": false,
-        "type": "SocialInsuranceProfile[]",
-        "line": 647
-      },
-      {
-        "name": "militaryServiceProfiles",
-        "optional": false,
-        "type": "MilitaryServiceProfile[]",
-        "line": 648
-      },
-      {
-        "name": "educations",
-        "optional": false,
-        "type": "Education[]",
-        "line": 649
-      },
-      {
-        "name": "careers",
-        "optional": false,
-        "type": "CareerHistory[]",
-        "line": 650
-      },
-      {
-        "name": "certifications",
-        "optional": false,
-        "type": "Certification[]",
-        "line": 651
-      },
-      {
-        "name": "skills",
-        "optional": false,
-        "type": "EmployeeSkill[]",
-        "line": 652
-      },
-      {
-        "name": "resumes",
-        "optional": false,
-        "type": "ResumeDocument[]",
-        "line": 653
-      },
-      {
-        "name": "workSchedules",
-        "optional": false,
-        "type": "WorkSchedule[]",
-        "line": 654
-      },
-      {
-        "name": "attendanceSettings",
-        "optional": false,
-        "type": "AttendanceSetting[]",
-        "line": 655
-      },
-      {
-        "name": "managerRelationships",
-        "optional": false,
-        "type": "ManagerRelationship[]",
-        "line": 656
-      },
-      {
-        "name": "personnelEvents",
-        "optional": false,
-        "type": "PersonnelEvent[]",
-        "line": 657
-      },
-      {
-        "name": "auditLogs",
-        "optional": false,
-        "type": "AuditLog[]",
-        "line": 658
-      },
-      {
-        "name": "payrollRuns",
-        "optional": false,
-        "type": "PayrollRun[]",
-        "line": 659
-      },
-      {
-        "name": "payrollEntries",
-        "optional": false,
-        "type": "PayrollEntry[]",
-        "line": 660
-      },
-      {
-        "name": "payrollResults",
-        "optional": false,
-        "type": "PayrollResult[]",
-        "line": 661
-      },
-      {
-        "name": "attendanceMonthlySummaries",
-        "optional": false,
-        "type": "AttendanceMonthlySummary[]",
-        "line": 662
-      },
-      {
-        "name": "annualLeaveLedgers",
-        "optional": false,
-        "type": "AnnualLeaveLedger[]",
-        "line": 663
-      },
-      {
-        "name": "dailyWorkers",
-        "optional": false,
-        "type": "DailyWorker[]",
-        "line": 664
-      },
-      {
-        "name": "dailyWorkRecords",
-        "optional": false,
-        "type": "DailyWorkRecord[]",
-        "line": 665
-      },
-      {
-        "name": "retirementSettlements",
-        "optional": false,
-        "type": "RetirementSettlement[]",
-        "line": 666
-      },
-      {
-        "name": "yearEndTaxCases",
-        "optional": false,
-        "type": "YearEndTaxCase[]",
-        "line": 667
-      },
-      {
-        "name": "payrollItemMasters",
-        "optional": false,
-        "type": "PayrollItemMaster[]",
-        "line": 668
-      },
-      {
-        "name": "attendanceDailyRecords",
-        "optional": true,
-        "type": "AttendanceDailyRecord[]",
-        "line": 669
-      },
-      {
-        "name": "leaveCases",
-        "optional": true,
-        "type": "LeaveCase[]",
-        "line": 670
-      },
-      {
-        "name": "payrollSettingsHistory",
-        "optional": true,
-        "type": "{id:string; items:PayrollItemMaster[]}[]",
-        "line": 671
-      }
-    ]
-  },
-  "PersonnelActionInput": {
-    "source": "src/domain/types.ts",
-    "line": 674,
-    "fields": [
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 675
-      },
-      {
-        "name": "eventType",
-        "optional": false,
-        "type": "PersonnelEventType",
-        "line": 676
-      },
-      {
-        "name": "effectiveDate",
-        "optional": false,
-        "type": "string",
-        "line": 677
-      },
-      {
-        "name": "value",
-        "optional": false,
-        "type": "string",
-        "line": 678
-      },
-      {
-        "name": "reason",
-        "optional": false,
-        "type": "string",
-        "line": 679
-      }
-    ]
-  },
-  "DependentInput": {
-    "source": "src/domain/types.ts",
-    "line": 682,
-    "fields": [
-      {
-        "name": "id",
-        "optional": true,
-        "type": "string",
-        "line": 683
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 684
-      },
-      {
-        "name": "relation",
-        "optional": false,
-        "type": "Dependent['relation']",
-        "line": 685
-      },
-      {
-        "name": "name",
-        "optional": false,
-        "type": "string",
-        "line": 686
-      },
-      {
-        "name": "birthDate",
-        "optional": false,
-        "type": "string",
-        "line": 687
-      },
-      {
-        "name": "cohabitation",
-        "optional": false,
-        "type": "boolean",
-        "line": 688
-      },
-      {
-        "name": "disabilityStatus",
-        "optional": false,
-        "type": "boolean",
-        "line": 689
-      },
-      {
-        "name": "basicDeductionEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 690
-      },
-      {
-        "name": "childDeductionEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 691
-      },
-      {
-        "name": "effectiveStartDate",
-        "optional": false,
-        "type": "string",
-        "line": 692
-      },
-      {
-        "name": "effectiveEndDate",
-        "optional": false,
-        "type": "string | null",
-        "line": 693
-      }
-    ]
-  },
-  "ManagerRelationshipInput": {
-    "source": "src/domain/types.ts",
-    "line": 696,
-    "fields": [
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 697
-      },
-      {
-        "name": "directManagerId",
-        "optional": false,
-        "type": "string | null",
-        "line": 698
-      },
-      {
-        "name": "hrManagerId",
-        "optional": false,
-        "type": "string | null",
-        "line": 699
-      },
-      {
-        "name": "leaveApproverId",
-        "optional": false,
-        "type": "string | null",
-        "line": 700
-      },
-      {
-        "name": "attendanceApproverId",
-        "optional": false,
-        "type": "string | null",
-        "line": 701
-      },
-      {
-        "name": "performanceReviewerId",
-        "optional": false,
-        "type": "string | null",
-        "line": 702
-      }
-    ]
-  },
-  "DatabaseExport": {
-    "source": "src/domain/types.ts",
-    "line": 705,
-    "fields": [
-      {
-        "name": "exportedAt",
-        "optional": false,
-        "type": "string",
-        "line": 706
-      },
-      {
-        "name": "schemaVersion",
-        "optional": false,
-        "type": "number",
-        "line": 707
-      },
-      {
-        "name": "data",
-        "optional": false,
-        "type": "SeedBundle",
-        "line": 708
-      }
-    ]
-  },
-  "FilingFormValues": {
-    "source": "src/domain/types.ts",
-    "line": 717,
-    "fields": [
-      {
-        "name": "incomeName",
-        "optional": false,
-        "type": "string",
-        "line": 717
-      },
-      {
-        "name": "incomeCode",
-        "optional": false,
-        "type": "string",
-        "line": 717
-      },
-      {
-        "name": "headcount",
-        "optional": false,
-        "type": "number",
-        "line": 717
-      },
-      {
-        "name": "grossPay",
-        "optional": false,
-        "type": "number",
-        "line": 717
-      },
-      {
-        "name": "incomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 717
-      },
-      {
-        "name": "localIncomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 717
-      },
-      {
-        "name": "note",
-        "optional": false,
-        "type": "string",
-        "line": 717
-      },
-      {
-        "name": "updatedAt",
-        "optional": true,
-        "type": "string",
-        "line": 717
-      },
-      {
-        "name": "editReason",
-        "optional": true,
-        "type": "string",
-        "line": 717
-      }
-    ]
-  },
-  "PayrollRun": {
-    "source": "src/domain/types.ts",
-    "line": 718,
-    "fields": [
-      {
-        "name": "settlementSnapshot",
-        "optional": true,
-        "type": "import(\"../modules/payroll/companyInfo\").SettlementSetting[]",
-        "line": 719
-      },
-      {
-        "name": "filingFormOverrides",
-        "optional": true,
-        "type": "FilingFormValues",
-        "line": 721
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 722
-      },
-      {
-        "name": "companyId",
-        "optional": false,
-        "type": "string",
-        "line": 723
-      },
-      {
-        "name": "period",
-        "optional": false,
-        "type": "string",
-        "line": 724
-      },
-      {
-        "name": "payDate",
-        "optional": false,
-        "type": "string",
-        "line": 725
-      },
-      {
-        "name": "status",
-        "optional": false,
-        "type": "PayrollRunStatus",
-        "line": 726
-      },
-      {
-        "name": "ruleVersion",
-        "optional": false,
-        "type": "string",
-        "line": 727
-      },
-      {
-        "name": "note",
-        "optional": false,
-        "type": "string",
-        "line": 728
-      },
-      {
-        "name": "createdAt",
-        "optional": false,
-        "type": "string",
-        "line": 729
-      },
-      {
-        "name": "calculatedAt",
-        "optional": false,
-        "type": "string | null",
-        "line": 730
-      },
-      {
-        "name": "validatedAt",
-        "optional": false,
-        "type": "string | null",
-        "line": 731
-      },
-      {
-        "name": "confirmedAt",
-        "optional": false,
-        "type": "string | null",
-        "line": 732
-      },
-      {
-        "name": "paidAt",
-        "optional": true,
-        "type": "string | null",
-        "line": 733
-      },
-      {
-        "name": "closedAt",
-        "optional": false,
-        "type": "string | null",
-        "line": 734
-      },
-      {
-        "name": "itemOverrides",
-        "optional": true,
-        "type": "Record<string, boolean>",
-        "line": 735
-      },
-      {
-        "name": "itemSnapshot",
-        "optional": true,
-        "type": "PayrollItemMaster[]",
-        "line": 736
-      },
-      {
-        "name": "attendanceStale",
-        "optional": true,
-        "type": "boolean",
-        "line": 737
-      }
-    ]
-  },
-  "PayrollEntry": {
-    "source": "src/domain/types.ts",
-    "line": 741,
-    "fields": [
-      {
-        "name": "performanceAward",
-        "optional": true,
-        "type": "{scenario:string;previousSalary:number;bonus:number}",
-        "line": 742
-      },
-      {
-        "name": "timeLinks",
-        "optional": true,
-        "type": "import('../modules/entitlements/model').Payment[]",
-        "line": 743
-      },
-      {
-        "name": "premiumSourceSignature",
-        "optional": true,
-        "type": "string",
-        "line": 744
-      },
-      {
-        "name": "insuranceQualificationSnapshot",
-        "optional": true,
-        "type": "import('../modules/payroll/insuranceQualification').QualificationSnapshot",
-        "line": 746
-      },
-      {
-        "name": "attendanceBasisSnapshot",
-        "optional": true,
-        "type": "import(\"../modules/attendance/attendanceBasis\").AttendanceBasis",
-        "line": 748
-      },
-      {
-        "name": "settlementInput",
-        "optional": true,
-        "type": "import(\"../modules/payroll/settlementRules\").SettlementInput",
-        "line": 750
-      },
-      {
-        "name": "classificationAdjustment",
-        "optional": true,
-        "type": "number",
-        "line": 751
-      },
-      {
-        "name": "ordinaryMonthlyHoursSnapshot",
-        "optional": true,
-        "type": "number",
-        "line": 753
-      },
-      {
-        "name": "calculationInputs",
-        "optional": true,
-        "type": "{ordinaryMonthlyHours:number;overtimeHours:number;nightHours:number;holidayHours:number;holidayOvertimeHours:number}|null",
-        "line": 755
-      },
-      {
-        "name": "deriveEmploymentBase",
-        "optional": true,
-        "type": "boolean",
-        "line": 756
-      },
-      {
-        "name": "nonTaxEligibility",
-        "optional": true,
-        "type": "import('../modules/payroll/nonTaxRules').NonTaxEligibility",
-        "line": 757
-      },
-      {
-        "name": "insuranceOverrides",
-        "optional": true,
-        "type": "InsuranceOverrides",
-        "line": 759
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 760
-      },
-      {
-        "name": "runId",
-        "optional": false,
-        "type": "string",
-        "line": 761
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 762
-      },
-      {
-        "name": "employeeNumberSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 763
-      },
-      {
-        "name": "employeeNameSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 764
-      },
-      {
-        "name": "organizationNameSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 765
-      },
-      {
-        "name": "gradeSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 766
-      },
-      {
-        "name": "titleSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 767
-      },
-      {
-        "name": "jobSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 768
-      },
-      {
-        "name": "hireDateSnapshot",
-        "optional": false,
-        "type": "string",
-        "line": 769
-      },
-      {
-        "name": "terminationDateSnapshot",
-        "optional": false,
-        "type": "string | null",
-        "line": 770
-      },
-      {
-        "name": "annualSalarySnapshot",
-        "optional": false,
-        "type": "number",
-        "line": 771
-      },
-      {
-        "name": "monthlyBasePay",
-        "optional": false,
-        "type": "number",
-        "line": 772
-      },
-      {
-        "name": "prorationRate",
-        "optional": false,
-        "type": "number",
-        "line": 773
-      },
-      {
-        "name": "taxableAllowance",
-        "optional": false,
-        "type": "number",
-        "line": 774
-      },
-      {
-        "name": "nonTaxableAllowance",
-        "optional": false,
-        "type": "number",
-        "line": 775
-      },
-      {
-        "name": "overtimePay",
-        "optional": false,
-        "type": "number",
-        "line": 776
-      },
-      {
-        "name": "bonus",
-        "optional": false,
-        "type": "number",
-        "line": 777
-      },
-      {
-        "name": "retroPay",
-        "optional": false,
-        "type": "number",
-        "line": 778
-      },
-      {
-        "name": "otherEarnings",
-        "optional": false,
-        "type": "number",
-        "line": 779
-      },
-      {
-        "name": "unpaidDeduction",
-        "optional": false,
-        "type": "number",
-        "line": 780
-      },
-      {
-        "name": "otherDeductions",
-        "optional": false,
-        "type": "number",
-        "line": 781
-      },
-      {
-        "name": "pensionBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 782
-      },
-      {
-        "name": "healthBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 783
-      },
-      {
-        "name": "employmentInsuranceBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 784
-      },
-      {
-        "name": "nationalPensionEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 785
-      },
-      {
-        "name": "healthInsuranceEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 786
-      },
-      {
-        "name": "employmentInsuranceEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 787
-      },
-      {
-        "name": "industrialAccidentInsuranceEligible",
-        "optional": false,
-        "type": "boolean",
-        "line": 788
-      },
-      {
-        "name": "basicDeductionCount",
-        "optional": false,
-        "type": "number",
-        "line": 789
-      },
-      {
-        "name": "childDeductionCount",
-        "optional": false,
-        "type": "number",
-        "line": 790
-      },
-      {
-        "name": "incomeTaxManual",
-        "optional": false,
-        "type": "number",
-        "line": 791
-      },
-      {
-        "name": "itemAmounts",
-        "optional": true,
-        "type": "Record<string, number>",
-        "line": 792
-      },
-      {
-        "name": "attendanceRevision",
-        "optional": true,
-        "type": "number",
-        "line": 793
-      },
-      {
-        "name": "memo",
-        "optional": false,
-        "type": "string",
-        "line": 794
-      },
-      {
-        "name": "status",
-        "optional": false,
-        "type": "PayrollEntryStatus",
-        "line": 795
-      },
-      {
-        "name": "updatedAt",
-        "optional": false,
-        "type": "string",
-        "line": 796
-      }
-    ]
-  },
-  "PayrollResult": {
-    "source": "src/domain/types.ts",
-    "line": 799,
-    "fields": [
-      {
-        "name": "timeLinks",
-        "optional": true,
-        "type": "import('../modules/entitlements/model').Payment[]",
-        "line": 800
-      },
-      {
-        "name": "calculationEvidence",
-        "optional": true,
-        "type": "{code:string;name:string;formula:string;variables:Record<string,number>;amount:number;source:string}[]",
-        "line": 801
-      },
-      {
-        "name": "appliedSettlements",
-        "optional": true,
-        "type": "Record<string,number>",
-        "line": 802
-      },
-      {
-        "name": "nonTaxInsuranceBreakdown",
-        "optional": true,
-        "type": "{code:string;name:string;paid:number;exempt:number;taxable:number;pension:number;health:number;employment:number;basis:string}[]",
-        "line": 804
-      },
-      {
-        "name": "insuranceBaseCheck",
-        "optional": true,
-        "type": "{pension:number;health:number;employment:number;employmentApplied:number}",
-        "line": 805
-      },
-      {
-        "name": "appliedItemAmounts",
-        "optional": true,
-        "type": "Record<string,number>",
-        "line": 806
-      },
-      {
-        "name": "payrollRuleVersion",
-        "optional": true,
-        "type": "string",
-        "line": 807
-      },
-      {
-        "name": "insuranceRuleVersion",
-        "optional": true,
-        "type": "string",
-        "line": 808
-      },
-      {
-        "name": "taxTableVersion",
-        "optional": true,
-        "type": "string",
-        "line": 809
-      },
-      {
-        "name": "relevantRates",
-        "optional": true,
-        "type": "Record<string,number|string>",
-        "line": 810
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 811
-      },
-      {
-        "name": "runId",
-        "optional": false,
-        "type": "string",
-        "line": 812
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 813
-      },
-      {
-        "name": "basePay",
-        "optional": false,
-        "type": "number",
-        "line": 814
-      },
-      {
-        "name": "taxableEarnings",
-        "optional": false,
-        "type": "number",
-        "line": 815
-      },
-      {
-        "name": "nonTaxableEarnings",
-        "optional": false,
-        "type": "number",
-        "line": 816
-      },
-      {
-        "name": "grossPay",
-        "optional": false,
-        "type": "number",
-        "line": 817
-      },
-      {
-        "name": "nationalPension",
-        "optional": false,
-        "type": "number",
-        "line": 818
-      },
-      {
-        "name": "healthInsurance",
-        "optional": false,
-        "type": "number",
-        "line": 819
-      },
-      {
-        "name": "longTermCareInsurance",
-        "optional": false,
-        "type": "number",
-        "line": 820
-      },
-      {
-        "name": "employmentInsurance",
-        "optional": false,
-        "type": "number",
-        "line": 821
-      },
-      {
-        "name": "incomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 822
-      },
-      {
-        "name": "localIncomeTax",
-        "optional": false,
-        "type": "number",
-        "line": 823
-      },
-      {
-        "name": "otherDeductions",
-        "optional": false,
-        "type": "number",
-        "line": 824
-      },
-      {
-        "name": "totalDeductions",
-        "optional": false,
-        "type": "number",
-        "line": 825
-      },
-      {
-        "name": "netPay",
-        "optional": false,
-        "type": "number",
-        "line": 826
-      },
-      {
-        "name": "calculatedAt",
-        "optional": false,
-        "type": "string",
-        "line": 827
-      },
-      {
-        "name": "ruleVersion",
-        "optional": false,
-        "type": "string",
-        "line": 828
-      },
-      {
-        "name": "premiumCalculationDetails",
-        "optional": true,
-        "type": "{code:string;monthlyHours:number;companyPayRate:number;hours:number;hourlyRate:number;amount:number}[]",
-        "line": 829
-      },
-      {
-        "name": "warnings",
-        "optional": false,
-        "type": "string[]",
-        "line": 830
-      },
-      {
-        "name": "errors",
-        "optional": false,
-        "type": "string[]",
-        "line": 831
-      }
-    ]
-  },
-  "PayrollEntryInput": {
-    "source": "src/domain/types.ts",
-    "line": 835,
-    "fields": [
-      {
-        "name": "settlementInput",
-        "optional": true,
-        "type": "import(\"../modules/payroll/settlementRules\").SettlementInput",
-        "line": 836
-      },
-      {
-        "name": "classificationAdjustment",
-        "optional": true,
-        "type": "number",
-        "line": 837
-      },
-      {
-        "name": "calculationInputs",
-        "optional": true,
-        "type": "{ordinaryMonthlyHours:number;overtimeHours:number;nightHours:number;holidayHours:number;holidayOvertimeHours:number}|null",
-        "line": 839
-      },
-      {
-        "name": "deriveEmploymentBase",
-        "optional": true,
-        "type": "boolean",
-        "line": 840
-      },
-      {
-        "name": "nonTaxEligibility",
-        "optional": true,
-        "type": "import('../modules/payroll/nonTaxRules').NonTaxEligibility",
-        "line": 841
-      },
-      {
-        "name": "monthlyBasePay",
-        "optional": true,
-        "type": "number",
-        "line": 843
-      },
-      {
-        "name": "insuranceOverrides",
-        "optional": true,
-        "type": "InsuranceOverrides",
-        "line": 844
-      },
-      {
-        "name": "id",
-        "optional": true,
-        "type": "string",
-        "line": 845
-      },
-      {
-        "name": "runId",
-        "optional": false,
-        "type": "string",
-        "line": 846
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 847
-      },
-      {
-        "name": "prorationRate",
-        "optional": false,
-        "type": "number",
-        "line": 848
-      },
-      {
-        "name": "taxableAllowance",
-        "optional": false,
-        "type": "number",
-        "line": 849
-      },
-      {
-        "name": "nonTaxableAllowance",
-        "optional": false,
-        "type": "number",
-        "line": 850
-      },
-      {
-        "name": "overtimePay",
-        "optional": false,
-        "type": "number",
-        "line": 851
-      },
-      {
-        "name": "bonus",
-        "optional": false,
-        "type": "number",
-        "line": 852
-      },
-      {
-        "name": "retroPay",
-        "optional": false,
-        "type": "number",
-        "line": 853
-      },
-      {
-        "name": "otherEarnings",
-        "optional": false,
-        "type": "number",
-        "line": 854
-      },
-      {
-        "name": "unpaidDeduction",
-        "optional": false,
-        "type": "number",
-        "line": 855
-      },
-      {
-        "name": "otherDeductions",
-        "optional": false,
-        "type": "number",
-        "line": 856
-      },
-      {
-        "name": "pensionBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 857
-      },
-      {
-        "name": "healthBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 858
-      },
-      {
-        "name": "employmentInsuranceBaseMonthly",
-        "optional": false,
-        "type": "number",
-        "line": 859
-      },
-      {
-        "name": "incomeTaxManual",
-        "optional": false,
-        "type": "number",
-        "line": 860
-      },
-      {
-        "name": "itemAmounts",
-        "optional": true,
-        "type": "Record<string, number>",
-        "line": 861
-      },
-      {
-        "name": "attendanceRevision",
-        "optional": true,
-        "type": "number",
-        "line": 862
-      },
-      {
-        "name": "memo",
-        "optional": false,
-        "type": "string",
-        "line": 863
-      }
-    ]
-  },
-  "PayrollRunInput": {
-    "source": "src/domain/types.ts",
-    "line": 866,
-    "fields": [
-      {
-        "name": "period",
-        "optional": false,
-        "type": "string",
-        "line": 867
-      },
-      {
-        "name": "payDate",
-        "optional": false,
-        "type": "string",
-        "line": 868
-      },
-      {
-        "name": "note",
-        "optional": false,
-        "type": "string",
-        "line": 869
-      }
-    ]
-  },
-  "PayrollRunSummary": {
-    "source": "src/domain/types.ts",
-    "line": 872,
-    "fields": [
-      {
-        "name": "run",
-        "optional": false,
-        "type": "PayrollRun",
-        "line": 873
-      },
-      {
-        "name": "employeeCount",
-        "optional": false,
-        "type": "number",
-        "line": 874
-      },
-      {
-        "name": "grossPay",
-        "optional": false,
-        "type": "number",
-        "line": 875
-      },
-      {
-        "name": "deductions",
-        "optional": false,
-        "type": "number",
-        "line": 876
-      },
-      {
-        "name": "netPay",
-        "optional": false,
-        "type": "number",
-        "line": 877
-      },
-      {
-        "name": "warningCount",
-        "optional": false,
-        "type": "number",
-        "line": 878
-      },
-      {
-        "name": "errorCount",
-        "optional": false,
-        "type": "number",
-        "line": 879
-      }
-    ]
-  },
-  "AttendanceDailyRecord": {
-    "source": "src/domain/types.ts",
-    "line": 883,
-    "fields": [
-      {
-        "name": "timeOffId",
-        "optional": true,
-        "type": "string",
-        "line": 884
-      },
-      {
-        "name": "dayKind",
-        "optional": true,
-        "type": "import('../modules/attendance/premiumTime').WorkDayKind",
-        "line": 885
-      },
-      {
-        "name": "regularAdditionalHours",
-        "optional": true,
-        "type": "number",
-        "line": 886
-      },
-      {
-        "name": "premiumReview",
-        "optional": true,
-        "type": "string[]",
-        "line": 887
-      },
-      {
-        "name": "scheduledHours",
-        "optional": true,
-        "type": "number",
-        "line": 888
-      },
-      {
-        "name": "confirmedAt",
-        "optional": true,
-        "type": "string",
-        "line": 890
-      },
-      {
-        "name": "manualEdited",
-        "optional": true,
-        "type": "boolean",
-        "line": 891
-      },
-      {
-        "name": "source",
-        "optional": true,
-        "type": "string",
-        "line": 892
-      },
-      {
-        "name": "exceptionWork",
-        "optional": true,
-        "type": "boolean",
-        "line": 893
-      },
-      {
-        "name": "payTreatment",
-        "optional": true,
-        "type": "'PAID'|'UNPAID'|'BENEFIT'",
-        "line": 894
-      },
-      {
-        "name": "offKind",
-        "optional": true,
-        "type": "'PERSONAL'|'WEEKEND'|'STATUTORY'|'COMPANY'",
-        "line": 895
-      },
-      {
-        "name": "note",
-        "optional": true,
-        "type": "string",
-        "line": 896
-      },
-      {
-        "name": "paidCreditHours",
-        "optional": true,
-        "type": "number",
-        "line": 897
-      },
-      {
-        "name": "attachments",
-        "optional": true,
-        "type": "import(\"./attachments\").StoredFile[]",
-        "line": 898
-      },
-      {
-        "name": "activity",
-        "optional": true,
-        "type": "AttendanceActivity",
-        "line": 899
-      },
-      {
-        "name": "nonWorkKind",
-        "optional": true,
-        "type": "'ANNUAL_LEAVE'|'OFF'|'SICK'",
-        "line": 900
-      },
-      {
-        "name": "nonWorkStartTime",
-        "optional": true,
-        "type": "string",
-        "line": 901
-      },
-      {
-        "name": "nonWorkEndTime",
-        "optional": true,
-        "type": "string",
-        "line": 902
-      },
-      {
-        "name": "nonWorkNextDay",
-        "optional": true,
-        "type": "boolean",
-        "line": 903
-      },
-      {
-        "name": "leaveHours",
-        "optional": true,
-        "type": "number",
-        "line": 904
-      },
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 905
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 906
       },
       {
         "name": "workDate",
         "optional": false,
         "type": "string",
-        "line": 907
+        "line": 466
+      },
+      {
+        "name": "hours",
+        "optional": false,
+        "type": "number",
+        "line": 467
       },
       {
         "name": "startTime",
-        "optional": false,
+        "optional": true,
         "type": "string",
-        "line": 908
+        "line": 468
       },
       {
         "name": "endTime",
-        "optional": false,
+        "optional": true,
         "type": "string",
-        "line": 909
+        "line": 469
       },
       {
         "name": "endNextDay",
-        "optional": false,
+        "optional": true,
         "type": "boolean",
-        "line": 910
+        "line": 470
       },
       {
         "name": "breakStart",
-        "optional": false,
+        "optional": true,
         "type": "string",
-        "line": 911
+        "line": 471
       },
       {
         "name": "breakMinutes",
+        "optional": true,
+        "type": "number",
+        "line": 472
+      },
+      {
+        "name": "grossPay",
         "optional": false,
         "type": "number",
-        "line": 912
+        "line": 473
       },
       {
-        "name": "holiday",
-        "optional": false,
-        "type": "boolean",
-        "line": 913
-      },
-      {
-        "name": "absence",
-        "optional": false,
-        "type": "boolean",
-        "line": 914
-      },
-      {
-        "name": "workedHours",
+        "name": "nonTaxablePay",
         "optional": false,
         "type": "number",
-        "line": 915
+        "line": 474
       },
       {
-        "name": "overtimeHours",
+        "name": "incomeTax",
         "optional": false,
         "type": "number",
-        "line": 916
+        "line": 475
       },
       {
-        "name": "nightHours",
+        "name": "localIncomeTax",
         "optional": false,
         "type": "number",
-        "line": 917
+        "line": 476
       },
       {
-        "name": "holidayHours",
+        "name": "employmentInsurance",
         "optional": false,
         "type": "number",
-        "line": 918
+        "line": 477
       },
       {
-        "name": "holidayOvertimeHours",
+        "name": "netPay",
         "optional": false,
         "type": "number",
-        "line": 919
-      },
-      {
-        "name": "updatedAt",
-        "optional": false,
-        "type": "string",
-        "line": 920
-      },
-      {
-        "name": "updatedBy",
-        "optional": false,
-        "type": "string",
-        "line": 921
-      },
-      {
-        "name": "editReason",
-        "optional": false,
-        "type": "string",
-        "line": 922
-      }
-    ]
-  },
-  "LeaveCase": {
-    "source": "src/domain/types.ts",
-    "line": 925,
-    "fields": [
-      {
-        "name": "id",
-        "optional": false,
-        "type": "string",
-        "line": 926
-      },
-      {
-        "name": "employmentId",
-        "optional": false,
-        "type": "string",
-        "line": 927
-      },
-      {
-        "name": "kind",
-        "optional": false,
-        "type": "LeaveKind",
-        "line": 928
-      },
-      {
-        "name": "startDate",
-        "optional": false,
-        "type": "string",
-        "line": 929
-      },
-      {
-        "name": "endDate",
-        "optional": false,
-        "type": "string | null",
-        "line": 930
-      },
-      {
-        "name": "companyPayRate",
-        "optional": false,
-        "type": "number",
-        "line": 931
-      },
-      {
-        "name": "pensionExceptionApproved",
-        "optional": false,
-        "type": "boolean",
-        "line": 932
-      },
-      {
-        "name": "healthDeferred",
-        "optional": false,
-        "type": "boolean",
-        "line": 933
-      },
-      {
-        "name": "healthPremiumOverride",
-        "optional": false,
-        "type": "number | null",
-        "line": 934
-      },
-      {
-        "name": "employmentBaseOverride",
-        "optional": false,
-        "type": "number | null",
-        "line": 935
-      },
-      {
-        "name": "benefitAmount",
-        "optional": false,
-        "type": "number",
-        "line": 936
-      },
-      {
-        "name": "averageWageExcluded",
-        "optional": false,
-        "type": "boolean",
-        "line": 937
-      },
-      {
-        "name": "yearEndNote",
-        "optional": false,
-        "type": "string",
-        "line": 938
+        "line": 478
       },
       {
         "name": "note",
         "optional": false,
         "type": "string",
-        "line": 939
+        "line": 479
+      }
+    ]
+  },
+  "RetirementSettlement": {
+    "source": "src/domain/types.ts",
+    "line": 482,
+    "fields": [
+      {
+        "name": "planType",
+        "optional": true,
+        "type": "'DB'|'DC'",
+        "line": 483
+      },
+      {
+        "name": "dcSourceAnnualWages",
+        "optional": true,
+        "type": "number",
+        "line": 484
+      },
+      {
+        "name": "dcAnnualWages",
+        "optional": true,
+        "type": "number|null",
+        "line": 485
+      },
+      {
+        "name": "dcAdditionalWages",
+        "optional": true,
+        "type": "number",
+        "line": 486
+      },
+      {
+        "name": "dcPaidContribution",
+        "optional": true,
+        "type": "number|null",
+        "line": 487
+      },
+      {
+        "name": "dcAccountBalance",
+        "optional": true,
+        "type": "number|null",
+        "line": 488
+      },
+      {
+        "name": "dcRequiredContribution",
+        "optional": true,
+        "type": "number",
+        "line": 489
+      },
+      {
+        "name": "dcUnpaidContribution",
+        "optional": true,
+        "type": "number",
+        "line": 490
+      },
+      {
+        "name": "dcExcludedMonths",
+        "optional": true,
+        "type": "number",
+        "line": 491
+      },
+      {
+        "name": "dcExcludedWages",
+        "optional": true,
+        "type": "number",
+        "line": 492
+      },
+      {
+        "name": "dcPriorAnnualContribution",
+        "optional": true,
+        "type": "number|null",
+        "line": 493
+      },
+      {
+        "name": "weeklyContractHours",
+        "optional": true,
+        "type": "number",
+        "line": 494
+      },
+      {
+        "name": "demoSource",
+        "optional": true,
+        "type": "boolean",
+        "line": 495
+      },
+      {
+        "name": "annualBonus",
+        "optional": true,
+        "type": "number|null",
+        "line": 497
+      },
+      {
+        "name": "annualLeaveAllowance",
+        "optional": true,
+        "type": "number|null",
+        "line": 498
+      },
+      {
+        "name": "excludedDays",
+        "optional": true,
+        "type": "number",
+        "line": 499
+      },
+      {
+        "name": "excludedWages",
+        "optional": true,
+        "type": "number",
+        "line": 500
+      },
+      {
+        "name": "interimSettlementDate",
+        "optional": true,
+        "type": "string|null",
+        "line": 501
+      },
+      {
+        "name": "calculationWindowStart",
+        "optional": true,
+        "type": "string",
+        "line": 502
+      },
+      {
+        "name": "calculationWindowEnd",
+        "optional": true,
+        "type": "string",
+        "line": 503
+      },
+      {
+        "name": "calendarDays",
+        "optional": true,
+        "type": "number",
+        "line": 504
+      },
+      {
+        "name": "sourcePayrollIds",
+        "optional": true,
+        "type": "string[]",
+        "line": 505
+      },
+      {
+        "name": "reviewRequired",
+        "optional": true,
+        "type": "boolean",
+        "line": 506
+      },
+      {
+        "name": "manualEdited",
+        "optional": true,
+        "type": "boolean",
+        "line": 507
+      },
+      {
+        "name": "editReason",
+        "optional": true,
+        "type": "string",
+        "line": 508
+      },
+      {
+        "name": "updatedAt",
+        "optional": true,
+        "type": "string",
+        "line": 509
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 510
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 511
+      },
+      {
+        "name": "calculationDate",
+        "optional": false,
+        "type": "string",
+        "line": 512
+      },
+      {
+        "name": "terminationDate",
+        "optional": false,
+        "type": "string",
+        "line": 513
+      },
+      {
+        "name": "serviceDays",
+        "optional": false,
+        "type": "number",
+        "line": 514
+      },
+      {
+        "name": "averageDailyWage",
+        "optional": false,
+        "type": "number",
+        "line": 515
+      },
+      {
+        "name": "ordinaryDailyWage",
+        "optional": false,
+        "type": "number",
+        "line": 516
+      },
+      {
+        "name": "appliedDailyWage",
+        "optional": false,
+        "type": "number",
+        "line": 517
+      },
+      {
+        "name": "retirementPay",
+        "optional": false,
+        "type": "number",
+        "line": 518
+      },
+      {
+        "name": "status",
+        "optional": false,
+        "type": "'DRAFT' | 'CALCULATED' | 'CONFIRMED'",
+        "line": 519
+      },
+      {
+        "name": "ruleVersion",
+        "optional": false,
+        "type": "string",
+        "line": 520
+      },
+      {
+        "name": "note",
+        "optional": false,
+        "type": "string",
+        "line": 521
+      }
+    ]
+  },
+  "YearEndTaxCase": {
+    "source": "src/domain/types.ts",
+    "line": 524,
+    "fields": [
+      {
+        "name": "collection",
+        "optional": true,
+        "type": "{requested:string;received:string;supplement:string;excluded:string;owner:string}",
+        "line": 525
+      },
+      {
+        "name": "documentReview",
+        "optional": true,
+        "type": "import('../modules/payroll/yearEndDocuments').YearEndDocumentCheck[]",
+        "line": 526
+      },
+      {
+        "name": "manualEdited",
+        "optional": true,
+        "type": "boolean",
+        "line": 527
+      },
+      {
+        "name": "editReason",
+        "optional": true,
+        "type": "string",
+        "line": 528
+      },
+      {
+        "name": "updatedAt",
+        "optional": true,
+        "type": "string",
+        "line": 529
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 530
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 531
+      },
+      {
+        "name": "taxYear",
+        "optional": false,
+        "type": "number",
+        "line": 532
+      },
+      {
+        "name": "grossPay",
+        "optional": false,
+        "type": "number",
+        "line": 533
+      },
+      {
+        "name": "incomeTaxWithheld",
+        "optional": false,
+        "type": "number",
+        "line": 534
+      },
+      {
+        "name": "localTaxWithheld",
+        "optional": false,
+        "type": "number",
+        "line": 535
+      },
+      {
+        "name": "basicDeductionCount",
+        "optional": false,
+        "type": "number",
+        "line": 536
+      },
+      {
+        "name": "childCount",
+        "optional": false,
+        "type": "number",
+        "line": 537
+      },
+      {
+        "name": "status",
+        "optional": false,
+        "type": "'DRAFT' | 'REVIEW' | 'CONFIRMED'",
+        "line": 538
+      },
+      {
+        "name": "estimatedFinalTax",
+        "optional": false,
+        "type": "number | null",
+        "line": 539
+      },
+      {
+        "name": "settlementAmount",
+        "optional": false,
+        "type": "number | null",
+        "line": 540
+      },
+      {
+        "name": "ruleVersion",
+        "optional": false,
+        "type": "string",
+        "line": 541
+      }
+    ]
+  },
+  "PayrollItemMaster": {
+    "source": "src/domain/types.ts",
+    "line": 544,
+    "fields": [
+      {
+        "name": "effectiveFrom",
+        "optional": true,
+        "type": "string",
+        "line": 545
+      },
+      {
+        "name": "previousRules",
+        "optional": true,
+        "type": "{from:string;to:string;item:Omit<PayrollItemMaster,'previousRules'>}[]",
+        "line": 546
+      },
+      {
+        "name": "fixedEligibility",
+        "optional": true,
+        "type": "{employmentIds:string[];condition:string}",
+        "line": 547
+      },
+      {
+        "name": "parameters",
+        "optional": true,
+        "type": "import('../modules/payroll/payrollParameters').ApprovedParameter[]",
+        "line": 548
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 549
+      },
+      {
+        "name": "code",
+        "optional": false,
+        "type": "string",
+        "line": 550
+      },
+      {
+        "name": "name",
+        "optional": false,
+        "type": "string",
+        "line": 551
+      },
+      {
+        "name": "category",
+        "optional": false,
+        "type": "PayrollItemCategory",
+        "line": 552
+      },
+      {
+        "name": "calculationMode",
+        "optional": true,
+        "type": "'DEFAULT' | 'FORMULA' | 'MANUAL'",
+        "line": 553
+      },
+      {
+        "name": "formula",
+        "optional": true,
+        "type": "string",
+        "line": 554
+      },
+      {
+        "name": "manualAmount",
+        "optional": true,
+        "type": "number",
+        "line": 555
+      },
+      {
+        "name": "workMultiplier",
+        "optional": true,
+        "type": "number",
+        "line": 556
+      },
+      {
+        "name": "holidayExtraMultiplier",
+        "optional": true,
+        "type": "number",
+        "line": 557
+      },
+      {
+        "name": "calculationMethod",
+        "optional": false,
+        "type": "PayrollCalculationMethod",
+        "line": 558
+      },
+      {
+        "name": "taxable",
+        "optional": false,
+        "type": "boolean",
+        "line": 559
+      },
+      {
+        "name": "active",
+        "optional": false,
+        "type": "boolean",
+        "line": 560
+      },
+      {
+        "name": "sortOrder",
+        "optional": false,
+        "type": "number",
+        "line": 561
+      },
+      {
+        "name": "updatedAt",
+        "optional": true,
+        "type": "string",
+        "line": 562
+      },
+      {
+        "name": "ordinaryWage",
+        "optional": true,
+        "type": "boolean",
+        "line": 563
+      },
+      {
+        "name": "minimumWage",
+        "optional": true,
+        "type": "boolean",
+        "line": 564
+      },
+      {
+        "name": "pensionIncluded",
+        "optional": true,
+        "type": "boolean",
+        "line": 565
+      },
+      {
+        "name": "healthIncluded",
+        "optional": true,
+        "type": "boolean",
+        "line": 566
+      },
+      {
+        "name": "employmentIncluded",
+        "optional": true,
+        "type": "boolean",
+        "line": 567
+      }
+    ]
+  },
+  "EmployeeView": {
+    "source": "src/domain/types.ts",
+    "line": 570,
+    "fields": [
+      {
+        "name": "departureReasonCode",
+        "optional": true,
+        "type": "string",
+        "line": 571
+      },
+      {
+        "name": "departureReason",
+        "optional": true,
+        "type": "string",
+        "line": 572
+      },
+      {
+        "name": "occupationCode",
+        "optional": true,
+        "type": "string",
+        "line": 573
+      },
+      {
+        "name": "occupationCodeManual",
+        "optional": true,
+        "type": "boolean",
+        "line": 574
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 575
+      },
+      {
+        "name": "personId",
+        "optional": false,
+        "type": "string",
+        "line": 576
+      },
+      {
+        "name": "employeeNumber",
+        "optional": false,
+        "type": "string",
+        "line": 577
+      },
+      {
+        "name": "name",
+        "optional": false,
+        "type": "string",
+        "line": 578
+      },
+      {
+        "name": "englishName",
+        "optional": false,
+        "type": "string",
+        "line": 579
+      },
+      {
+        "name": "birthDate",
+        "optional": false,
+        "type": "string",
+        "line": 580
+      },
+      {
+        "name": "gender",
+        "optional": false,
+        "type": "Gender",
+        "line": 581
+      },
+      {
+        "name": "domesticForeignType",
+        "optional": false,
+        "type": "DomesticForeignType",
+        "line": 582
+      },
+      {
+        "name": "nationality",
+        "optional": false,
+        "type": "string",
+        "line": 583
+      },
+      {
+        "name": "mobile",
+        "optional": false,
+        "type": "string",
+        "line": 584
+      },
+      {
+        "name": "email",
+        "optional": false,
+        "type": "string",
+        "line": 585
+      },
+      {
+        "name": "address",
+        "optional": false,
+        "type": "string",
+        "line": 586
+      },
+      {
+        "name": "syntheticIdentifier",
+        "optional": false,
+        "type": "string",
+        "line": 587
+      },
+      {
+        "name": "bankName",
+        "optional": false,
+        "type": "string",
+        "line": 588
+      },
+      {
+        "name": "bankAccount",
+        "optional": false,
+        "type": "string",
+        "line": 589
+      },
+      {
+        "name": "hireDate",
+        "optional": false,
+        "type": "string",
+        "line": 590
+      },
+      {
+        "name": "terminationDate",
+        "optional": false,
+        "type": "string | null",
+        "line": 591
+      },
+      {
+        "name": "employmentType",
+        "optional": false,
+        "type": "EmploymentType",
+        "line": 592
+      },
+      {
+        "name": "status",
+        "optional": false,
+        "type": "EmploymentStatus",
+        "line": 593
+      },
+      {
+        "name": "organizationId",
+        "optional": false,
+        "type": "string",
+        "line": 594
+      },
+      {
+        "name": "organizationName",
+        "optional": false,
+        "type": "string",
+        "line": 595
+      },
+      {
+        "name": "grade",
+        "optional": false,
+        "type": "string",
+        "line": 596
+      },
+      {
+        "name": "title",
+        "optional": false,
+        "type": "string",
+        "line": 597
+      },
+      {
+        "name": "job",
+        "optional": false,
+        "type": "string",
+        "line": 598
+      },
+      {
+        "name": "workLocation",
+        "optional": false,
+        "type": "string",
+        "line": 599
+      },
+      {
+        "name": "annualSalary",
+        "optional": false,
+        "type": "number",
+        "line": 600
+      }
+    ]
+  },
+  "EmployeeMasterDetail": {
+    "source": "src/domain/types.ts",
+    "line": 603,
+    "fields": [
+      {
+        "name": "employee",
+        "optional": false,
+        "type": "EmployeeView",
+        "line": 604
+      },
+      {
+        "name": "person",
+        "optional": false,
+        "type": "Person",
+        "line": 605
+      },
+      {
+        "name": "address",
+        "optional": false,
+        "type": "Address | null",
+        "line": 606
+      },
+      {
+        "name": "dependents",
+        "optional": false,
+        "type": "Dependent[]",
+        "line": 607
+      },
+      {
+        "name": "visas",
+        "optional": false,
+        "type": "Visa[]",
+        "line": 608
+      },
+      {
+        "name": "bankAccounts",
+        "optional": false,
+        "type": "BankAccount[]",
+        "line": 609
+      },
+      {
+        "name": "taxProfile",
+        "optional": false,
+        "type": "TaxProfile | null",
+        "line": 610
+      },
+      {
+        "name": "socialInsuranceProfile",
+        "optional": false,
+        "type": "SocialInsuranceProfile | null",
+        "line": 611
+      },
+      {
+        "name": "militaryServiceProfile",
+        "optional": false,
+        "type": "MilitaryServiceProfile | null",
+        "line": 612
+      },
+      {
+        "name": "educations",
+        "optional": false,
+        "type": "Education[]",
+        "line": 613
+      },
+      {
+        "name": "careers",
+        "optional": false,
+        "type": "CareerHistory[]",
+        "line": 614
+      },
+      {
+        "name": "certifications",
+        "optional": false,
+        "type": "Certification[]",
+        "line": 615
+      },
+      {
+        "name": "skills",
+        "optional": false,
+        "type": "EmployeeSkill[]",
+        "line": 616
+      },
+      {
+        "name": "resumes",
+        "optional": false,
+        "type": "ResumeDocument[]",
+        "line": 617
+      },
+      {
+        "name": "attendanceSetting",
+        "optional": false,
+        "type": "AttendanceSetting | null",
+        "line": 618
+      },
+      {
+        "name": "workSchedule",
+        "optional": false,
+        "type": "WorkSchedule | null",
+        "line": 619
+      },
+      {
+        "name": "managerRelationship",
+        "optional": false,
+        "type": "ManagerRelationship | null",
+        "line": 620
+      },
+      {
+        "name": "assignmentHistory",
+        "optional": false,
+        "type": "Assignment[]",
+        "line": 621
+      },
+      {
+        "name": "compensationHistory",
+        "optional": false,
+        "type": "CompensationSnapshot[]",
+        "line": 622
+      },
+      {
+        "name": "personnelEvents",
+        "optional": false,
+        "type": "PersonnelEvent[]",
+        "line": 623
+      }
+    ]
+  },
+  "PayrollDependentInfo": {
+    "source": "src/domain/types.ts",
+    "line": 626,
+    "fields": [
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 627
+      },
+      {
+        "name": "asOfDate",
+        "optional": false,
+        "type": "string",
+        "line": 628
+      },
+      {
+        "name": "dependents",
+        "optional": false,
+        "type": "Dependent[]",
+        "line": 629
+      },
+      {
+        "name": "basicDeductionCount",
+        "optional": false,
+        "type": "number",
+        "line": 630
+      },
+      {
+        "name": "childDeductionCount",
+        "optional": false,
+        "type": "number",
+        "line": 631
+      }
+    ]
+  },
+  "SeedBundle": {
+    "source": "src/domain/types.ts",
+    "line": 634,
+    "fields": [
+      {
+        "name": "resignations",
+        "optional": true,
+        "type": "import('../modules/payroll/resignation').Resignation[]",
+        "line": 635
+      },
+      {
+        "name": "employmentLetters",
+        "optional": true,
+        "type": "import('../modules/contracts/repository').Book",
+        "line": 636
+      },
+      {
+        "name": "performance",
+        "optional": true,
+        "type": "import('../modules/performance/repository').RecordRow[]",
+        "line": 637
+      },
+      {
+        "name": "company",
+        "optional": false,
+        "type": "Company",
+        "line": 638
+      },
+      {
+        "name": "organizations",
+        "optional": false,
+        "type": "Organization[]",
+        "line": 639
+      },
+      {
+        "name": "persons",
+        "optional": false,
+        "type": "Person[]",
+        "line": 640
+      },
+      {
+        "name": "addresses",
+        "optional": false,
+        "type": "Address[]",
+        "line": 641
+      },
+      {
+        "name": "dependents",
+        "optional": false,
+        "type": "Dependent[]",
+        "line": 642
+      },
+      {
+        "name": "visas",
+        "optional": false,
+        "type": "Visa[]",
+        "line": 643
+      },
+      {
+        "name": "bankAccounts",
+        "optional": false,
+        "type": "BankAccount[]",
+        "line": 644
+      },
+      {
+        "name": "employments",
+        "optional": false,
+        "type": "Employment[]",
+        "line": 645
+      },
+      {
+        "name": "assignments",
+        "optional": false,
+        "type": "Assignment[]",
+        "line": 646
+      },
+      {
+        "name": "compensations",
+        "optional": false,
+        "type": "CompensationSnapshot[]",
+        "line": 647
+      },
+      {
+        "name": "taxProfiles",
+        "optional": false,
+        "type": "TaxProfile[]",
+        "line": 648
+      },
+      {
+        "name": "socialInsuranceProfiles",
+        "optional": false,
+        "type": "SocialInsuranceProfile[]",
+        "line": 649
+      },
+      {
+        "name": "militaryServiceProfiles",
+        "optional": false,
+        "type": "MilitaryServiceProfile[]",
+        "line": 650
+      },
+      {
+        "name": "educations",
+        "optional": false,
+        "type": "Education[]",
+        "line": 651
+      },
+      {
+        "name": "careers",
+        "optional": false,
+        "type": "CareerHistory[]",
+        "line": 652
+      },
+      {
+        "name": "certifications",
+        "optional": false,
+        "type": "Certification[]",
+        "line": 653
+      },
+      {
+        "name": "skills",
+        "optional": false,
+        "type": "EmployeeSkill[]",
+        "line": 654
+      },
+      {
+        "name": "resumes",
+        "optional": false,
+        "type": "ResumeDocument[]",
+        "line": 655
+      },
+      {
+        "name": "workSchedules",
+        "optional": false,
+        "type": "WorkSchedule[]",
+        "line": 656
+      },
+      {
+        "name": "attendanceSettings",
+        "optional": false,
+        "type": "AttendanceSetting[]",
+        "line": 657
+      },
+      {
+        "name": "managerRelationships",
+        "optional": false,
+        "type": "ManagerRelationship[]",
+        "line": 658
+      },
+      {
+        "name": "personnelEvents",
+        "optional": false,
+        "type": "PersonnelEvent[]",
+        "line": 659
+      },
+      {
+        "name": "auditLogs",
+        "optional": false,
+        "type": "AuditLog[]",
+        "line": 660
+      },
+      {
+        "name": "payrollRuns",
+        "optional": false,
+        "type": "PayrollRun[]",
+        "line": 661
+      },
+      {
+        "name": "payrollEntries",
+        "optional": false,
+        "type": "PayrollEntry[]",
+        "line": 662
+      },
+      {
+        "name": "payrollResults",
+        "optional": false,
+        "type": "PayrollResult[]",
+        "line": 663
+      },
+      {
+        "name": "attendanceMonthlySummaries",
+        "optional": false,
+        "type": "AttendanceMonthlySummary[]",
+        "line": 664
+      },
+      {
+        "name": "annualLeaveLedgers",
+        "optional": false,
+        "type": "AnnualLeaveLedger[]",
+        "line": 665
+      },
+      {
+        "name": "dailyWorkers",
+        "optional": false,
+        "type": "DailyWorker[]",
+        "line": 666
+      },
+      {
+        "name": "dailyWorkRecords",
+        "optional": false,
+        "type": "DailyWorkRecord[]",
+        "line": 667
+      },
+      {
+        "name": "retirementSettlements",
+        "optional": false,
+        "type": "RetirementSettlement[]",
+        "line": 668
+      },
+      {
+        "name": "yearEndTaxCases",
+        "optional": false,
+        "type": "YearEndTaxCase[]",
+        "line": 669
+      },
+      {
+        "name": "payrollItemMasters",
+        "optional": false,
+        "type": "PayrollItemMaster[]",
+        "line": 670
+      },
+      {
+        "name": "attendanceDailyRecords",
+        "optional": true,
+        "type": "AttendanceDailyRecord[]",
+        "line": 671
+      },
+      {
+        "name": "leaveCases",
+        "optional": true,
+        "type": "LeaveCase[]",
+        "line": 672
+      },
+      {
+        "name": "payrollSettingsHistory",
+        "optional": true,
+        "type": "{id:string; items:PayrollItemMaster[]}[]",
+        "line": 673
+      }
+    ]
+  },
+  "PersonnelActionInput": {
+    "source": "src/domain/types.ts",
+    "line": 676,
+    "fields": [
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 677
+      },
+      {
+        "name": "eventType",
+        "optional": false,
+        "type": "PersonnelEventType",
+        "line": 678
+      },
+      {
+        "name": "effectiveDate",
+        "optional": false,
+        "type": "string",
+        "line": 679
+      },
+      {
+        "name": "value",
+        "optional": false,
+        "type": "string",
+        "line": 680
+      },
+      {
+        "name": "reason",
+        "optional": false,
+        "type": "string",
+        "line": 681
+      }
+    ]
+  },
+  "DependentInput": {
+    "source": "src/domain/types.ts",
+    "line": 684,
+    "fields": [
+      {
+        "name": "id",
+        "optional": true,
+        "type": "string",
+        "line": 685
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 686
+      },
+      {
+        "name": "relation",
+        "optional": false,
+        "type": "Dependent['relation']",
+        "line": 687
+      },
+      {
+        "name": "name",
+        "optional": false,
+        "type": "string",
+        "line": 688
+      },
+      {
+        "name": "birthDate",
+        "optional": false,
+        "type": "string",
+        "line": 689
+      },
+      {
+        "name": "cohabitation",
+        "optional": false,
+        "type": "boolean",
+        "line": 690
+      },
+      {
+        "name": "disabilityStatus",
+        "optional": false,
+        "type": "boolean",
+        "line": 691
+      },
+      {
+        "name": "basicDeductionEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 692
+      },
+      {
+        "name": "childDeductionEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 693
+      },
+      {
+        "name": "effectiveStartDate",
+        "optional": false,
+        "type": "string",
+        "line": 694
+      },
+      {
+        "name": "effectiveEndDate",
+        "optional": false,
+        "type": "string | null",
+        "line": 695
+      }
+    ]
+  },
+  "ManagerRelationshipInput": {
+    "source": "src/domain/types.ts",
+    "line": 698,
+    "fields": [
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 699
+      },
+      {
+        "name": "directManagerId",
+        "optional": false,
+        "type": "string | null",
+        "line": 700
+      },
+      {
+        "name": "hrManagerId",
+        "optional": false,
+        "type": "string | null",
+        "line": 701
+      },
+      {
+        "name": "leaveApproverId",
+        "optional": false,
+        "type": "string | null",
+        "line": 702
+      },
+      {
+        "name": "attendanceApproverId",
+        "optional": false,
+        "type": "string | null",
+        "line": 703
+      },
+      {
+        "name": "performanceReviewerId",
+        "optional": false,
+        "type": "string | null",
+        "line": 704
+      }
+    ]
+  },
+  "DatabaseExport": {
+    "source": "src/domain/types.ts",
+    "line": 707,
+    "fields": [
+      {
+        "name": "exportedAt",
+        "optional": false,
+        "type": "string",
+        "line": 708
+      },
+      {
+        "name": "schemaVersion",
+        "optional": false,
+        "type": "number",
+        "line": 709
+      },
+      {
+        "name": "data",
+        "optional": false,
+        "type": "SeedBundle",
+        "line": 710
+      }
+    ]
+  },
+  "FilingFormValues": {
+    "source": "src/domain/types.ts",
+    "line": 719,
+    "fields": [
+      {
+        "name": "incomeName",
+        "optional": false,
+        "type": "string",
+        "line": 719
+      },
+      {
+        "name": "incomeCode",
+        "optional": false,
+        "type": "string",
+        "line": 719
+      },
+      {
+        "name": "headcount",
+        "optional": false,
+        "type": "number",
+        "line": 719
+      },
+      {
+        "name": "grossPay",
+        "optional": false,
+        "type": "number",
+        "line": 719
+      },
+      {
+        "name": "incomeTax",
+        "optional": false,
+        "type": "number",
+        "line": 719
+      },
+      {
+        "name": "localIncomeTax",
+        "optional": false,
+        "type": "number",
+        "line": 719
+      },
+      {
+        "name": "note",
+        "optional": false,
+        "type": "string",
+        "line": 719
+      },
+      {
+        "name": "updatedAt",
+        "optional": true,
+        "type": "string",
+        "line": 719
+      },
+      {
+        "name": "editReason",
+        "optional": true,
+        "type": "string",
+        "line": 719
+      }
+    ]
+  },
+  "PayrollRun": {
+    "source": "src/domain/types.ts",
+    "line": 720,
+    "fields": [
+      {
+        "name": "settlementSnapshot",
+        "optional": true,
+        "type": "import(\"../modules/payroll/companyInfo\").SettlementSetting[]",
+        "line": 721
+      },
+      {
+        "name": "filingFormOverrides",
+        "optional": true,
+        "type": "FilingFormValues",
+        "line": 723
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 724
+      },
+      {
+        "name": "companyId",
+        "optional": false,
+        "type": "string",
+        "line": 725
+      },
+      {
+        "name": "period",
+        "optional": false,
+        "type": "string",
+        "line": 726
+      },
+      {
+        "name": "payDate",
+        "optional": false,
+        "type": "string",
+        "line": 727
+      },
+      {
+        "name": "status",
+        "optional": false,
+        "type": "PayrollRunStatus",
+        "line": 728
+      },
+      {
+        "name": "ruleVersion",
+        "optional": false,
+        "type": "string",
+        "line": 729
+      },
+      {
+        "name": "note",
+        "optional": false,
+        "type": "string",
+        "line": 730
+      },
+      {
+        "name": "createdAt",
+        "optional": false,
+        "type": "string",
+        "line": 731
+      },
+      {
+        "name": "calculatedAt",
+        "optional": false,
+        "type": "string | null",
+        "line": 732
+      },
+      {
+        "name": "validatedAt",
+        "optional": false,
+        "type": "string | null",
+        "line": 733
+      },
+      {
+        "name": "confirmedAt",
+        "optional": false,
+        "type": "string | null",
+        "line": 734
+      },
+      {
+        "name": "paidAt",
+        "optional": true,
+        "type": "string | null",
+        "line": 735
+      },
+      {
+        "name": "closedAt",
+        "optional": false,
+        "type": "string | null",
+        "line": 736
+      },
+      {
+        "name": "itemOverrides",
+        "optional": true,
+        "type": "Record<string, boolean>",
+        "line": 737
+      },
+      {
+        "name": "itemSnapshot",
+        "optional": true,
+        "type": "PayrollItemMaster[]",
+        "line": 738
+      },
+      {
+        "name": "attendanceStale",
+        "optional": true,
+        "type": "boolean",
+        "line": 739
+      }
+    ]
+  },
+  "PayrollEntry": {
+    "source": "src/domain/types.ts",
+    "line": 743,
+    "fields": [
+      {
+        "name": "performanceAward",
+        "optional": true,
+        "type": "{scenario:string;previousSalary:number;bonus:number}",
+        "line": 744
+      },
+      {
+        "name": "timeLinks",
+        "optional": true,
+        "type": "import('../modules/entitlements/model').Payment[]",
+        "line": 745
+      },
+      {
+        "name": "premiumSourceSignature",
+        "optional": true,
+        "type": "string",
+        "line": 746
+      },
+      {
+        "name": "insuranceQualificationSnapshot",
+        "optional": true,
+        "type": "import('../modules/payroll/insuranceQualification').QualificationSnapshot",
+        "line": 748
+      },
+      {
+        "name": "attendanceBasisSnapshot",
+        "optional": true,
+        "type": "import(\"../modules/attendance/attendanceBasis\").AttendanceBasis",
+        "line": 750
+      },
+      {
+        "name": "settlementInput",
+        "optional": true,
+        "type": "import(\"../modules/payroll/settlementRules\").SettlementInput",
+        "line": 752
+      },
+      {
+        "name": "classificationAdjustment",
+        "optional": true,
+        "type": "number",
+        "line": 753
+      },
+      {
+        "name": "ordinaryMonthlyHoursSnapshot",
+        "optional": true,
+        "type": "number",
+        "line": 755
+      },
+      {
+        "name": "calculationInputs",
+        "optional": true,
+        "type": "{ordinaryMonthlyHours:number;overtimeHours:number;nightHours:number;holidayHours:number;holidayOvertimeHours:number}|null",
+        "line": 757
+      },
+      {
+        "name": "deriveEmploymentBase",
+        "optional": true,
+        "type": "boolean",
+        "line": 758
+      },
+      {
+        "name": "nonTaxEligibility",
+        "optional": true,
+        "type": "import('../modules/payroll/nonTaxRules').NonTaxEligibility",
+        "line": 759
+      },
+      {
+        "name": "insuranceOverrides",
+        "optional": true,
+        "type": "InsuranceOverrides",
+        "line": 761
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 762
+      },
+      {
+        "name": "runId",
+        "optional": false,
+        "type": "string",
+        "line": 763
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 764
+      },
+      {
+        "name": "employeeNumberSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 765
+      },
+      {
+        "name": "employeeNameSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 766
+      },
+      {
+        "name": "organizationNameSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 767
+      },
+      {
+        "name": "gradeSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 768
+      },
+      {
+        "name": "titleSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 769
+      },
+      {
+        "name": "jobSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 770
+      },
+      {
+        "name": "hireDateSnapshot",
+        "optional": false,
+        "type": "string",
+        "line": 771
+      },
+      {
+        "name": "terminationDateSnapshot",
+        "optional": false,
+        "type": "string | null",
+        "line": 772
+      },
+      {
+        "name": "annualSalarySnapshot",
+        "optional": false,
+        "type": "number",
+        "line": 773
+      },
+      {
+        "name": "monthlyBasePay",
+        "optional": false,
+        "type": "number",
+        "line": 774
+      },
+      {
+        "name": "prorationRate",
+        "optional": false,
+        "type": "number",
+        "line": 775
+      },
+      {
+        "name": "taxableAllowance",
+        "optional": false,
+        "type": "number",
+        "line": 776
+      },
+      {
+        "name": "nonTaxableAllowance",
+        "optional": false,
+        "type": "number",
+        "line": 777
+      },
+      {
+        "name": "overtimePay",
+        "optional": false,
+        "type": "number",
+        "line": 778
+      },
+      {
+        "name": "bonus",
+        "optional": false,
+        "type": "number",
+        "line": 779
+      },
+      {
+        "name": "retroPay",
+        "optional": false,
+        "type": "number",
+        "line": 780
+      },
+      {
+        "name": "otherEarnings",
+        "optional": false,
+        "type": "number",
+        "line": 781
+      },
+      {
+        "name": "unpaidDeduction",
+        "optional": false,
+        "type": "number",
+        "line": 782
+      },
+      {
+        "name": "otherDeductions",
+        "optional": false,
+        "type": "number",
+        "line": 783
+      },
+      {
+        "name": "pensionBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 784
+      },
+      {
+        "name": "healthBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 785
+      },
+      {
+        "name": "employmentInsuranceBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 786
+      },
+      {
+        "name": "nationalPensionEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 787
+      },
+      {
+        "name": "healthInsuranceEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 788
+      },
+      {
+        "name": "employmentInsuranceEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 789
+      },
+      {
+        "name": "industrialAccidentInsuranceEligible",
+        "optional": false,
+        "type": "boolean",
+        "line": 790
+      },
+      {
+        "name": "basicDeductionCount",
+        "optional": false,
+        "type": "number",
+        "line": 791
+      },
+      {
+        "name": "childDeductionCount",
+        "optional": false,
+        "type": "number",
+        "line": 792
+      },
+      {
+        "name": "incomeTaxManual",
+        "optional": false,
+        "type": "number",
+        "line": 793
+      },
+      {
+        "name": "itemAmounts",
+        "optional": true,
+        "type": "Record<string, number>",
+        "line": 794
+      },
+      {
+        "name": "attendanceRevision",
+        "optional": true,
+        "type": "number",
+        "line": 795
+      },
+      {
+        "name": "memo",
+        "optional": false,
+        "type": "string",
+        "line": 796
+      },
+      {
+        "name": "status",
+        "optional": false,
+        "type": "PayrollEntryStatus",
+        "line": 797
       },
       {
         "name": "updatedAt",
         "optional": false,
         "type": "string",
+        "line": 798
+      }
+    ]
+  },
+  "PayrollResult": {
+    "source": "src/domain/types.ts",
+    "line": 801,
+    "fields": [
+      {
+        "name": "timeLinks",
+        "optional": true,
+        "type": "import('../modules/entitlements/model').Payment[]",
+        "line": 802
+      },
+      {
+        "name": "calculationEvidence",
+        "optional": true,
+        "type": "{code:string;name:string;formula:string;variables:Record<string,number>;amount:number;source:string}[]",
+        "line": 803
+      },
+      {
+        "name": "appliedSettlements",
+        "optional": true,
+        "type": "Record<string,number>",
+        "line": 804
+      },
+      {
+        "name": "nonTaxInsuranceBreakdown",
+        "optional": true,
+        "type": "{code:string;name:string;paid:number;exempt:number;taxable:number;pension:number;health:number;employment:number;basis:string}[]",
+        "line": 806
+      },
+      {
+        "name": "insuranceBaseCheck",
+        "optional": true,
+        "type": "{pension:number;health:number;employment:number;employmentApplied:number}",
+        "line": 807
+      },
+      {
+        "name": "appliedItemAmounts",
+        "optional": true,
+        "type": "Record<string,number>",
+        "line": 808
+      },
+      {
+        "name": "payrollRuleVersion",
+        "optional": true,
+        "type": "string",
+        "line": 809
+      },
+      {
+        "name": "insuranceRuleVersion",
+        "optional": true,
+        "type": "string",
+        "line": 810
+      },
+      {
+        "name": "taxTableVersion",
+        "optional": true,
+        "type": "string",
+        "line": 811
+      },
+      {
+        "name": "relevantRates",
+        "optional": true,
+        "type": "Record<string,number|string>",
+        "line": 812
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 813
+      },
+      {
+        "name": "runId",
+        "optional": false,
+        "type": "string",
+        "line": 814
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 815
+      },
+      {
+        "name": "basePay",
+        "optional": false,
+        "type": "number",
+        "line": 816
+      },
+      {
+        "name": "taxableEarnings",
+        "optional": false,
+        "type": "number",
+        "line": 817
+      },
+      {
+        "name": "nonTaxableEarnings",
+        "optional": false,
+        "type": "number",
+        "line": 818
+      },
+      {
+        "name": "grossPay",
+        "optional": false,
+        "type": "number",
+        "line": 819
+      },
+      {
+        "name": "nationalPension",
+        "optional": false,
+        "type": "number",
+        "line": 820
+      },
+      {
+        "name": "healthInsurance",
+        "optional": false,
+        "type": "number",
+        "line": 821
+      },
+      {
+        "name": "longTermCareInsurance",
+        "optional": false,
+        "type": "number",
+        "line": 822
+      },
+      {
+        "name": "employmentInsurance",
+        "optional": false,
+        "type": "number",
+        "line": 823
+      },
+      {
+        "name": "incomeTax",
+        "optional": false,
+        "type": "number",
+        "line": 824
+      },
+      {
+        "name": "localIncomeTax",
+        "optional": false,
+        "type": "number",
+        "line": 825
+      },
+      {
+        "name": "otherDeductions",
+        "optional": false,
+        "type": "number",
+        "line": 826
+      },
+      {
+        "name": "totalDeductions",
+        "optional": false,
+        "type": "number",
+        "line": 827
+      },
+      {
+        "name": "netPay",
+        "optional": false,
+        "type": "number",
+        "line": 828
+      },
+      {
+        "name": "calculatedAt",
+        "optional": false,
+        "type": "string",
+        "line": 829
+      },
+      {
+        "name": "ruleVersion",
+        "optional": false,
+        "type": "string",
+        "line": 830
+      },
+      {
+        "name": "premiumCalculationDetails",
+        "optional": true,
+        "type": "{code:string;monthlyHours:number;companyPayRate:number;hours:number;hourlyRate:number;amount:number}[]",
+        "line": 831
+      },
+      {
+        "name": "warnings",
+        "optional": false,
+        "type": "string[]",
+        "line": 832
+      },
+      {
+        "name": "errors",
+        "optional": false,
+        "type": "string[]",
+        "line": 833
+      }
+    ]
+  },
+  "PayrollEntryInput": {
+    "source": "src/domain/types.ts",
+    "line": 837,
+    "fields": [
+      {
+        "name": "settlementInput",
+        "optional": true,
+        "type": "import(\"../modules/payroll/settlementRules\").SettlementInput",
+        "line": 838
+      },
+      {
+        "name": "classificationAdjustment",
+        "optional": true,
+        "type": "number",
+        "line": 839
+      },
+      {
+        "name": "calculationInputs",
+        "optional": true,
+        "type": "{ordinaryMonthlyHours:number;overtimeHours:number;nightHours:number;holidayHours:number;holidayOvertimeHours:number}|null",
+        "line": 841
+      },
+      {
+        "name": "deriveEmploymentBase",
+        "optional": true,
+        "type": "boolean",
+        "line": 842
+      },
+      {
+        "name": "nonTaxEligibility",
+        "optional": true,
+        "type": "import('../modules/payroll/nonTaxRules').NonTaxEligibility",
+        "line": 843
+      },
+      {
+        "name": "monthlyBasePay",
+        "optional": true,
+        "type": "number",
+        "line": 845
+      },
+      {
+        "name": "insuranceOverrides",
+        "optional": true,
+        "type": "InsuranceOverrides",
+        "line": 846
+      },
+      {
+        "name": "id",
+        "optional": true,
+        "type": "string",
+        "line": 847
+      },
+      {
+        "name": "runId",
+        "optional": false,
+        "type": "string",
+        "line": 848
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 849
+      },
+      {
+        "name": "prorationRate",
+        "optional": false,
+        "type": "number",
+        "line": 850
+      },
+      {
+        "name": "taxableAllowance",
+        "optional": false,
+        "type": "number",
+        "line": 851
+      },
+      {
+        "name": "nonTaxableAllowance",
+        "optional": false,
+        "type": "number",
+        "line": 852
+      },
+      {
+        "name": "overtimePay",
+        "optional": false,
+        "type": "number",
+        "line": 853
+      },
+      {
+        "name": "bonus",
+        "optional": false,
+        "type": "number",
+        "line": 854
+      },
+      {
+        "name": "retroPay",
+        "optional": false,
+        "type": "number",
+        "line": 855
+      },
+      {
+        "name": "otherEarnings",
+        "optional": false,
+        "type": "number",
+        "line": 856
+      },
+      {
+        "name": "unpaidDeduction",
+        "optional": false,
+        "type": "number",
+        "line": 857
+      },
+      {
+        "name": "otherDeductions",
+        "optional": false,
+        "type": "number",
+        "line": 858
+      },
+      {
+        "name": "pensionBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 859
+      },
+      {
+        "name": "healthBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 860
+      },
+      {
+        "name": "employmentInsuranceBaseMonthly",
+        "optional": false,
+        "type": "number",
+        "line": 861
+      },
+      {
+        "name": "incomeTaxManual",
+        "optional": false,
+        "type": "number",
+        "line": 862
+      },
+      {
+        "name": "itemAmounts",
+        "optional": true,
+        "type": "Record<string, number>",
+        "line": 863
+      },
+      {
+        "name": "attendanceRevision",
+        "optional": true,
+        "type": "number",
+        "line": 864
+      },
+      {
+        "name": "memo",
+        "optional": false,
+        "type": "string",
+        "line": 865
+      }
+    ]
+  },
+  "PayrollRunInput": {
+    "source": "src/domain/types.ts",
+    "line": 868,
+    "fields": [
+      {
+        "name": "period",
+        "optional": false,
+        "type": "string",
+        "line": 869
+      },
+      {
+        "name": "payDate",
+        "optional": false,
+        "type": "string",
+        "line": 870
+      },
+      {
+        "name": "note",
+        "optional": false,
+        "type": "string",
+        "line": 871
+      }
+    ]
+  },
+  "PayrollRunSummary": {
+    "source": "src/domain/types.ts",
+    "line": 874,
+    "fields": [
+      {
+        "name": "run",
+        "optional": false,
+        "type": "PayrollRun",
+        "line": 875
+      },
+      {
+        "name": "employeeCount",
+        "optional": false,
+        "type": "number",
+        "line": 876
+      },
+      {
+        "name": "grossPay",
+        "optional": false,
+        "type": "number",
+        "line": 877
+      },
+      {
+        "name": "deductions",
+        "optional": false,
+        "type": "number",
+        "line": 878
+      },
+      {
+        "name": "netPay",
+        "optional": false,
+        "type": "number",
+        "line": 879
+      },
+      {
+        "name": "warningCount",
+        "optional": false,
+        "type": "number",
+        "line": 880
+      },
+      {
+        "name": "errorCount",
+        "optional": false,
+        "type": "number",
+        "line": 881
+      }
+    ]
+  },
+  "AttendanceDailyRecord": {
+    "source": "src/domain/types.ts",
+    "line": 885,
+    "fields": [
+      {
+        "name": "timeOffId",
+        "optional": true,
+        "type": "string",
+        "line": 886
+      },
+      {
+        "name": "dayKind",
+        "optional": true,
+        "type": "import('../modules/attendance/premiumTime').WorkDayKind",
+        "line": 887
+      },
+      {
+        "name": "regularAdditionalHours",
+        "optional": true,
+        "type": "number",
+        "line": 888
+      },
+      {
+        "name": "premiumReview",
+        "optional": true,
+        "type": "string[]",
+        "line": 889
+      },
+      {
+        "name": "scheduledHours",
+        "optional": true,
+        "type": "number",
+        "line": 890
+      },
+      {
+        "name": "confirmedAt",
+        "optional": true,
+        "type": "string",
+        "line": 892
+      },
+      {
+        "name": "manualEdited",
+        "optional": true,
+        "type": "boolean",
+        "line": 893
+      },
+      {
+        "name": "source",
+        "optional": true,
+        "type": "string",
+        "line": 894
+      },
+      {
+        "name": "exceptionWork",
+        "optional": true,
+        "type": "boolean",
+        "line": 895
+      },
+      {
+        "name": "payTreatment",
+        "optional": true,
+        "type": "'PAID'|'UNPAID'|'BENEFIT'",
+        "line": 896
+      },
+      {
+        "name": "offKind",
+        "optional": true,
+        "type": "'PERSONAL'|'WEEKEND'|'STATUTORY'|'COMPANY'",
+        "line": 897
+      },
+      {
+        "name": "note",
+        "optional": true,
+        "type": "string",
+        "line": 898
+      },
+      {
+        "name": "paidCreditHours",
+        "optional": true,
+        "type": "number",
+        "line": 899
+      },
+      {
+        "name": "attachments",
+        "optional": true,
+        "type": "import(\"./attachments\").StoredFile[]",
+        "line": 900
+      },
+      {
+        "name": "activity",
+        "optional": true,
+        "type": "AttendanceActivity",
+        "line": 901
+      },
+      {
+        "name": "nonWorkKind",
+        "optional": true,
+        "type": "'ANNUAL_LEAVE'|'OFF'|'SICK'",
+        "line": 902
+      },
+      {
+        "name": "nonWorkStartTime",
+        "optional": true,
+        "type": "string",
+        "line": 903
+      },
+      {
+        "name": "nonWorkEndTime",
+        "optional": true,
+        "type": "string",
+        "line": 904
+      },
+      {
+        "name": "nonWorkNextDay",
+        "optional": true,
+        "type": "boolean",
+        "line": 905
+      },
+      {
+        "name": "leaveHours",
+        "optional": true,
+        "type": "number",
+        "line": 906
+      },
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 907
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 908
+      },
+      {
+        "name": "workDate",
+        "optional": false,
+        "type": "string",
+        "line": 909
+      },
+      {
+        "name": "startTime",
+        "optional": false,
+        "type": "string",
+        "line": 910
+      },
+      {
+        "name": "endTime",
+        "optional": false,
+        "type": "string",
+        "line": 911
+      },
+      {
+        "name": "endNextDay",
+        "optional": false,
+        "type": "boolean",
+        "line": 912
+      },
+      {
+        "name": "breakStart",
+        "optional": false,
+        "type": "string",
+        "line": 913
+      },
+      {
+        "name": "breakMinutes",
+        "optional": false,
+        "type": "number",
+        "line": 914
+      },
+      {
+        "name": "holiday",
+        "optional": false,
+        "type": "boolean",
+        "line": 915
+      },
+      {
+        "name": "absence",
+        "optional": false,
+        "type": "boolean",
+        "line": 916
+      },
+      {
+        "name": "workedHours",
+        "optional": false,
+        "type": "number",
+        "line": 917
+      },
+      {
+        "name": "overtimeHours",
+        "optional": false,
+        "type": "number",
+        "line": 918
+      },
+      {
+        "name": "nightHours",
+        "optional": false,
+        "type": "number",
+        "line": 919
+      },
+      {
+        "name": "holidayHours",
+        "optional": false,
+        "type": "number",
+        "line": 920
+      },
+      {
+        "name": "holidayOvertimeHours",
+        "optional": false,
+        "type": "number",
+        "line": 921
+      },
+      {
+        "name": "updatedAt",
+        "optional": false,
+        "type": "string",
+        "line": 922
+      },
+      {
+        "name": "updatedBy",
+        "optional": false,
+        "type": "string",
+        "line": 923
+      },
+      {
+        "name": "editReason",
+        "optional": false,
+        "type": "string",
+        "line": 924
+      }
+    ]
+  },
+  "LeaveCase": {
+    "source": "src/domain/types.ts",
+    "line": 927,
+    "fields": [
+      {
+        "name": "id",
+        "optional": false,
+        "type": "string",
+        "line": 928
+      },
+      {
+        "name": "employmentId",
+        "optional": false,
+        "type": "string",
+        "line": 929
+      },
+      {
+        "name": "kind",
+        "optional": false,
+        "type": "LeaveKind",
+        "line": 930
+      },
+      {
+        "name": "startDate",
+        "optional": false,
+        "type": "string",
+        "line": 931
+      },
+      {
+        "name": "endDate",
+        "optional": false,
+        "type": "string | null",
+        "line": 932
+      },
+      {
+        "name": "companyPayRate",
+        "optional": false,
+        "type": "number",
+        "line": 933
+      },
+      {
+        "name": "pensionExceptionApproved",
+        "optional": false,
+        "type": "boolean",
+        "line": 934
+      },
+      {
+        "name": "healthDeferred",
+        "optional": false,
+        "type": "boolean",
+        "line": 935
+      },
+      {
+        "name": "healthPremiumOverride",
+        "optional": false,
+        "type": "number | null",
+        "line": 936
+      },
+      {
+        "name": "employmentBaseOverride",
+        "optional": false,
+        "type": "number | null",
+        "line": 937
+      },
+      {
+        "name": "benefitAmount",
+        "optional": false,
+        "type": "number",
+        "line": 938
+      },
+      {
+        "name": "averageWageExcluded",
+        "optional": false,
+        "type": "boolean",
+        "line": 939
+      },
+      {
+        "name": "yearEndNote",
+        "optional": false,
+        "type": "string",
         "line": 940
+      },
+      {
+        "name": "note",
+        "optional": false,
+        "type": "string",
+        "line": 941
+      },
+      {
+        "name": "updatedAt",
+        "optional": false,
+        "type": "string",
+        "line": 942
       }
     ]
   },

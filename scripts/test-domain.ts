@@ -1,3 +1,4 @@
+import { dailyStatement } from '../src/modules/payroll/DailyStatement'
 import {calculateAttendanceDay,attendanceDayLabel} from '../src/modules/attendance/timeRules'
 import {batchPayrollValues} from '../src/modules/payroll/payrollColumns'
 import 'fake-indexeddb/auto'
@@ -121,3 +122,21 @@ assert((await svc.annualLeave()).find(r=>r.id===annualUpdated.id)!.confirmedAt)
 assert((await svc.dailyWorkRecords()).find(r=>r.id===dr.id)!.confirmedAt)
 await assert.rejects(()=>svc.saveDailyWorkRecords([{...dr,otherAllowance:1}]))
 console.log('PASS atomic confirmation, all five ledger locks, daily/master/delete/calculate guards and backup preservation')
+
+{
+  const worker={...seed.dailyWorkers[0],dailyRate:250000}
+  const day='2026-12-17'
+  const record=calculateDailyWorkRecord(worker,day,8)
+  assert.deepEqual([record.incomeTax,record.localIncomeTax,record.employmentInsurance,record.totalDeductions,record.netPay],[2700,270,2250,5220,244780])
+  const statement=dailyStatement({...worker,dailyRate:330000},record,'<회사>',day,{})
+  assert.deepEqual(statement.warnings,[])
+  for(const s of ['&lt;회사&gt;','250,000원 × 8시간','5,220','244,780'])assert(statement.html.includes(s))
+  assert(dailyStatement(worker,record,'회사','',{}).warnings.length)
+  assert(dailyStatement(worker,{...record,netPay:0},'회사',day,{}).warnings.length)
+  assert(dailyStatement(worker,{...record,dailyWorkerId:'wrong'},'회사',day,{}).warnings.length)
+  const extra=calculateDailyWorkRecord(worker,day,8,'',{nightAllowance:20000})
+  assert(dailyStatement(worker,extra,'회사',day,{}).warnings.length)
+  const night=dailyStatement(worker,extra,'회사',day,{nightAllowance:{hours:'2',method:'10,000원 × 2'}})
+  assert(!night.warnings.length && night.html.includes('2시간 · 10,000원 × 2'))
+  console.log('PASS daily statement rates, ledger reconciliation, identity, payment date and allowance evidence')
+}

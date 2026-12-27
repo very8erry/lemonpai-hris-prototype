@@ -159,6 +159,7 @@ export function GanttTimeline({
       {payroll && review && payroll.work?.payrollAnchor && (
         <div className="payrollScheduleNote">
           <span>산정기간 <strong>{review.basis}</strong></span>
+          <span>급여 처리 <strong>{1+Math.round((Date.parse(payroll.work.payrollAnchor)-Date.parse(payroll.startDate))/86400000)}일 · {payroll.work.stages.length}단계</strong></span>
           <span>검토 시작 <strong>{shortDate(payroll.startDate)}</strong></span>
           <span>지급·명세서 교부 <strong>{shortDate(payroll.work.payrollAnchor)}</strong></span>
           <span>월말 근태 마감 시 추가 변동분 대조</span>

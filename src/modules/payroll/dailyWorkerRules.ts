@@ -38,6 +38,7 @@ export function calculateDailyWorkRecord(
   return {
     id: `DWR-${worker.id}-${workDate}`,
     dailyWorkerId: worker.id,
+    dailyRateSnapshot: worker.dailyRate,
     occupationCodeSnapshot:worker.occupationCode,
     workDate,
     hours: safeHours,

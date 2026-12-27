@@ -17,11 +17,11 @@ with sync_playwright() as p:
     panel = page.locator('.ganttPanel[aria-label="2026-12 간트차트"]')
     note = panel.locator(".payrollScheduleNote")
     note.wait_for(timeout=90000)
-    assert all(x in note.inner_text() for x in ["1일부터 말일까지", "12/18", "12/24", "추가 변동분"])
+    assert all(x in note.inner_text() for x in ["1일부터 말일까지", "12/21", "4일 · 11단계", "12/24", "추가 변동분"])
     bars = panel.locator(".ganttBar")
     labels = bars.evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
     assert len(labels) == 11
-    for label, day in zip(labels, [18, 18, 21, 21, 22, 22, 23, 23, 24, 24, 24]):
+    for label, day in zip(labels, [21, 21, 21, 21, 22, 22, 23, 23, 24, 24, 24]):
         assert label.count(f"2026-12-{day}") == 2, label
     assert "명세서 교부" in labels[9]
     for width in (1440, 390):

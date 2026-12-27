@@ -256,6 +256,32 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     for(const event of calendarSeed().filter(e=>e.id.startsWith('CAL-FOUNDING-')))tx.objectStore(STORES.calendarEvents).put(event);
     tx.objectStore(STORES.meta).put({id:'requestedV078',value:'1'});await done;
   }
+  private async ensureDailySlipSample(){
+    const key='dailyStatementSample202612'
+    if(await this.getOne(STORES.meta,key))return
+    const tx=this.requireDb().transaction([STORES.company,STORES.meta,STORES.persons,STORES.dailyWorkers,STORES.dailyWorkRecords,STORES.payrollItemMasters],'readwrite')
+    const done=txDone(tx),meta=tx.objectStore(STORES.meta),workers=tx.objectStore(STORES.dailyWorkers)
+    const people=tx.objectStore(STORES.persons),records=tx.objectStore(STORES.dailyWorkRecords)
+    const company=(await requestToPromise<Company[]>(tx.objectStore(STORES.company).getAll()))[0]
+    const id='DW-0027',personId='PER-DW-0027',day='2026-12-17'
+    if(company?.id!=='DEMO-CO-001'||company.dailyClosed?.['2026-12']||await requestToPromise(meta.get('importedData'))||
+      await requestToPromise(meta.get(key))||await requestToPromise(people.get(personId))||
+      (await requestToPromise<DailyWorker[]>(workers.getAll())).some(w=>w.id===id||w.workerNumber==='D0027'||w.personId===personId)||
+      (await requestToPromise<DailyWorkRecord[]>(records.getAll())).some(r=>r.dailyWorkerId===id||r.id==='DWR-'+id+'-'+day))return done
+    const seed=createSeedBundle(),name='윤하람'
+    const worker:DailyWorker={...seed.dailyWorkers.find(w=>w.id==='DW-0025')!,id,personId,workerNameSnapshot:name,workerNumber:'D0027',
+      dailyRate:250000,startDate:day,accountNumberMasked:'DW-****-00027',
+      employmentInsuranceQualification:{status:'ELIGIBLE',from:day,to:null,reason:'일용직 공제 실습',payment:'NORMAL'}}
+    const items=await requestToPromise<PayrollItemMaster[]>(tx.objectStore(STORES.payrollItemMasters).getAll())
+    const row=calculateDailyWorkRecord(worker,day,8,'일용직 공제 실습',{},items)
+    people.add({...seed.persons.find(p=>p.id==='PER-DW-0025')!,id:personId,fullName:name,englishName:'Yun Ha-ram',
+      syntheticIdentifier:'SYN-DW-00027',mobile:'010-7777-0027',email:'daily27@example.invalid'})
+    workers.add(worker)
+    records.add({...row,startTime:'09:00',endTime:'18:00',breakStart:'12:00',breakMinutes:60,payDate:day})
+    meta.add({id:key,value:true})
+    await done
+  }
+
   private async ensureComwelDailyDemo(){
     if(await this.getOne(STORES.meta,'comwelDailyDemo202612')||await this.getOne(STORES.meta,'importedData'))return;
     const company=await this.getCompany();
@@ -1368,6 +1394,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     await seedLemonRetirement(this.requireDb(),await this.listEmployees())
     await this.ensureDemoInsuranceReductions()
     await this.ensureDemoWorkCompleted()
+    await this.ensureDailySlipSample()
     if(c.id==='DEMO-CO-001'&&typeof document!=='undefined'&&typeof CanvasRenderingContext2D!=='undefined'&&!await this.getOne(STORES.meta,'demoResignationV1')){
       const {resignationForm}=await import('../../modules/contracts/resignationForm')
       const samples:Resignation[]=[]

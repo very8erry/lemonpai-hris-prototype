@@ -57,8 +57,8 @@ export function payrollTask(period:string, run:PayrollRun|undefined, settings:Wo
     if (settings.holidayPayRule==='익영업일') pay=businessOffset(raw,1,events)
   }
 
-  // 지급일 포함 7일 안에서 최대 4영업일을 사용한다. 연휴가 끼면 단계 순서를 유지한 채 같은 날 처리한다.
-  const days = Array.from({length:6}, (_,i)=>addDays(pay,i-6)).filter(d=>businessDay(d,events)).slice(-4)
+  // 지급일 포함 달력 5일 안에서 최대 4영업일을 사용한다. 연휴가 끼면 단계 순서를 유지한 채 같은 날 처리한다.
+  const days = Array.from({length:4}, (_,i)=>addDays(pay,i-4)).filter(d=>businessDay(d,events)).slice(-4)
   const close = validDate(settings.attendanceClose) && settings.attendanceClose.startsWith(period)
     ? settings.attendanceClose : ''
   const eligible = days.filter(d=>!close || d>=close)
