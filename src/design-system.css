@@ -421,3 +421,7 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .currencyCellInput:disabled,.remCellInput:disabled,.modal .currencyCellInput:disabled,.modal .remCellInput:disabled{border-bottom-color:transparent!important;color:#94a3b8;background:transparent;cursor:default}
 .currencyCellInput.isEdited,.modal .currencyCellInput.isEdited{background:#eff6ff80;border-bottom-color:#93c5fd!important;color:#1d4ed8;font-weight:600}
 .currencyCellInput.isFile,.modal .currencyCellInput.isFile{background:#f0fdf480;border-bottom-color:#86efac!important}
+
+.workSchedulePage .workDateGroup { display:flex; align-items:center; gap:6px; max-width:100%; flex-wrap:wrap; margin-right:10px }
+.workSchedulePage .workDateGroup .monthPicker { min-width:0; width:auto }
+@media(max-width:480px){.workSchedulePage .workDateGroup{margin-right:0;margin-bottom:8px}}

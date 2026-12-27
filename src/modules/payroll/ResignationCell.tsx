@@ -6,6 +6,7 @@ import {storeFile} from '../../domain/attachments'
 import type {RetirementSettlement} from '../../domain/types'
 import {documentType,type Resignation} from './resignation'
 
+import {nextCalendarDay} from './filingWorksheet'
 export function ResignationCell({row,person,file,save}:{row:Pick<RetirementSettlement,'employmentId'|'terminationDate'>;person:string;
  file?:Resignation['file'];save:(record:Resignation)=>Promise<void>}){
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
@@ -29,7 +30,7 @@ export function ResignationCell({row,person,file,save}:{row:Pick<RetirementSettl
   {open&&<Modal className="modalBackdrop" onClose={close}>
    <div role="dialog" aria-label="사직서" aria-modal="true" className="modal resignationDialog">
     <h3>사직서</h3>
-    <p>{person} · 퇴직일 {row.terminationDate}</p>
+    <p>{person} · 마지막 근무일 {row.terminationDate} · 사직일 {nextCalendarDay(row.terminationDate)}</p>
     {file?<section>
      <strong>{file.name}</strong>
      <p>{new Date(file.uploadedAt).toLocaleString('ko-KR')} 등록 · <a href={file.dataUrl} download={file.name}>원본 다운로드</a></p>

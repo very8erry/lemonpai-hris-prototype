@@ -173,7 +173,7 @@ function monthEnd(period: string): string {
   const [year,month] = period.split('-').map(Number)
   return new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)
 }
-function calendarProration(hireDate: string, terminationDate: string | null, period: string): number {
+export function calendarProration(hireDate: string, terminationDate: string | null, period: string): number {
   const start = monthStart(period); const end = monthEnd(period)
   const activeStart = hireDate > start ? hireDate : start
   const activeEnd = terminationDate && terminationDate < end ? terminationDate : end

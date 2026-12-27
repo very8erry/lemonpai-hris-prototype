@@ -1,3 +1,4 @@
+import {nextCalendarDay} from '../payroll/filingWorksheet'
 import type {EmployeeView} from '../../domain/types'
 import type {StoredFile} from '../../domain/attachments'
 
@@ -23,14 +24,24 @@ export function resignationForm(e:EmployeeView, company:string, end:string, date
   text(company,120,130,27,620,'left',true)
   text(demo?'가상 직원 · 실습용':'서명 전 작성본',1120,130,24,350,'right')
   rule(161,3)
-  text('사 직 서',620,320,66,900,'center',true)
-  const rows=[['소속',e.organizationName,'직무',e.job],['성명',e.name,'사번',e.employeeNumber],['직급',e.grade,'퇴직일',end]]
-  rows.forEach((row,i)=>{
-    rule(435+i*100)
-    row.forEach((value,j)=>text(value||'—',[135,264,648,775][j],498+i*100,j%2?32:27,j%2?330:110,'left',j%2===0))
+  text('사 직 원',620,300,66,900,'center',true)
+  rule(390,3)
+  const fields=[['성명',e.name],['부서명',e.organizationName],['직위(직급)',e.grade]]
+  fields.forEach(([label,value],i)=>{
+    const x=130+i*330
+    text(label,x,440,25,300,'left',true)
+    text(value,x,495,32,300)
   })
-  rule(735)
-  text('재직기간     '+e.hireDate+'  ~  '+end,135,778,27)
+  rule(530)
+  text('주소',135,585,27,160,'left',true)
+  text(e.address||'—',315,585,28,790)
+  rule(620)
+  text('마지막 근무일',135,680,26,180,'left',true)
+  text(end,335,680,30,230)
+  text('사직 일자',640,680,26,155,'left',true)
+  text(nextCalendarDay(end),825,680,32,250,'left',true)
+  text('사직일은 마지막 근무일의 다음 날입니다.',135,742,24)
+  rule(775)
   text('사직 사유',135,825,30,800,'left',true)
   let line='',y=895
   ctx.font='32px system-ui, sans-serif'
@@ -44,9 +55,9 @@ export function resignationForm(e:EmployeeView, company:string, end:string, date
   }
   text(line,135,y)
   rule(1135)
-  text('위 사유로 '+end+'자로 사직하고자 이 서류를 제출합니다.',620,1250,33,990,'center')
+  text('위 사유로 사직하고자 사직원을 제출합니다.',620,1250,33,990,'center')
   text(date,620,1370,32,800,'center')
-  text('제출자   '+e.name,832,1480,32,620,'right',true)
+  text('신청인   '+e.name,832,1480,32,620,'right',true)
   text('(서명 또는 인)',1100,1480,27,200,'right')
   text(company+' 귀하',620,1620,40,990,'center',true)
   const dataUrl=canvas.toDataURL('image/png')

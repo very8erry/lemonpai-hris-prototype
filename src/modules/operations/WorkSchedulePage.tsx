@@ -82,11 +82,13 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
     </button>)}
   </div>
   <div className="workToolbar">
+   <div className="workDateGroup" role="group" aria-label="조회 기간">
    <MonthPicker max="2040-12" value={month} onChange={e=>{setMonth(e.target.value);setSelectedDay('')}}/>
    <NativeSelect aria-label="조회 일자" className="workDaySelect" value={selectedDay} onChange={e=>setSelectedDay(e.target.value)}>
     <option value="">월 전체</option>
     {Array.from({length:daysInMonth},(_,i)=>{const d=String(i+1).padStart(2,'0');return <option key={d} value={d}>{i+1}일</option>})}
    </NativeSelect>
+   </div>
    <Input aria-label="업무 검색" placeholder="업무·단계·담당자 검색" value={query} onChange={e=>setQuery(e.target.value)}/>
    <NativeSelect aria-label="업무 상태" value={state} onChange={e=>setState(e.target.value)}><option value="">모든 상태</option>{['예정','진행중','외부 회신 대기','완료','취소'].map(s=><option key={s}>{s}</option>)}</NativeSelect>
    <NativeSelect aria-label="월별업무표 다운로드" value="" onChange={e=>{
