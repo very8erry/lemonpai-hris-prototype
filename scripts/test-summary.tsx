@@ -1,3 +1,4 @@
+import './test-separation'
 import './test-resignation-dates'
 import './test-priority-fixes'
 import assert from 'node:assert/strict'

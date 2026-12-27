@@ -1,0 +1,6 @@
+.separationReview .toolbar {display:flex;flex-wrap:wrap;align-items:end;gap:18px;margin-block:18px}
+.separationReview label {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.separationReview label :is(input,select,textarea) {max-width:100%;width:auto;min-height:34px;padding:6px 9px;border:1px solid #d4d4d8;border-radius:6px;background:white}
+.separationReview label[style] input[placeholder] {flex:1;min-width:min(260px,100%)}
+.separationReview summary {cursor:pointer;font-weight:600}
+.separationReview details p {margin:12px 0 18px}

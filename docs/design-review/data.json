@@ -5480,7 +5480,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "328d8000a4dbfc6ce803aea5795be7706cdd9c340e449f0c8d22af7ffc667c4d"
+      "sha256": "ed790599e4533810f8137cc2658623e927995d0e1934df388ab57c3b66980cc8"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -5860,7 +5860,7 @@
     },
     {
       "file": "src/modules/payroll/filingWorksheet.ts",
-      "sha256": "585d48b2d0114e288b50a50830cfa7c4f70570ff7ab6bc733f314a75bb50c21a"
+      "sha256": "cec4146a9eefe4a68ad27cd5cd40242adb91203b2aad0da059d73201ff560eb2"
     },
     {
       "file": "src/modules/payroll/InsuranceFilingPanel.tsx",
@@ -5884,7 +5884,7 @@
     },
     {
       "file": "src/modules/payroll/InsuranceWorksheet.tsx",
-      "sha256": "48495a577b511c59a9025ade2308c6f69b99005aaa22532fe5c36069dfc47c85"
+      "sha256": "e4423deb52d8128a7ac90d7ef95bcb9bb589dcdbd537e7c7b92f127a29234782"
     },
     {
       "file": "src/modules/payroll/itemCalculation.ts",
@@ -6025,6 +6025,18 @@
     {
       "file": "src/modules/payroll/RetirementRules.tsx",
       "sha256": "0515fa55dee51ca06195b2e990d8f88e79fb34a5337cc2926977220acdfd54c3"
+    },
+    {
+      "file": "src/modules/payroll/separation.ts",
+      "sha256": "f85e6fb3b91dcb2f47077f640f0f563dfa3b625a818dea2cac941b383f0ef401"
+    },
+    {
+      "file": "src/modules/payroll/SeparationPreview.tsx",
+      "sha256": "f6b49d65752c845c39e66a8f727365fb983f9544c85ebd02b7a84307dce41a7e"
+    },
+    {
+      "file": "src/modules/payroll/separationPrint.ts",
+      "sha256": "45248cdecb352ee9fca247a9b80e55ee2603336260975f0846f296a97994ba6f"
     },
     {
       "file": "src/modules/payroll/SettlementPanels.tsx",
