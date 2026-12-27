@@ -62,7 +62,11 @@ def check(context,url,output=None):
         page.set_viewport_size({'width':1440,'height':1020})
         Path(output).mkdir(parents=True,exist_ok=True)
         page.locator('.workSchedulePage').screenshot(path=str(Path(output)/'default.png'))
-    switch('급여 단계')
+    topics=page.locator('.scheduleTopics')
+    active=page.locator('.scheduleViews [aria-pressed=true]')
+    assert page.locator('.scheduleViews button').all_text_contents()==['업무 단계','달력','목록']
+    topics.get_by_text('급여·신고').first.click()
+    assert active.inner_text()=='업무 단계'
     panel=page.locator('.ganttPanel[aria-label="2026-12 간트차트"]')
     note=panel.locator('.payrollScheduleNote')
     note.wait_for(timeout=90000)
@@ -70,7 +74,8 @@ def check(context,url,output=None):
     only('.ganttPanel')
     print(note.inner_text(),flush=True)
     assert all(x in note.inner_text() for x in ['12/21','12/24','4일 · 11단계'])
-    assert len(panel.locator('.ganttBar').all())==11
+    paybars=panel.locator('[data-payroll=true] .ganttBar')
+    assert paybars.count()==11 and panel.locator('.ganttBar').count()>11
     if output:
         Path(output).mkdir(parents=True,exist_ok=True)
         page.set_viewport_size({'width':1750,'height':1300})
@@ -83,29 +88,26 @@ def check(context,url,output=None):
       return rows.filter(x=>x.work?.templateId==="PAYROLL"&&x.work.period==="2026-12").map(x=>[x.startDate,x.endDate,x.work.revision])
     }""")
     assert saved==[['2026-12-21','2026-12-24',4]],saved
-    topics=page.locator('.scheduleTopics')
-    page.get_by_text('12개월 현황',exact=True).click()
-    annual=page.get_by_role('region',name='연간 업무 간트')
-    only('.scheduleOverview')
-    assert annual.locator('.soScale button').count()==12
-    for topic in ['급여·신고','인사운영','채용']:
+    day=page.get_by_label('조회 일자',exact=True)
+    day.select_option('24')
+    assert paybars.count()==3 and active.inner_text()=='업무 단계'
+    assert all('2026-12-24' in label for label in paybars.evaluate_all('els=>els.map(e=>e.ariaLabel)'))
+    if output:
+        page.locator('.workSchedulePage').screenshot(path=str(Path(output)/'day.png'))
+    panel.get_by_role('button',name='2026-12-21 일정 보기').click()
+    assert day.input_value()=='21' and paybars.count()==4
+    for topic in ['채용','인사운영','급여·신고']:
         topics.get_by_text(topic).first.click()
-        assert topics.locator('[aria-pressed=true]').inner_text().startswith(topic)
-        print(topic,annual.locator('.soBar').count(),flush=True)
-        assert annual.locator('.soGroup').count()==1 and annual.locator('.soGroup').get_attribute('aria-label')==topic and annual.locator('.soBar').count()>0
-    if output:
-        page.locator('.workAnnualPanel').screenshot(path=str(Path(output)/'annual.png'))
+        assert active.inner_text()=='업무 단계' and day.input_value()=='21'
+    day.select_option('')
+    assert paybars.count()==11
     page.set_viewport_size({'width':390,'height':844})
-    assert annual.evaluate('e=>e.scrollWidth>e.clientWidth && e.clientWidth<=390')
-    page.set_viewport_size({'width':1750,'height':1300})
-    annual.locator('.soScale button').last.click()
-    assert not annual.is_visible()
-    monthly=page.get_by_role('region',name='월간 업무 간트')
-    assert monthly.locator('.soScale span').count()==31
-    assert monthly.locator('.soBar').count()>0
-    only('.scheduleOverview')
+    assert panel.locator('.ganttGridWrap').evaluate('e=>e.scrollWidth>e.clientWidth && e.clientWidth<=390')
+    page.set_viewport_size({'width':1440,'height':1000})
+    topics.get_by_text('채용').first.click()
+    only('.ganttPanel')
     if output:
-        page.locator('.workSchedulePage').screenshot(path=str(Path(output)/'monthly.png'))
+        page.locator('.workSchedulePage').screenshot(path=str(Path(output)/'hiring.png'))
     switch('목록')
     only('table')
     assert page.locator('.scheduleBody tbody .scheduleLink').count()>0
@@ -115,11 +117,16 @@ def check(context,url,output=None):
     dialog.wait_for()
     dialog.get_by_role('button',name='닫기',exact=True).first.click()
     dialog.wait_for(state='hidden')
-    assert not monthly.is_visible()
+
     topics.get_by_text('전체').first.click()
+    assert active.inner_text()=='목록'
     switch('달력')
     only('.summaryCalendar')
     page.get_by_role('button',name='2026-12-24',exact=True).click()
+    only('.summaryCalendar')
+    assert active.inner_text()=='달력'
+    assert page.locator('.scheduleAgenda').get_by_text('2026-12 급여 운영',exact=True).count()==1
+    switch('목록')
     only('table')
     assert page.get_by_label('조회 일자',exact=True).input_value()=='24'
     assert page.locator('.scheduleBody table').get_by_text('2026-12 급여 운영',exact=True).count()==1
@@ -129,9 +136,9 @@ def check(context,url,output=None):
         with page.expect_download() as d:
             page.get_by_label('월별업무표 다운로드').select_option(layout)
         assert d.value.path().stat().st_size>1000
-    switch('월간 간트')
+    switch('업무 단계')
     only('.scheduleOverview')
-    assert monthly.is_visible()
+    assert active.inner_text()=='업무 단계'
     print('PASS single schedule view, topics, day list and both Excel downloads',flush=True)
     def click(t):
         page.get_by_text(t,exact=True).first.click()

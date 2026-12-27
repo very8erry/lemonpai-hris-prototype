@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { GanttChart } from 'lucide-react'
 import type { CalendarEvent } from './operations'
 import { officialHolidays } from './scheduleData'
@@ -9,7 +9,7 @@ import { DEMO_WORK_CUTOFF } from './demoWorkCompletion'
 interface GanttRow {
   id: string
   eventId: string
-  stageId: string
+  stageId?: string
   eventTitle: string
   stageTitle: string
   groupLabel: string
@@ -29,6 +29,7 @@ export function GanttTimeline({
   month,
   events,
   selectedDate,
+  filterByDay = false,
   onSelectStage,
   onSelectDay,
   title,
@@ -36,6 +37,7 @@ export function GanttTimeline({
   month: string
   events: CalendarEvent[]
   selectedDate: string | null
+  filterByDay?: boolean
   onSelectStage: (eventId: string, stageId?: string) => void
   onSelectDay: (date: string) => void
   title?: string
@@ -72,9 +74,17 @@ export function GanttTimeline({
   const rows = useMemo<GanttRow[]>(() => {
     const out: GanttRow[] = []
     for (const e of events) {
-      if (!e.work || e.supersededBy || e.work.deletedAt) continue
+      if (e.supersededBy || e.work?.deletedAt) continue
       const isPayroll = isGanttWorkflow(e)
-      for (const s of e.work.stages) {
+      const stages = (e.work?.stages??[]).filter(s=>
+        s.endDate>=monthStart && s.startDate<=monthEnd &&
+        (!filterByDay || !selectedDate || (s.startDate<=selectedDate && selectedDate<=s.endDate)))
+      if (!stages.length && isPayroll && filterByDay && selectedDate) continue
+      // Keep non-work calendar events and reporting periods visible between individual steps.
+      const items = stages.length ? stages : [{
+        id:undefined,title:e.title,startDate:e.startDate,endDate:e.endDate,status:e.work?.status??'일정',owner:e.work?.owner
+      }]
+      for (const s of items) {
         if (s.endDate < monthStart || s.startDate > monthEnd) continue
         const clampedStart = s.startDate < monthStart ? monthStart : s.startDate
         const clampedEnd = s.endDate > monthEnd ? monthEnd : s.endDate
@@ -84,7 +94,7 @@ export function GanttTimeline({
           ? payrollPhaseGroup(s.title)
           : { label: scheduleTopic(e), tone: 'payroll' as const }
         const late =
-          e.work.applicability !== '적용 제외' &&
+          !!e.work && e.work.applicability !== '적용 제외' &&
           !['완료', '취소'].includes(e.work.status) &&
           !['완료', '취소'].includes(s.status) &&
           s.endDate < today
@@ -104,12 +114,12 @@ export function GanttTimeline({
           continuesAfter: s.endDate > monthEnd,
           status: s.status,
           late,
-          owner: s.owner || e.work.owner || '',
+          owner: s.owner || e.work?.owner || '',
         })
       }
     }
     return out
-  }, [events, monthStart, monthEnd, today])
+  }, [events, monthStart, monthEnd, today, filterByDay, selectedDate])
 
   const doneCount = rows.filter((r) => r.status === '완료').length
   const heading =
@@ -117,12 +127,12 @@ export function GanttTimeline({
     (events.length === 1
       ? `${events[0].title} 단계별 타임라인`
       : `${month} 주요 업무 단계별 타임라인`)
-  const showEventPrefix = events.length > 1
+  const grouped = events.length > 1
 
-  const payroll = events.length===1 && isGanttWorkflow(events[0]) ? events[0] : undefined
+  const payroll = events.find(isGanttWorkflow)
   const review = payroll?.work?.payrollReview
   const shortDate = (date:string)=>date.slice(5).replace('-', '/')
-  if (!rows.length) return null
+  if (!rows.length) return <p className="scheduleEmpty">조건에 맞는 업무 단계가 없습니다.</p>
 
   return (
     <section className="ganttPanel" aria-label={`${month} 간트차트`}>
@@ -131,7 +141,7 @@ export function GanttTimeline({
           <GanttChart size={16} />
           <strong>{heading}</strong>
           <span className="ganttProgress">
-            완료 {doneCount} / {rows.length}단계
+            {grouped && <>업무 {events.length}건 · </>}완료 {doneCount} / {rows.length}단계
           </span>
           {cutoffDay && (
             <span className="ganttCutoffBadge">실습 기준일 {DEMO_WORK_CUTOFF}</span>
@@ -188,7 +198,7 @@ export function GanttTimeline({
               ))}
             </div>
           </div>
-          {rows.map((r) => {
+          {rows.map((r,index) => {
             const barState =
               r.status === '완료'
                 ? 'done'
@@ -201,7 +211,10 @@ export function GanttTimeline({
                       : 'planned'
             const spanDays = r.endCol - r.startCol + 1
             return (
-              <div className="ganttRow" key={r.id}>
+              <Fragment key={r.id}>
+              {grouped && rows[index-1]?.eventId!==r.eventId &&
+                <div className="ganttEventHeading"><span>{r.eventTitle}</span></div>}
+              <div className="ganttRow" data-payroll={r.eventId===payroll?.id||undefined}>
                 <button
                   type="button"
                   className="ganttTaskCell ganttTaskButton"
@@ -211,7 +224,6 @@ export function GanttTimeline({
                   <span className={`ganttPhaseBadge tone-${r.tone}`}>{r.groupLabel}</span>
                   <span className="ganttTaskText">
                     <strong>
-                      {showEventPrefix ? `${r.eventTitle} · ` : ''}
                       {r.stageTitle}
                     </strong>
                     <small>
@@ -246,6 +258,7 @@ export function GanttTimeline({
                   </button>
                 </div>
               </div>
+              </Fragment>
             )
           })}
         </div>

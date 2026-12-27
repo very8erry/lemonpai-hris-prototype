@@ -3098,7 +3098,7 @@
       "id": "REQ-OPS-01",
       "group": "OPS",
       "title": "자동 일정 원천",
-      "detail": "공지·급여 지급일·직원 이슈·회사 캘린더에서 적용 가능한 일정을 만든다. 급여 검토부터 교부까지 지급일 포함 달력 5일 안에 자동 배치한다. 업무 분야별 월간 간트를 기본으로 달력·목록·12개월 현황·단계별 보기 중 하나를 조회한다. 날짜를 누르면 해당 일자 목록으로 이동한다.",
+      "detail": "공지·급여 지급일·직원 이슈·회사 캘린더에서 적용 가능한 일정을 만든다. 급여 검토부터 교부까지 지급일 포함 달력 5일 안에 자동 배치한다. 업무 단계에서 전체 월간 간트와 급여·신고 등 분야별 단계를 조회한다. 분야·일자 변경 시 업무 단계, 달력, 목록 중 선택한 보기를 유지한다.",
       "accept": "처음 달력이 비어 있지 않고 각 일정에 원천·적용근거가 연결된다.",
       "priority": "P1",
       "kind": "기능",
@@ -5692,7 +5692,7 @@
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "22756924b218e46b82e5e5d7aac6a6736e56e67efcf9d09ea8c0f5ab7bfc3a10"
+      "sha256": "afdcced3bfa428bc9905cc3de18528627420b0843ead434f575188415b0d0014"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5764,7 +5764,7 @@
     },
     {
       "file": "src/modules/operations/ScheduleOverview.tsx",
-      "sha256": "d9472e81d83b4ef7c238c520b69d71910c01be307d2933ebcf595cc288333e75"
+      "sha256": "886d54c4b81c018d6580705f56fbef31b0c88af6512f9e9f3e61a1aff3a10b6c"
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
@@ -5796,7 +5796,7 @@
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "f0807b307792c408b388c0117e202c8a4e3bd24607f80568ae5944e43dc41442"
+      "sha256": "35374b09906adc0bdd97083528801fa4ac8c5b60f52ec9d1421601844e976e7c"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",

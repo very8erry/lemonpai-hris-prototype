@@ -6,7 +6,6 @@ type Props = {
   events: CalendarEvent[]
   month: string
   onSelect: (id:string)=>void
-  onMonth?: (month:string)=>void
 }
 
 const pad=(n:number)=>String(n).padStart(2,'0')
@@ -15,18 +14,17 @@ const rank=(topic:string)=>order.includes(topic)?order.indexOf(topic):order.leng
 const day=(date:string)=>Date.parse(date)/86400000
 const short=(date:string)=>date.slice(5).replace('-','/')
 
-export function ScheduleOverview({events,month,onSelect,onMonth}:Props){
+export function ScheduleOverview({events,month,onSelect}:Props){
   const [year,m]=month.split('-').map(Number)
-  const count=onMonth?12:new Date(year,m,0).getDate()
-  const start=onMonth?year+'-01-01':month+'-01'
-  const end=onMonth?year+'-12-31':month+'-'+pad(count)
-  // Equal month columns, with actual day positions within each month.
+  const count=new Date(year,m,0).getDate()
+  const start=month+'-01'
+  const end=month+'-'+pad(count)
   function position(date:string,exclusive=false){
     if(date<start)return 0
     if(date>end)return 100
-    const [,mm,dd]=date.split('-').map(Number)
+    const [,,dd]=date.split('-').map(Number)
     const index=dd-1+Number(exclusive)
-    return 100*(onMonth?mm-1+index/new Date(year,mm,0).getDate():index)/count
+    return 100*index/count
   }
   const groups=new Map<string,CalendarEvent[]>()
   const visible=events.filter(e=>e.startDate<=end&&e.endDate>=start)
@@ -39,16 +37,12 @@ export function ScheduleOverview({events,month,onSelect,onMonth}:Props){
   const columns=Array.from({length:count},(_,i)=>i+1)
   const done=(e:CalendarEvent)=>e.work?.status==='완료'
   const late=(e:CalendarEvent)=>!!e.work&&overdue(e.work)
-  return <div className="scheduleOverview" role="region" aria-label={onMonth?'연간 업무 간트':'월간 업무 간트'}>
-    <div className="soGrid" style={{minWidth:onMonth?1080:1040}}>
+  return <div className="scheduleOverview" role="region" aria-label="월간 업무 간트">
+    <div className="soGrid" style={{minWidth:1040}}>
       <div className="soRow soHead">
         <div className="soLabel">업무 · 기간 ({visible.length}건)<small>완료 {visible.filter(done).length} · 지연 {visible.filter(late).length}</small></div>
         <div className="soScale">{columns.map(n=>{
-          if(!onMonth)return <span key={n} className={[0,6].includes(new Date(year,m-1,n).getDay())?'weekend':''}>{n}</span>
-          const key=year+'-'+pad(n)
-          const items=visible.filter(e=>e.startDate<=key+'-31'&&e.endDate>=key+'-01')
-          return <button type="button" key={n} aria-pressed={month===key} onClick={()=>onMonth(key)}
-            title={'완료 '+items.filter(done).length+' · 지연 '+items.filter(late).length}>{n}월<small>{items.length}건</small></button>
+          return <span key={n} className={[0,6].includes(new Date(year,m-1,n).getDay())?'weekend':''}>{n}</span>
         })}</div>
       </div>
       {[...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b,'ko')).map(topic=>{

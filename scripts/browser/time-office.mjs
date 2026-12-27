@@ -142,6 +142,7 @@ try {
     const date = year + '-' + m + '-' + day
     await button('달력', schedule).click()
     await button(date, schedule).click()
+    await button('목록', schedule).click()
     const tableRow = schedule.locator('tbody tr').filter({ hasText: title })
     await tableRow.waitFor()
     assert.equal(await tableRow.count(), 1)
