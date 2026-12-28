@@ -37,7 +37,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
  const selected=selectedDay?`${month}-${selectedDay}`:today
  const data=useWorkSchedule(service,yearNum),{events,info,sources,error,setError}=data
  const all=activeSchedules(events)
- const topics=[...new Set(['급여·신고','인사운영','채용',...all.map(scheduleTopic)])]
+ const topics=[...new Set(['급여·신고','연말정산','신년 준비','인사운영','채용',...all.map(scheduleTopic)])]
  const filtered=all.filter(e=>(!state||e.work?.status===state)&&(!query||(e.title+' '+e.work?.owner+' '+e.work?.stages.map(s=>s.title+' '+s.owner).join(' ')).includes(query)))
  const matching=filtered.filter(e=>!category||scheduleTopic(e)===category)
  const inMonth=(e:CalendarEvent)=>e.startDate<=month+'-31'&&e.endDate>=month+'-01'

@@ -5700,7 +5700,7 @@
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "afdcced3bfa428bc9905cc3de18528627420b0843ead434f575188415b0d0014"
+      "sha256": "bb47d1658367830490634d7309cd935f24dde3c2e51f79b2f6a7a556a6471092"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5776,11 +5776,15 @@
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
-      "sha256": "bcc5d6ef767d283708fb186fdaf0d909adb82659f2ef7cec8237567a0d311b99"
+      "sha256": "3c5d896c9e5bfc21b7009d603284def84a73df012dab494be34fa49fde6338a4"
+    },
+    {
+      "file": "src/modules/operations/schedulePurpose.ts",
+      "sha256": "43a10015d775c22268905957785f944a39835b95a5db205f8e798768f086421a"
     },
     {
       "file": "src/modules/operations/useWorkSchedule.ts",
-      "sha256": "3bfab6d189e637f055390755ac05beec4e21438279232afdcc072081d08947fc"
+      "sha256": "69c58dd11c79d938028136c0d601970804bd040d04801b06bf20b441c0aee9af"
     },
     {
       "file": "src/modules/operations/WelfarePanel.tsx",
@@ -5800,11 +5804,11 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "02c81cc312a19fb87078117e273d8130eed584adac0511f3d0f670c91e33a8bb"
+      "sha256": "67b52229f79f2e4a43bd290d9d2e7e9a17ea282b090f7faa67ef6e257633c793"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "04e63a599f8379c9387254ca03cf8ed381c14fd8547f99e9430ff74c3d123a00"
+      "sha256": "864702c1c1ef944c75872497b620585ee2af8411235b6e15509e15909f3e64d0"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",

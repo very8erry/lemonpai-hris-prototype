@@ -5704,7 +5704,7 @@ const D={
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "afdcced3bfa428bc9905cc3de18528627420b0843ead434f575188415b0d0014"
+      "sha256": "bb47d1658367830490634d7309cd935f24dde3c2e51f79b2f6a7a556a6471092"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5780,11 +5780,15 @@ const D={
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
-      "sha256": "bcc5d6ef767d283708fb186fdaf0d909adb82659f2ef7cec8237567a0d311b99"
+      "sha256": "3c5d896c9e5bfc21b7009d603284def84a73df012dab494be34fa49fde6338a4"
+    },
+    {
+      "file": "src/modules/operations/schedulePurpose.ts",
+      "sha256": "43a10015d775c22268905957785f944a39835b95a5db205f8e798768f086421a"
     },
     {
       "file": "src/modules/operations/useWorkSchedule.ts",
-      "sha256": "3bfab6d189e637f055390755ac05beec4e21438279232afdcc072081d08947fc"
+      "sha256": "69c58dd11c79d938028136c0d601970804bd040d04801b06bf20b441c0aee9af"
     },
     {
       "file": "src/modules/operations/WelfarePanel.tsx",
@@ -5804,11 +5808,11 @@ const D={
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "02c81cc312a19fb87078117e273d8130eed584adac0511f3d0f670c91e33a8bb"
+      "sha256": "67b52229f79f2e4a43bd290d9d2e7e9a17ea282b090f7faa67ef6e257633c793"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "04e63a599f8379c9387254ca03cf8ed381c14fd8547f99e9430ff74c3d123a00"
+      "sha256": "864702c1c1ef944c75872497b620585ee2af8411235b6e15509e15909f3e64d0"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
@@ -12198,493 +12202,493 @@ const D={
   },
   "WorkStage": {
     "source": "src/modules/operations/workSchedule.ts",
-    "line": 11,
+    "line": 12,
     "fields": [
       {
         "name": "policyStepId",
         "optional": true,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "id",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "title",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "startDate",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "endDate",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "completedAt",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "status",
         "optional": false,
         "type": "WorkStatus",
-        "line": 11
+        "line": 12
       },
       {
         "name": "kind",
         "optional": false,
         "type": "PhaseKind",
-        "line": 11
+        "line": 12
       },
       {
         "name": "owner",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "externalOwner",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "approver",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "todo",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "materials",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "checks",
         "optional": false,
         "type": "{id:string;label:string;required:boolean;done:boolean}[]",
-        "line": 11
+        "line": 12
       },
       {
         "name": "files",
         "optional": false,
         "type": "StoredFile[]",
-        "line": 11
+        "line": 12
       },
       {
         "name": "evidenceRequired",
         "optional": false,
         "type": "boolean",
-        "line": 11
+        "line": 12
       },
       {
         "name": "estimateMin",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "estimateMax",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "actualHours",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "externalHours",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "waitingHours",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "employeeHours",
         "optional": false,
         "type": "number",
-        "line": 11
+        "line": 12
       },
       {
         "name": "manual",
         "optional": false,
         "type": "boolean",
-        "line": 11
+        "line": 12
       },
       {
         "name": "required",
         "optional": false,
         "type": "boolean",
-        "line": 11
+        "line": 12
       },
       {
         "name": "receiptDate",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "note",
         "optional": false,
         "type": "string",
-        "line": 11
+        "line": 12
       },
       {
         "name": "offset",
         "optional": true,
         "type": "[number,number]",
-        "line": 11
+        "line": 12
       }
     ]
   },
   "WorkTask": {
     "source": "src/modules/operations/workSchedule.ts",
-    "line": 12,
+    "line": 13,
     "fields": [
       {
         "name": "payrollReview",
         "optional": true,
         "type": "{basis:string; warnings:string}",
-        "line": 13
+        "line": 14
       },
       {
         "name": "notice",
         "optional": true,
         "type": "import('../entitlements/model').Notice",
-        "line": 14
+        "line": 15
       },
       {
         "name": "grantId",
         "optional": true,
         "type": "string",
-        "line": 15
+        "line": 16
       },
       {
         "name": "certificate",
         "optional": true,
         "type": "{expiresOn:string; basis:string; issuedFrom?:string; issuedTo?:string}",
-        "line": 16
+        "line": 17
       },
       {
         "name": "alert",
         "optional": true,
         "type": "{enabled:boolean;lead:number}",
-        "line": 17
+        "line": 18
       },
       {
         "name": "acknowledgements",
         "optional": true,
         "type": "{key:string;at:string;by:string}[]",
-        "line": 18
+        "line": 19
       },
       {
         "name": "urgent",
         "optional": true,
         "type": "boolean",
-        "line": 19
+        "line": 20
       },
       {
         "name": "issueId",
         "optional": true,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "recurrence",
         "optional": true,
         "type": "{group:string;frequency:string;interval:number;until:string}",
-        "line": 20
+        "line": 21
       },
       {
         "name": "approval",
         "optional": true,
         "type": "{approvedAt:string;approvedBy:string;proposalId:string}",
-        "line": 20
+        "line": 21
       },
       {
         "name": "documentLinks",
         "optional": true,
         "type": "{documentId:string;version:number}[]",
-        "line": 20
+        "line": 21
       },
       {
         "name": "workflowDocumentId",
         "optional": true,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "completionWorkflow",
         "optional": true,
         "type": "import('./operations').PolicyStep[]",
-        "line": 20
+        "line": 21
       },
       {
         "name": "templateId",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "period",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "target",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "category",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "purpose",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "condition",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "workplace",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "applicability",
         "optional": false,
         "type": "'적용'|'확인 필요'|'적용 제외'",
-        "line": 20
+        "line": 21
       },
       {
         "name": "exclusionReason",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "status",
         "optional": false,
         "type": "WorkStatus",
-        "line": 20
+        "line": 21
       },
       {
         "name": "owner",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "externalOwner",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "approver",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "delegation",
         "optional": false,
         "type": "'미확인'|'내부'|'외부'",
-        "line": 20
+        "line": 21
       },
       {
         "name": "delegationScope",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "stages",
         "optional": false,
         "type": "WorkStage[]",
-        "line": 20
+        "line": 21
       },
       {
         "name": "rule",
         "optional": false,
         "type": "WorkRule",
-        "line": 20
+        "line": 21
       },
       {
         "name": "manual",
         "optional": false,
         "type": "boolean",
-        "line": 20
+        "line": 21
       },
       {
         "name": "payrollAnchor",
         "optional": true,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "payrollRunId",
         "optional": true,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "anchorType",
         "optional": true,
         "type": "'계획'|'급여월'",
-        "line": 20
+        "line": 21
       },
       {
         "name": "history",
         "optional": false,
         "type": "{at:string;reason:string}[]",
-        "line": 20
+        "line": 21
       },
       {
         "name": "revision",
         "optional": false,
         "type": "number",
-        "line": 20
+        "line": 21
       },
       {
         "name": "deletedAt",
         "optional": true,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "exceptionReason",
         "optional": false,
         "type": "string",
-        "line": 20
+        "line": 21
       },
       {
         "name": "annual",
         "optional": true,
         "type": "{ledgerId:string;kind:'일반'|'1년 미만'|'추가 발생';expiryDate:string;confirmed:boolean}",
-        "line": 20
+        "line": 21
       }
     ]
   },
   "WorkSettings": {
     "source": "src/modules/operations/workSchedule.ts",
-    "line": 21,
+    "line": 22,
     "fields": [
       {
         "name": "calculator",
         "optional": false,
         "type": "'미확인'|'내부'|'외부'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "externalOwner",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "approver",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "delegationScope",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "holidayPayRule",
         "optional": false,
         "type": "'확인 필요'|'당일'|'전영업일'|'익영업일'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "attendanceClose",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "payPeriodDescription",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "union",
         "optional": false,
         "type": "'미확인'|'있음'|'없음'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "council",
         "optional": false,
         "type": "'미확인'|'대상'|'비대상'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "retirementPlan",
         "optional": false,
         "type": "'미확인'|'DB'|'DC'|'기타'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "taxCycle",
         "optional": false,
         "type": "'미확인'|'매월'|'반기'",
-        "line": 21
+        "line": 22
       },
       {
         "name": "officeScope",
         "optional": false,
         "type": "string",
-        "line": 21
+        "line": 22
       },
       {
         "name": "templateOverrides",
         "optional": false,
         "type": "Record<string,{enabled:boolean;title?:string;condition?:string;closingMonth?:number|null;expiresOn?:string;startDay?:number;endDay?:number;estimateMin?:number;estimateMax?:number}>",
-        "line": 21
+        "line": 22
       }
     ]
   },

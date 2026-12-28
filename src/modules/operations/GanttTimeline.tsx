@@ -102,7 +102,9 @@ export function GanttTimeline({
           id: `${e.id}-${s.id}`,
           eventId: e.id,
           stageId: s.id,
-          eventTitle: e.title,
+          eventTitle: scheduleTopic(e)==='연말정산' && e.work?.templateId.startsWith('ANNUAL-')
+            ? (Number(e.work.period.slice(0,4))-(e.work.period.endsWith('-12')?0:1))+'년 귀속 · '+e.title
+            : e.title,
           stageTitle: s.title,
           groupLabel: grp.label,
           tone: grp.tone,
@@ -212,7 +214,7 @@ export function GanttTimeline({
             const spanDays = r.endCol - r.startCol + 1
             return (
               <Fragment key={r.id}>
-              {grouped && rows[index-1]?.eventId!==r.eventId &&
+              {(grouped || !payroll) && rows[index-1]?.eventId!==r.eventId &&
                 <div className="ganttEventHeading"><span>{r.eventTitle}</span></div>}
               <div className="ganttRow" data-payroll={r.eventId===payroll?.id||undefined}>
                 <button
