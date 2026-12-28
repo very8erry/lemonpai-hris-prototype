@@ -23,14 +23,50 @@ def check(context,url,*args):
     search=dialog.get_by_placeholder('성명 또는 일용직 번호')
     org=dialog.locator('.slipSearch select').nth(0)
     job=dialog.locator('.slipSearch select').nth(1)
-    options=dialog.get_by_label('명세서 대상자')
+    from zipfile import ZipFile
+    from pathlib import Path
+    pay=dialog.locator('.slipSearch select').nth(2)
     body=dialog.frame_locator('iframe').locator('body')
     find.click()
-    choices=options.locator('option').all_text_contents()
-    assert len(choices)>2
-    label=next(x for x in choices if 'D0028' in x)
-    name,number,team,role=label.split(' · ')
-    options.select_option(label=label)
+    lines=dialog.locator('.slipLine')
+    assert lines.count()>=2
+    line=lines.filter(has_text='D0028').first
+    name,number=line.locator('strong').inner_text().split(' · ')
+    team,role=line.locator('small').inner_text().split(' · ')
+    selectAll=dialog.get_by_label('전체 선택',exact=True)
+    bulk=dialog.get_by_role('button',name='명세서 일괄 다운로드 (ZIP)')
+    assert bulk.is_disabled()
+    selectAll.check()
+    def download():
+        with p.expect_download(timeout=8000) as dl:
+            bulk.click()
+        with ZipFile(dl.value.path()) as z:
+            assert z.testzip() is None
+            return {key:z.read(key).decode() for key in z.namelist()}
+    expected=lines.locator('input').evaluate_all('els=>els.map(x=>x.getAttribute("aria-label").split(" "))')
+    print('paid groups',len(expected),flush=True)
+    allFiles=download()
+    assert len(allFiles)==len(expected)
+    for num,day,_ in expected:
+        html=next(v for k,v in allFiles.items() if k.endswith('_'+num+'_'+day+'.html'))
+        assert num in html and day in html
+    assert all('D0027' not in data for key,data in allFiles.items() if 'D0028' in key)
+    selectAll.uncheck()
+    for code in ['D0027','D0028']:
+        lines.filter(has_text=code).first.locator('input').check()
+    dialog.screenshot(path='../batch-dialog.png')
+    lines.filter(has_text='D0027').first.locator('input').uncheck()
+    subset=download()
+    assert len(subset)==1 and "D0028" in next(iter(subset)) and set(subset.values())<set(allFiles.values())
+    pay.select_option('2026-12-24')
+    assert not lines.count()
+    find.click()
+    assert bulk.is_disabled() and all('2026-12-24' in text for text in lines.all_inner_texts())
+    selectAll.check()
+    byDate=download()
+    assert len(byDate)==lines.count() and all(k.endswith('2026-12-24.html') for k in byDate)
+    print('PASS ZIP full, subset and pay date',len(allFiles),len(subset),len(byDate),flush=True)
+    line.get_by_text('미리보기',exact=True).click()
     body.get_by_text(name,exact=False).first.wait_for()
     search.fill('없는사람')
     assert not dialog.locator('iframe').count()
@@ -43,6 +79,7 @@ def check(context,url,*args):
     body.get_by_text(name,exact=False).first.wait_for()
     text=body.inner_text()
     assert all(x in text for x in ['D0028','2026-12-24','510,000','6,370','503,630']) and 'D0027' not in text
+    assert next(v for k,v in byDate.items() if 'D0028' in k)==dialog.locator('iframe').get_attribute('srcdoc')
     dialog.screenshot(path='../slip-search.png')
     with p.expect_download() as dl:
         dialog.get_by_text('명세서 다운로드',exact=True).click()

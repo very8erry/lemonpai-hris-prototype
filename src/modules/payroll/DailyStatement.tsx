@@ -1,3 +1,5 @@
+import JSZip from 'jszip'
+import {downloadBlob} from '../attendance/attendanceFiles'
 import {useState} from 'react'
 import {Button} from '../../components/ui/button'
 import {Modal} from '../../components/ui/modal'
@@ -72,16 +74,16 @@ export function paymentStatement(w:DailyWorker,rows:DailyWorkRecord[],company:st
   return {html,parts,warnings:parts.flatMap((part,i)=>part.warnings.map(v=>rows[i].workDate+' '+v))}
 }
 
-function Form({worker,rows,company}:{worker:DailyWorker;rows:DailyWorkRecord[];company:string}){
-  const [basis,setBasis]=useState<Record<string,Basis>>({})
+type SlipBasis=Record<string,Basis>
+function Form({worker,rows,company,basis,setBasis}:{worker:DailyWorker;rows:DailyWorkRecord[];company:string;basis:SlipBasis;setBasis:(value:SlipBasis)=>void}){
   const {html,warnings,parts}=paymentStatement(worker,rows,company,basis)
   const set=(id:string,k:string,field:string,value:string)=>setBasis({...basis,[id]:{...basis[id],[k]:{...basis[id]?.[k],[field]:value}}})
   return <>
     <div className="dailySlipFields">
       {rows.map((row,i)=>parts[i].extras.map(([key,label])=><div key={row.id+key} className="dailySlipFields">
         <strong>{row.workDate}</strong>
-        {key!=='otherAllowance'&&<label>{label} 시간<input type="number" min="0" max={row.hours} step="any" onChange={e=>set(row.id,key,'hours',e.target.value)}/></label>}
-        <label>{label} 계산 방법<input placeholder="단가·가산율 등" maxLength={100} onChange={e=>set(row.id,key,'method',e.target.value)}/></label>
+        {key!=='otherAllowance'&&<label>{label} 시간<input type="number" min="0" max={row.hours} step="any" value={basis[row.id]?.[key]?.hours??''} onChange={e=>set(row.id,key,'hours',e.target.value)}/></label>}
+        <label>{label} 계산 방법<input placeholder="단가·가산율 등" maxLength={100} value={basis[row.id]?.[key]?.method??''} onChange={e=>set(row.id,key,'method',e.target.value)}/></label>
       </div>))}
       <Button disabled={!!warnings.length} onClick={()=>downloadFile(html,'일용직_급여명세서_'+worker.workerNumber+'_'+rows[0].payDate+'.html','text/html;charset=utf-8')}>명세서 다운로드</Button>
     </div>
@@ -99,12 +101,47 @@ type StatementProps={
   close:()=>void
 }
 
+const slipKey=(id:string,date:string)=>JSON.stringify([id,date])
+type Slip={key:string;worker:DailyWorker;date:string;rows:DailyWorkRecord[]}
+export function groupSlips(workers:DailyWorker[],rows:DailyWorkRecord[],payDate:string){
+  const byId=new Map(workers.map(w=>[w.id,w]))
+  const groups=new Map<string,Slip>()
+  for(const row of rows){
+    const worker=byId.get(row.dailyWorkerId)
+    if(!worker||!row.payDate||(payDate&&payDate!==row.payDate))continue
+    const key=slipKey(worker.id,row.payDate)
+    const group=groups.get(key)
+    if(group)group.rows.push(row)
+    else groups.set(key,{key,worker,date:row.payDate,rows:[row]})
+  }
+  for(const group of groups.values())group.rows.sort((a,b)=>a.workDate.localeCompare(b.workDate))
+  return [...groups.values()].sort((a,b)=>a.worker.workerNameSnapshot.localeCompare(b.worker.workerNameSnapshot,'ko')||
+    a.worker.workerNumber.localeCompare(b.worker.workerNumber)||b.date.localeCompare(a.date))
+}
+
+export async function statementArchive(slips:Slip[],company:string,basis:SlipBasis){
+  if(!slips.length)throw Error('명세서를 선택하세요.')
+  const zip=new JSZip()
+  for(const [i,slip] of slips.entries()){
+    const {html,warnings}=paymentStatement(slip.worker,slip.rows,company,basis)
+    if(warnings.length)throw Error(slip.worker.workerNumber+' · '+slip.date+' · '+warnings.join(' '))
+    const number=slip.worker.workerNumber.replace(/[^a-zA-Z0-9가-힣_-]/g,'_')
+    zip.file(String(i+1).padStart(3,'0')+'_일용직_급여명세서_'+number+'_'+slip.date+'.html',html)
+  }
+  return zip.generateAsync({type:'blob',compression:'DEFLATE'})
+}
+
 export function DailyStatement({workers,organizations,rows,record,company,close}:StatementProps){
-  const [name,setName]=useState('')
+  const [name,setName]=useState(workers.find(w=>w.id===record?.dailyWorkerId)?.workerNumber??'')
   const [org,setOrg]=useState('')
   const [job,setJob]=useState('')
-  const [selected,select]=useState<string|null>(record?.dailyWorkerId??null)
   const [date,setDate]=useState(record?.payDate??'')
+  const [preview,show]=useState<string|null>(record?.payDate?slipKey(record.dailyWorkerId,record.payDate):null)
+  const [checked,check]=useState(new Set<string>())
+  const [basis,setBasis]=useState<SlipBasis>({})
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const dates=[...new Set(rows.flatMap(r=>r.payDate?[r.payDate]:[]))].sort().reverse()
   const paid=new Set(rows.filter(r=>r.payDate).map(r=>r.dailyWorkerId))
   const available=workers.filter(w=>paid.has(w.id))
   const teams=new Map(organizations.map(o=>[o.id,o.name]))
@@ -113,45 +150,68 @@ export function DailyStatement({workers,organizations,rows,record,company,close}
   const query=name.trim().toLowerCase()
   const matches=inOrg.filter(w=>(!job||w.job===job)&&
     [w.workerNameSnapshot,w.workerNumber].some(s=>s.toLowerCase().includes(query)))
-    .sort((a,b)=>a.workerNameSnapshot.localeCompare(b.workerNameSnapshot,'ko')||a.workerNumber.localeCompare(b.workerNumber))
-  const worker=matches.find(w=>w.id===selected)
-  const personal=worker?rows.filter(r=>r.dailyWorkerId===worker.id&&r.payDate):[]
-  const dates=[...new Set(personal.flatMap(r=>r.payDate?[r.payDate]:[]))].sort().reverse()
-  const current=dates.includes(date)?date:dates[0]
-  const batch=personal.filter(r=>r.payDate===current).sort((a,b)=>a.workDate.localeCompare(b.workDate))
-  function choose(id:string|null){select(id);setDate('')}
+  const slips=groupSlips(matches,rows,date)
+  const active=slips.find(s=>s.key===preview)
+  const selected=slips.filter(s=>checked.has(s.key))
+  const all=slips.length>0&&selected.length===slips.length
+  function reset(){show(null);check(new Set());setError('')}
+  async function download(){
+    if(busy||!selected.length)return
+    setBusy(true);setError('')
+    try{
+      const archive=await statementArchive(selected,company,basis)
+      downloadBlob(archive,'일용직_급여명세서_'+(date||'전체지급일')+'_'+selected.length+'건.zip')
+    }catch(e){setError((e as Error).message)}
+    finally{setBusy(false)}
+  }
   return <Modal className="modalBackdrop" onClose={close}>
     <div className="modal wideModal" role="dialog" aria-label="일용직 급여명세서">
       <div className="modalHead"><h3>일용직 급여명세서</h3><Button variant="outline" onClick={close}>닫기</Button></div>
       <form className="dailySlipFields slipSearch" onSubmit={e=>{
         e.preventDefault()
-        choose(matches.length===1?matches[0].id:'')
+        reset()
+        show(new Set(slips.map(s=>s.worker.id)).size===1?slips[0].key:'')
       }}>
         <label>성명<input type="search" placeholder="성명 또는 일용직 번호" value={name}
-          onChange={e=>{setName(e.target.value);choose(null)}}/></label>
-        <label>조직<select value={org} onChange={e=>{setOrg(e.target.value);setJob('');choose(null)}}>
+          onChange={e=>{setName(e.target.value);reset()}}/></label>
+        <label>조직<select value={org} onChange={e=>{setOrg(e.target.value);setJob('');reset()}}>
           <option value="">전체 조직</option>
           {[...new Set(available.map(w=>w.organizationId))].sort((a,b)=>(teams.get(a)??a).localeCompare(teams.get(b)??b,'ko'))
             .map(id=><option key={id} value={id}>{teams.get(id)??id}</option>)}
         </select></label>
-        <label>직무<select value={job} onChange={e=>{setJob(e.target.value);choose(null)}}>
+        <label>직무<select value={job} onChange={e=>{setJob(e.target.value);reset()}}>
           <option value="">전체 직무</option>
           {jobs.map(j=><option key={j}>{j}</option>)}
         </select></label>
+        <label>지급일<select value={date} onChange={e=>{setDate(e.target.value);reset()}}>
+          <option value="">전체 지급일</option>
+          {dates.map(d=><option key={d}>{d}</option>)}
+        </select></label>
         <Button type="submit">조회</Button>
       </form>
-      {selected===null?<p className="sectionNote">지급일이 등록된 전체 기간에서 검색합니다. 조건을 비우고 조회하면 전체 대상자를 볼 수 있습니다.</p>:
-        !matches.length?<p role="status">조건에 맞는 명세서가 없습니다. 검색 조건과 지급일 등록 여부를 확인하세요.</p>:
-        <div className="dailySlipFields slipResult">
-          <label>조회 결과 {matches.length}명<select aria-label="명세서 대상자" value={selected} onChange={e=>choose(e.target.value)}>
-            <option value="">대상자를 선택하세요</option>
-            {matches.map(w=><option key={w.id} value={w.id}>{w.workerNameSnapshot} · {w.workerNumber} · {teams.get(w.organizationId)??w.organizationId} · {w.job}</option>)}
-          </select></label>
-          {worker&&<><label>등록된 지급일<select value={current} onChange={e=>setDate(e.target.value)}>
-            {dates.map(d=><option key={d}>{d}</option>)}
-          </select></label><span>해당 지급일 전체 · {batch.length}일분</span></>}
-        </div>}
-      {worker&&current&&<Form key={worker.id+':'+current} rows={batch} company={company} worker={worker}/>}
+      {preview===null?<p className="sectionNote">등록된 지급일 기준으로 조회합니다. 전체 지급일을 선택하면 직원별·지급일별로 명세서가 표시됩니다.</p>:
+        !slips.length?<p role="status">조건에 맞는 명세서가 없습니다. 검색 조건과 지급일 등록 여부를 확인하세요.</p>:
+        <>
+          <div className="slipBulk">
+            <label><input type="checkbox" checked={all} ref={el=>{if(el)el.indeterminate=!all&&selected.length>0}}
+              onChange={()=>{check(new Set(all?[]:slips.map(s=>s.key)));setError('')}}/>전체 선택</label>
+            <span>{new Set(slips.map(s=>s.worker.id)).size}명 · {slips.length}건 중 {selected.length}건 선택</span>
+            <Button disabled={busy||!selected.length} onClick={()=>void download()}>{busy?'압축 중…':'명세서 일괄 다운로드 (ZIP)'}</Button>
+          </div>
+          <div className="slipList">
+            {slips.map(({key,worker:w,date:pay,rows:batch})=><div key={key} className={key===preview?'slipLine active':'slipLine'}>
+              <label><input type="checkbox" aria-label={w.workerNumber+' '+pay+' 선택'} checked={checked.has(key)}
+                onChange={e=>{const next=new Set(checked);if(e.target.checked)next.add(key);else next.delete(key);check(next);setError('')}}/>
+                <span><strong>{w.workerNameSnapshot} · {w.workerNumber}</strong><small>{teams.get(w.organizationId)??w.organizationId} · {w.job}</small></span>
+              </label>
+              <span>{pay} · {batch.length}일분</span>
+              <Button variant="outline" aria-pressed={preview===key} onClick={()=>show(key)}>미리보기</Button>
+            </div>)}
+          </div>
+          {error&&<p role="alert">일괄 다운로드를 중단했습니다. {error}</p>}
+        </>}
+      {active&&<Form key={active.key} rows={active.rows} company={company} worker={active.worker} basis={basis}
+        setBasis={value=>{setBasis(value);setError('')}}/>}
     </div>
   </Modal>
 }
