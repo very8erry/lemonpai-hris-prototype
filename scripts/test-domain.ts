@@ -1,5 +1,5 @@
 import {dailyPayment} from '../src/modules/payroll/dailyWorkerRules'
-import { dailyStatement } from '../src/modules/payroll/DailyStatement'
+import { dailyStatement, groupSlips, statementArchive } from '../src/modules/payroll/DailyStatement'
 import {calculateAttendanceDay,attendanceDayLabel} from '../src/modules/attendance/timeRules'
 import {batchPayrollValues} from '../src/modules/payroll/payrollColumns'
 import 'fake-indexeddb/auto'
@@ -139,6 +139,14 @@ console.log('PASS atomic confirmation, all five ledger locks, daily/master/delet
   assert(dailyStatement(worker,extra,'회사',day,{}).warnings.length)
   const night=dailyStatement(worker,extra,'회사',day,{nightAllowance:{hours:'2',method:'10,000원 × 2'}})
   assert(!night.warnings.length && night.html.includes('2시간 · 10,000원 × 2'))
+  const slips=groupSlips([worker],[
+    {...record,payDate:day},{...record,workDate:'2026-12-16',payDate:day},
+    {...record,workDate:'2026-12-23',payDate:'2026-12-24'},{...record,payDate:undefined}
+  ],'')
+  assert.deepEqual(slips.map(s=>[s.date,s.rows.length]),[['2026-12-24',1],[day,2]])
+  assert.equal(groupSlips([worker],slips.flatMap(s=>s.rows),day).length,1)
+  await assert.rejects(statementArchive([slips[0],{...slips[1],rows:[{...extra,payDate:day}]}],'회사',{}),/산출 근거/)
+  console.log('PASS daily slip grouping, payment filter and incomplete batch rejection')
   console.log('PASS daily statement rates, ledger reconciliation, identity, payment date and allowance evidence')
 }
 
