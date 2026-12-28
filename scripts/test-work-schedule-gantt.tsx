@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto'
+import {schedulePlans,schedulePurpose} from '../src/modules/operations/schedulePurpose'
+import {payrollTask,makeTask,stage} from '../src/modules/operations/workSchedule'
 import assert from 'node:assert/strict'
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -67,6 +69,29 @@ const marTotal2026 = templateTask(workTemplates.find((t) => t.id === 'ANNUAL-3-1
 assert.equal(marTotal2026.endDate, '2026-03-16', '2026-03-15 is Sunday so rolls to Monday 2026-03-16')
 
 const adj2026 = adjacentCycles(2026, defaultWorkSettings)
+{
+ const tax=adj2026.find(e=>e.work?.templateId==='ANNUAL-1-0')!
+ assert.deepEqual(tax.work!.stages.map(s=>s.endDate),['2027-01-14','2027-01-19','2027-01-31'])
+ for(const row of [decPrep2026,tax,jan2026,feb2026,marPay2026])assert.equal(scheduleTopic(row),'연말정산')
+ for(const row of adj2026.filter(e=>['ANNUAL-12-3','ANNUAL-1-3'].includes(e.work!.templateId)))assert.equal(scheduleTopic(row),'신년 준비')
+ const pay=payrollTask('2026-12',undefined,defaultWorkSettings,[])
+ const doc=makeTask('DOC-NOTICE-STAFF-MATERIAL-202610-03','2026-12','개인별 명세서 교부·오류 후속 확인','문서 연동',[stage('본문·첨부와 적용대상 확인','2026-12-01','2026-12-28')])
+ const before=JSON.stringify([pay,doc])
+ const plans=schedulePlans([pay,doc])
+ assert.equal(plans.length,1)
+ assert.equal(plans[0].work!.stages.length,11)
+ assert(plans[0].work!.stages[1].checks.some(c=>c.label.includes('미확정')&&c.required))
+ assert.equal(JSON.stringify([pay,doc]),before)
+ assert.deepEqual(schedulePlans(plans),plans)
+ doc.work!.manual=true
+ assert.equal(schedulePlans([pay,doc]).length,2)
+ const exit=makeTask('EXIT','2026-12-22','퇴사','인사 변동',[stage('원천·적용조건 확인','2026-12-19','2026-12-22')])
+ assert(schedulePurpose(exit).work!.stages[0].materials.includes('사직일'))
+ exit.work!.status='완료'
+ assert.equal(schedulePurpose(exit),exit)
+ console.log('PASS payroll prerequisites, separate annual cycles, source preservation and exit evidence')
+}
+
 assert(adj2026.some((e) => e.work?.templateId === 'ANNUAL-12-4' && e.work.period === '2025-12'))
 assert(adj2026.some((e) => e.work?.templateId === 'ANNUAL-1-0' && e.work.period === '2027-01'))
 assert(adj2026.some((e) => e.work?.templateId === 'ANNUAL-3-0' && e.work.period === '2027-03'))
