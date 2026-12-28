@@ -5828,7 +5828,7 @@
     },
     {
       "file": "src/modules/payroll/DailyStatement.tsx",
-      "sha256": "e88130bbdf9fd70b48bddd19764c07afe95c9df45d3d0fac7b469896304f09cf"
+      "sha256": "7daa55823d70dc090656a022e11eec26b7e660156a575a5613d42e2a0d5962de"
     },
     {
       "file": "src/modules/payroll/dailyWorkerFiles.ts",
@@ -5836,7 +5836,7 @@
     },
     {
       "file": "src/modules/payroll/DailyWorkerPage.tsx",
-      "sha256": "20efc847275d88d7724386b6c2f603d2a1f94462ee34ad7ebf15f5f29019f10d"
+      "sha256": "b65daa054f97f53bdb156a9a9f5eaf00f001814badd82099388b8492a2035c9b"
     },
     {
       "file": "src/modules/payroll/dailyWorkerRules.ts",

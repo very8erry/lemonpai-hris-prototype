@@ -150,7 +150,13 @@ def check(context,url,output=None):
     search=page.get_by_placeholder('성명, 번호, 직무, 국적코드 검색')
     def show(code):
         search.fill(code)
-        page.locator('tr').filter(has_text=code).first.get_by_text('명세서 보기').click()
+        if code=='D0026':
+            page.locator('tr').filter(has_text=code).first.get_by_text('해당 지급일 보기').click()
+            return
+        click('명세서 보기')
+        lookup=page.get_by_role('dialog',name='일용직 급여명세서')
+        lookup.get_by_placeholder('성명 또는 일용직 번호').fill(code)
+        lookup.get_by_role('button',name='조회',exact=True).click()
     show('D0027')
     dialog=page.get_by_role('dialog',name='일용직 급여명세서')
     frame=dialog.frame_locator('iframe')

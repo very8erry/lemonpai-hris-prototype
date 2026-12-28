@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {Button} from '../../components/ui/button'
 import {Modal} from '../../components/ui/modal'
-import type {DailyWorker,DailyWorkRecord} from '../../domain/types'
+import type {DailyWorker,DailyWorkRecord,Organization} from '../../domain/types'
 import {downloadFile} from './workReport'
 
 const allowanceFields=[
@@ -90,17 +90,68 @@ function Form({worker,rows,company}:{worker:DailyWorker;rows:DailyWorkRecord[];c
   </>
 }
 
-export function DailyStatement({worker,rows,company,close}:{worker:DailyWorker;rows:DailyWorkRecord[];company:string;close:()=>void}){
-  const dates=[...new Set(rows.flatMap(r=>r.payDate?[r.payDate]:[]))].sort().reverse()
-  const [date,select]=useState(dates[0])
-  const batch=rows.filter(r=>r.payDate===date).sort((a,b)=>a.workDate.localeCompare(b.workDate))
+type StatementProps={
+  workers:DailyWorker[]
+  organizations:Organization[]
+  rows:DailyWorkRecord[]
+  record?:DailyWorkRecord
+  company:string
+  close:()=>void
+}
+
+export function DailyStatement({workers,organizations,rows,record,company,close}:StatementProps){
+  const [name,setName]=useState('')
+  const [org,setOrg]=useState('')
+  const [job,setJob]=useState('')
+  const [selected,select]=useState<string|null>(record?.dailyWorkerId??null)
+  const [date,setDate]=useState(record?.payDate??'')
+  const paid=new Set(rows.filter(r=>r.payDate).map(r=>r.dailyWorkerId))
+  const available=workers.filter(w=>paid.has(w.id))
+  const teams=new Map(organizations.map(o=>[o.id,o.name]))
+  const inOrg=available.filter(w=>!org||w.organizationId===org)
+  const jobs=[...new Set(inOrg.map(w=>w.job).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'))
+  const query=name.trim().toLowerCase()
+  const matches=inOrg.filter(w=>(!job||w.job===job)&&
+    [w.workerNameSnapshot,w.workerNumber].some(s=>s.toLowerCase().includes(query)))
+    .sort((a,b)=>a.workerNameSnapshot.localeCompare(b.workerNameSnapshot,'ko')||a.workerNumber.localeCompare(b.workerNumber))
+  const worker=matches.find(w=>w.id===selected)
+  const personal=worker?rows.filter(r=>r.dailyWorkerId===worker.id&&r.payDate):[]
+  const dates=[...new Set(personal.flatMap(r=>r.payDate?[r.payDate]:[]))].sort().reverse()
+  const current=dates.includes(date)?date:dates[0]
+  const batch=personal.filter(r=>r.payDate===current).sort((a,b)=>a.workDate.localeCompare(b.workDate))
+  function choose(id:string|null){select(id);setDate('')}
   return <Modal className="modalBackdrop" onClose={close}>
     <div className="modal wideModal" role="dialog" aria-label="일용직 급여명세서">
       <div className="modalHead"><h3>일용직 급여명세서</h3><Button variant="outline" onClick={close}>닫기</Button></div>
-      <div className="dailySlipFields"><label>등록된 지급일<select value={date} onChange={e=>select(e.target.value)}>
-        {dates.map(d=><option key={d}>{d}</option>)}
-      </select></label><span>해당 지급일 전체 · {batch.length}일분</span></div>
-      {date&&<Form key={date} rows={batch} company={company} worker={worker}/>}
+      <form className="dailySlipFields slipSearch" onSubmit={e=>{
+        e.preventDefault()
+        choose(matches.length===1?matches[0].id:'')
+      }}>
+        <label>성명<input type="search" placeholder="성명 또는 일용직 번호" value={name}
+          onChange={e=>{setName(e.target.value);choose(null)}}/></label>
+        <label>조직<select value={org} onChange={e=>{setOrg(e.target.value);setJob('');choose(null)}}>
+          <option value="">전체 조직</option>
+          {[...new Set(available.map(w=>w.organizationId))].sort((a,b)=>(teams.get(a)??a).localeCompare(teams.get(b)??b,'ko'))
+            .map(id=><option key={id} value={id}>{teams.get(id)??id}</option>)}
+        </select></label>
+        <label>직무<select value={job} onChange={e=>{setJob(e.target.value);choose(null)}}>
+          <option value="">전체 직무</option>
+          {jobs.map(j=><option key={j}>{j}</option>)}
+        </select></label>
+        <Button type="submit">조회</Button>
+      </form>
+      {selected===null?<p className="sectionNote">지급일이 등록된 전체 기간에서 검색합니다. 조건을 비우고 조회하면 전체 대상자를 볼 수 있습니다.</p>:
+        !matches.length?<p role="status">조건에 맞는 명세서가 없습니다. 검색 조건과 지급일 등록 여부를 확인하세요.</p>:
+        <div className="dailySlipFields slipResult">
+          <label>조회 결과 {matches.length}명<select aria-label="명세서 대상자" value={selected} onChange={e=>choose(e.target.value)}>
+            <option value="">대상자를 선택하세요</option>
+            {matches.map(w=><option key={w.id} value={w.id}>{w.workerNameSnapshot} · {w.workerNumber} · {teams.get(w.organizationId)??w.organizationId} · {w.job}</option>)}
+          </select></label>
+          {worker&&<><label>등록된 지급일<select value={current} onChange={e=>setDate(e.target.value)}>
+            {dates.map(d=><option key={d}>{d}</option>)}
+          </select></label><span>해당 지급일 전체 · {batch.length}일분</span></>}
+        </div>}
+      {worker&&current&&<Form key={worker.id+':'+current} rows={batch} company={company} worker={worker}/>}
     </div>
   </Modal>
 }

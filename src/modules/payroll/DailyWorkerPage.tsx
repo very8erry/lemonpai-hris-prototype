@@ -1,6 +1,6 @@
 import {DailyPayment} from './DailyPayment'
 import {DailyStatement} from './DailyStatement'
-import { FileDown } from 'lucide-react'
+import { FileDown, FileText } from 'lucide-react'
 import { InsuranceQualificationFields } from '../core-hr/InsuranceQualificationFields'
 import { Modal } from '../../components/ui/modal'
 import { NativeSelect } from '../../components/ui/native-select'
@@ -53,14 +53,11 @@ export function DailyWorkerPage({
   const [fileError, setFileError] = useState('')
   const [fileBusy, setFileBusy] = useState(false)
   const [payment,setPayment]=useState<DailyWorker>()
-  const [statement,setStatement]=useState<{worker:DailyWorker;rows:DailyWorkRecord[];company:string}>()
-  async function showStatement(worker:DailyWorker,rows:DailyWorkRecord[]){
+  const [statement,setStatement]=useState<{company:string;record?:DailyWorkRecord}>()
+  async function showStatement(record?:DailyWorkRecord){
     try{
-      const dates=new Set(rows.filter(r=>r.dailyWorkerId===worker.id&&r.payDate).map(r=>r.payDate))
-      const group=records.filter(r=>r.dailyWorkerId===worker.id&&dates.has(r.payDate))
-      setStatement({worker,rows:group,company:(await service.companyInfo()).name})
-    }
-    catch(err){setFileError((err as Error).message)}
+      setStatement({company:(await service.companyInfo()).name,record})
+    }catch(err){setFileError((err as Error).message)}
   }
   const [recordsView, setRecordsView] = useState(false)
   const masterUpload = useRef<HTMLInputElement>(null)
@@ -137,7 +134,7 @@ export function DailyWorkerPage({
     <section>
       {payment&&<DailyPayment worker={payment} rows={filteredRecords.filter(r=>r.dailyWorkerId===payment.id&&!r.payDate&&!closed[r.workDate.slice(0,7)])}
         close={()=>setPayment(undefined)} save={async(rows,date)=>{await service.registerDailyPayment(rows,date);await refresh()}}/>}
-      {statement&&<DailyStatement {...statement} close={()=>setStatement(undefined)}/>}
+      {statement&&<DailyStatement {...statement} workers={workers} rows={records} organizations={organizations} close={()=>setStatement(undefined)}/>}
       <div className="pageTitle">
         <div>
           <h2>일용직</h2>
@@ -306,6 +303,7 @@ export function DailyWorkerPage({
         >
           {recordsView ? '근무·수당 목록 업로드' : '일용직 목록 업로드'}
         </Button>
+        <Button variant="outline" onClick={()=>void showStatement()}><FileText size={16}/>명세서 보기</Button>
       </div>
       <input
         ref={masterUpload}
@@ -407,7 +405,7 @@ export function DailyWorkerPage({
                     setRecordWorker(workers.find((w) => w.id === r.dailyWorkerId)!)
                   }
                 >
-                  <td onClick={e=>e.stopPropagation()}><div className="inlineActions">{r.payDate?<><span>{r.payDate}</span><Button variant="outline" onClick={()=>void showStatement(workers.find(w=>w.id===r.dailyWorkerId)!,[r])}>명세서 보기</Button></>:<Button variant="outline" disabled={!!closed[r.workDate.slice(0,7)]} onClick={()=>setPayment(workers.find(w=>w.id===r.dailyWorkerId))}>지급일 등록</Button>}</div></td>
+                  <td onClick={e=>e.stopPropagation()}><div className="inlineActions">{r.payDate?<><span>{r.payDate}</span><Button variant="outline" onClick={()=>void showStatement(r)}>해당 지급일 보기</Button></>:<Button variant="outline" disabled={!!closed[r.workDate.slice(0,7)]} onClick={()=>setPayment(workers.find(w=>w.id===r.dailyWorkerId))}>지급일 등록</Button>}</div></td>
                   {dailyValues(workers.find((w) => w.id === r.dailyWorkerId)!, r).map((v, i) => (
                     <td key={dailyHeaders[i]}>
                       {typeof v === 'number' ? v.toLocaleString('ko-KR') : v || '—'}
@@ -448,7 +446,7 @@ export function DailyWorkerPage({
           <table>
             <thead>
               <tr>
-                <th>급여명세서</th>
+                <th>지급일 등록</th>
                 {dailyWorkerHeaders.map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -460,7 +458,6 @@ export function DailyWorkerPage({
                 <tr key={w.id} onClick={() => setRecordWorker(w)}>
                   <td onClick={e=>e.stopPropagation()}><div className="inlineActions">
                     <Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id&&!r.payDate&&!closed[r.workDate.slice(0,7)])} onClick={()=>setPayment(w)}>지급일 등록</Button>
-                    <Button variant="outline" disabled={!filteredRecords.some(r=>r.dailyWorkerId===w.id&&r.payDate)} onClick={()=>void showStatement(w,filteredRecords)}>명세서 보기</Button>
                   </div></td>
                   {dailyWorkerValues(
                     w,
