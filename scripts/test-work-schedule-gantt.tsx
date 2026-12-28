@@ -1,3 +1,4 @@
+import {createPlans,detect,finalize} from '../src/modules/operations/stagePlan'
 import {approveAssignment,candidates} from '../src/modules/operations/workAssignment'
 import 'fake-indexeddb/auto'
 import {schedulePlans,schedulePurpose} from '../src/modules/operations/schedulePurpose'
@@ -461,6 +462,34 @@ const urgentRows = manualScheduleRows({
  assert(!tasks[0].work!.assignment)
  assert.equal(candidates(urgentRows,[{...staff[0],status:'TERMINATED'}],[],[]).length,0)
  console.log('PASS assignment ranking, workload, repeated leave, review override and original preservation')
+}
+{
+ // This suite keeps only three employees. Assign explicit roles in the isolated planning input.
+ const sources=await service.scheduleSources()
+ const ctx={sources:{...sources,employees:sources.employees.map((p,i)=>({...p,job:['인사 운영','급여 운영','재무 관리'][i],organizationName:'인사팀',status:'ACTIVE' as const,hireDate:'2025-01-01',terminationDate:null})),leaves:[]},events:decEvents}
+ const tasks=manualScheduleRows({title:'급여 등록 검증',start:'2026-12-21',end:'2026-12-24',repeat:'WEEK',interval:1,until:'2026-12-28',note:''})
+ const plans=createPlans(tasks,detect(tasks[0].title),ctx)
+ assert.equal(plans.length,2)
+ assert.equal(plans[0].lines.length,11)
+ assert.equal(plans[0].lines[10].phase.startDate,'2026-12-24')
+ assert(new Set(plans[0].lines.map(l=>l.employeeId)).size>1)
+ assert.equal(createPlans(urgentRows,'채용',ctx)[0].lines.length,6)
+ assert.equal(detect('퇴직 급여 정산'),'퇴직정산')
+ const last=plans[1].lines[10]
+ const id=last.employeeId
+ last.employeeId=''
+ assert.throws(()=>finalize(plans,ctx),/2회차 11단계/)
+ last.employeeId=id
+ last.phase.startDate='2026-12-01'
+ assert.throws(()=>finalize(plans,ctx),/기간/)
+ last.phase.startDate=last.phase.endDate
+ const rows=finalize(plans,ctx)
+ assert.equal(new Set(rows.flatMap(r=>r.work!.stages.map(s=>s.assignment!.reviewedAt))).size,1)
+ await service.saveWorkEvents(rows)
+ const saved=(await service.operations()).calendarEvents.filter(e=>rows.some(r=>r.id===e.id))
+ assert.equal(saved.length,2)
+ assert(saved.every(e=>e.work!.stages.length===11&&e.work!.stages.every(s=>s.owner===s.assignment?.owner)))
+ console.log('PASS stage assignment, repeat validation and 22 approved stages persisted')
 }
 await service.saveWorkEvents(urgentRows)
 assert.equal(completeWorkEventThroughCutoff(urgentRows[0], DEMO_WORK_CUTOFF, employees).changed, false)

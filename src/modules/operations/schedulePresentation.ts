@@ -30,7 +30,7 @@ export function scheduleTopic(e:CalendarEvent){
 export function isGanttWorkflow(e:CalendarEvent){return e.work?.templateId==='PAYROLL'}
 export function isUrgentSchedule(e:CalendarEvent){return !!e.work?.urgent}
 
-export function activeSchedules(events:CalendarEvent[]){const keys=new Set<string>();return events.filter(e=>!e.supersededBy&&!e.work?.deletedAt).filter(e=>{const key=[e.work?.assignment?e.id:'',e.title.trim(),e.startDate,e.endDate,e.employmentIds?.join(','),e.work?.workflowDocumentId??''].join('|');if(keys.has(key))return false;keys.add(key);return true})}
+export function activeSchedules(events:CalendarEvent[]){const keys=new Set<string>();return events.filter(e=>!e.supersededBy&&!e.work?.deletedAt).filter(e=>{const key=[e.work?.assignment||e.work?.stages.some(s=>s.assignment)?e.id:'',e.title.trim(),e.startDate,e.endDate,e.employmentIds?.join(','),e.work?.workflowDocumentId??''].join('|');if(keys.has(key))return false;keys.add(key);return true})}
 export function schedulesForDay(events:CalendarEvent[],date:string){
  return activeSchedules(events).filter(e=>e.startDate<=date&&e.endDate>=date&&
   (!(e.work?.payrollReview||e.work?.templateId==='DOC-NOTICE-STAFF-MATERIAL-202610-09')||e.work.stages.some(s=>s.startDate<=date&&date<=s.endDate)))

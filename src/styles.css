@@ -365,3 +365,12 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .assignmentProposal { display:grid; gap:6px; padding:16px; border:1px solid #e4e4e7; border-radius:10px; background:#fafafa }
 .assignmentProposal small,.assignmentProposal span { color:#52525b }
 .assignmentReview .modalActions { flex-wrap:wrap; margin-top:12px }
+.assignmentReview fieldset { display:grid; gap:10px; margin:0 }
+.planRows { max-height:46vh; overflow:auto; padding:3px }
+.planRow { display:grid; grid-template-columns:1.5fr 138px 138px 1.25fr; gap:8px; padding:12px 0; border-top:1px solid #ddd }
+.planRow label { margin:0; font-size:12px }
+.planRow small { grid-column:1/4; color:#52525b; align-self:center }
+.planRow div { display:flex; gap:5px; justify-content:flex-end }
+.planRow div button { height:28px; font-size:11px; padding:4px 7px }
+.planRow input { min-width:0; width:100% }
+@media(max-width:850px){.planRow {grid-template-columns:repeat(2,minmax(0,1fr))}.planRow label:first-child,.planRow label:nth-child(4),.planRow small,.planRow div {grid-column:1/-1}}

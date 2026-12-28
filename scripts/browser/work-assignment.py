@@ -20,10 +20,12 @@ def check(context,url,*args):
     def start():
         page.get_by_text('일정 등록 (수기입력)',exact=True).click()
         dialog.get_by_label('일정명').fill(title)
+        dialog.get_by_label('시작일').fill('2026-12-21')
+        dialog.get_by_label('종료일').fill('2026-12-24')
         click('자동 분장안 검토')
-        dialog.locator('.assignmentProposal').wait_for()
+        dialog.locator('.planRow').first.wait_for()
     start()
-    assert '급여' in dialog.locator('.assignmentProposal').inner_text()
+    assert dialog.locator('.planRow').count()==11
     dialog.get_by_text('닫기',exact=True).click()
     page.get_by_text('목록',exact=True).first.click()
     assert not page.get_by_text(title,exact=True).count()
@@ -31,26 +33,39 @@ def check(context,url,*args):
     click('입력 수정')
     assert dialog.get_by_label('일정명').input_value()==title
     click('자동 분장안 검토')
-    dialog.screenshot(path='../work-assignment.png')
-    sel=dialog.locator('select')
+    rows=dialog.locator('.planRow')
+    rows.first.wait_for()
+    assert rows.count()==11
+    assert rows.first.get_by_label('시작일').input_value()=='2026-12-21'
+    assert rows.last.get_by_label('종료일').input_value()=='2026-12-24'
+    owners=set(rows.locator('select').evaluate_all('els=>els.map(e=>e.value)'))
+    assert len(owners)>1 and '' not in owners
+    print('owners',len(owners),flush=True)
+    dialog.screenshot(path='../stage-plan.png')
+    click('단계 추가')
+    assert rows.count()==12
+    rows.last.get_by_text('단계 제외').click()
+    assert rows.count()==11
+    sel=rows.first.locator('select')
     first=sel.input_value()
     assert first
-    second=sel.locator('option').nth(2).inner_text().split(' (')[0]
-    dialog.get_by_placeholder('이름, 사번, 조직 또는 직무').fill(second)
-    assert dialog.get_by_text('분장 승인 및 등록').is_disabled()
-    sel.select_option(index=1)
-    assert sel.input_value()!=first
+    rows.first.locator('input').first.fill('출퇴근 원장 확인')
+    rows.first.get_by_label('종료일').fill('2026-12-22')
+    sel.select_option(index=0)
+    click('전체 단계 일괄 승인 및 등록')
+    dialog.get_by_role('alert').wait_for()
+    sel.select_option(index=2 if sel.locator('option').nth(2).get_attribute('value')!=first else 3)
     name=sel.locator('option:checked').inner_text().split(' · ')[0]
     p.set_viewport_size({'width':390,'height':850})
     assert dialog.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
     p.set_viewport_size({'width':1440,'height':980})
-    click('분장 승인 및 등록')
+    click('전체 단계 일괄 승인 및 등록')
     page.get_by_text(title,exact=True).wait_for()
     p.reload()
     schedule()
     page.get_by_text('목록',exact=True).first.click()
     page.get_by_text(title,exact=True).click()
     detail=p.get_by_role('dialog',name='업무 상세')
-    detail.get_by_text('등록 시 업무분장',exact=False).first.click()
-    assert name in detail.inner_text() and 'HR_ADMIN 검토 승인' in detail.inner_text()
+    detail.get_by_text('등록 시 단계 배정',exact=False).first.click()
+    assert name in detail.inner_text() and 'HR_ADMIN 일괄 승인' in detail.inner_text() and '출퇴근 원장 확인' in detail.inner_text()
     print('PASS cancel, return, recommendation, change, mobile, approval and reload')
