@@ -129,7 +129,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
        {!category&&<small>{scheduleTopic(e)}</small>}
       </td><td style={{whiteSpace:'normal',minWidth:220}}>{stageSummary(e)}</td><td>{e.startDate===e.endDate?e.startDate:e.startDate+' ~ '+e.endDate}</td><td>{[...new Set([e.work?.owner,e.work?.externalOwner,...steps.flatMap(s=>[s.owner,s.externalOwner])].filter(Boolean))].join(', ')}</td><td>{e.work?<span className={`statusPill ${statusClass(e)}`}>{e.work.status}{late?' · 지연':''}</span>:'일정'}</td></tr>})}{!tableRows.length&&<tr><td colSpan={6}>등록된 업무가 없습니다.</td></tr>}</tbody></table></ScrollTable>}
   </div>
-  {manual&&<ManualScheduleDialog date={manual.date} initialUrgent={manual.urgent} events={events} service={service} onClose={()=>setManual(null)} onSaved={()=>void data.reload()}/>}
+  {manual&&<ManualScheduleDialog sources={sources} date={manual.date} initialUrgent={manual.urgent} events={events} service={service} onClose={()=>setManual(null)} onSaved={()=>void data.reload()}/>}
   {settings&&info&&<WorkSettingsPanel info={info} service={service} onClose={()=>setSettings(false)} onSaved={()=>void data.reload()}/>}
   {edit&&info&&sources&&<WorkDetail key={edit.event.id} {...edit} service={service} employees={sources.employees} info={info} runs={sources.runs} events={events} onClose={()=>setEdit(null)} onSaved={()=>void data.reload()}/>}
  </section>
