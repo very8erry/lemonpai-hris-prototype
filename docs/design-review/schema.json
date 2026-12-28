@@ -5902,6 +5902,12 @@
     "line": 12,
     "fields": [
       {
+        "name": "assignment",
+        "optional": true,
+        "type": "import('./workAssignment').AssignmentReview",
+        "line": 12
+      },
+      {
         "name": "policyStepId",
         "optional": true,
         "type": "number",

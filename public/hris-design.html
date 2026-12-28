@@ -5712,7 +5712,7 @@ const D={
     },
     {
       "file": "src/modules/operations/ManualScheduleDialog.tsx",
-      "sha256": "1de82c16961c0cca50b0ca6f9040f8eae4ea0b6a0b17cb758c5912d92ad2c898"
+      "sha256": "c555627f652215b82b1fb83a69a5b18a04a90165a1acd6e3ac5d0fd1e8b24c2d"
     },
     {
       "file": "src/modules/operations/occupationDictionary.ts",
@@ -5780,11 +5780,19 @@ const D={
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
-      "sha256": "66e79276c50e2043de5606a261a9b16f020a4297237442ee4b09e2e93bd7e5b4"
+      "sha256": "b52b91f06335cea5222ab8a37eb1bf0291593130d59709cdcb245fa55ae07b80"
     },
     {
       "file": "src/modules/operations/schedulePurpose.ts",
       "sha256": "43a10015d775c22268905957785f944a39835b95a5db205f8e798768f086421a"
+    },
+    {
+      "file": "src/modules/operations/stagePlan.ts",
+      "sha256": "db22537853bf8cd208f6bdbe23aaf7f4dc1c8ea09f3dcf55e7e5da45bc121329"
+    },
+    {
+      "file": "src/modules/operations/StageReview.tsx",
+      "sha256": "e45a8216d62720e46171c0fdc11f70096c3e6469ccb825c0b0844c89adceb241"
     },
     {
       "file": "src/modules/operations/useWorkSchedule.ts",
@@ -5800,11 +5808,11 @@ const D={
     },
     {
       "file": "src/modules/operations/workAssignment.ts",
-      "sha256": "be87e739affa61a2046e697c96fcf68bd2ebd4741334964dec8d74f1ccf28fa4"
+      "sha256": "ae49389196297cc8f1d40c2fdedacd401eba49b3e569ec7cef4fb01ab06f0f51"
     },
     {
       "file": "src/modules/operations/WorkDetail.tsx",
-      "sha256": "19a820b19b67c716d687386c0e67d7d2bf34d311e5209c43d144207ff315d0ea"
+      "sha256": "7a0b33dc3abe6a256a2aa8a3549b923025dcb0eba9bcb911cee44bd73edd55c9"
     },
     {
       "file": "src/modules/operations/WorkRulesPanel.tsx",
@@ -5812,7 +5820,7 @@ const D={
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "15163daec8f3344587fe7022b37e9f36e94407a3d6758886033fcfa0c1bcc526"
+      "sha256": "302fff11da61a0dbc211cba1757d11ce6f34f1da31b2c2f60c5b39d59de6df6f"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
@@ -12208,6 +12216,12 @@ const D={
     "source": "src/modules/operations/workSchedule.ts",
     "line": 12,
     "fields": [
+      {
+        "name": "assignment",
+        "optional": true,
+        "type": "import('./workAssignment').AssignmentReview",
+        "line": 12
+      },
       {
         "name": "policyStepId",
         "optional": true,

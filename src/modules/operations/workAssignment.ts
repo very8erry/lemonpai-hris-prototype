@@ -16,11 +16,11 @@ type Period=Pick<CalendarEvent,'startDate'|'endDate'>
 const label=(p:Staff)=>p.name+' ('+p.employeeNumber+')'
 const overlaps=(a:Period,b:Period)=>a.startDate<=b.endDate&&b.startDate<=a.endDate
 
-export function candidates(tasks:CalendarEvent[],staff:Staff[],leaves:Absence[],events:CalendarEvent[]){
+export function candidates(tasks:CalendarEvent[],staff:Staff[],leaves:Absence[],events:CalendarEvent[],specialty?:string){
   if(!tasks.length)return []
   const topic=tasks[0].title
-  const field=/채용|면접|지원자|공고/.test(topic)?'채용':
-    /급여|임금|수당|원천세|보험|정산|보수총액/.test(topic)?'급여':'인사'
+  const field=specialty??(/채용|면접|지원자|공고/.test(topic)?'채용':
+    /급여|임금|수당|원천세|보험|정산|보수총액/.test(topic)?'급여':'인사')
   const unavailable=new Set(leaves.filter(l=>tasks.some(t=>l.startDate<=t.endDate&&(!l.endDate||l.endDate>=t.startDate))).map(l=>l.employmentId))
   const loads=new Map<string,number>()
   for(const e of events){
@@ -34,7 +34,7 @@ export function candidates(tasks:CalendarEvent[],staff:Staff[],leaves:Absence[],
     .map(p=>{
       const owner=label(p)
       const load=[owner,p.employmentId,p.employeeNumber].reduce((n,k)=>n+(loads.get(k)??0),0)
-      const team=p.organizationName.includes(field)||p.organizationName.includes('인사')
+      const team=p.organizationName.includes(field)||(field!=='재무'&&p.organizationName.includes('인사'))
       const rank=p.job.includes(field)?(team?4:3):p.organizationName.includes(field)?2:
         /인사/.test(p.job+p.organizationName)?1:0
       const reason=[ '직접 지정','인사 업무 담당',field+' 조직 일치',field+' 직무 일치',field+' 직무·담당 조직 일치'][rank]+' · 기간 내 미완료 업무 '+load+'건'

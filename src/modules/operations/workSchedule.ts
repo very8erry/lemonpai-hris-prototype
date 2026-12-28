@@ -9,7 +9,7 @@ import {officialHolidays,hrCalendarSeed,nextBusinessDay} from './scheduleData'
 export type WorkStatus='예정'|'진행중'|'외부 회신 대기'|'완료'|'취소'
 export type PhaseKind='내부 작업'|'외부 작업'|'회신 대기'|'승인'|'지급'|'신고 접수'|'납부'|'직원 통보'|'수령'|'교육'|'이행'
 export interface WorkRule {kind:'내부 마감'|'외부 합의'|'법정 기한';basis:string;url:string;checkedAt:string;effectiveFrom:string;effectiveTo:string;condition:string;verification:'확인 필요'|'자료 확인';holidayRule:'조정 없음'|'확인 필요'|'국세기본법 제5조'}
-export interface WorkStage {policyStepId?:number;id:string;title:string;startDate:string;endDate:string;completedAt:string;status:WorkStatus;kind:PhaseKind;owner:string;externalOwner:string;approver:string;todo:string;materials:string;checks:{id:string;label:string;required:boolean;done:boolean}[];files:StoredFile[];evidenceRequired:boolean;estimateMin:number;estimateMax:number;actualHours:number;externalHours:number;waitingHours:number;employeeHours:number;manual:boolean;required:boolean;receiptDate:string;note:string;offset?:[number,number]}
+export interface WorkStage {assignment?:import('./workAssignment').AssignmentReview;policyStepId?:number;id:string;title:string;startDate:string;endDate:string;completedAt:string;status:WorkStatus;kind:PhaseKind;owner:string;externalOwner:string;approver:string;todo:string;materials:string;checks:{id:string;label:string;required:boolean;done:boolean}[];files:StoredFile[];evidenceRequired:boolean;estimateMin:number;estimateMax:number;actualHours:number;externalHours:number;waitingHours:number;employeeHours:number;manual:boolean;required:boolean;receiptDate:string;note:string;offset?:[number,number]}
 export interface WorkTask {
  assignment?:import('./workAssignment').AssignmentReview
 
