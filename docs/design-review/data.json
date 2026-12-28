@@ -5708,7 +5708,7 @@
     },
     {
       "file": "src/modules/operations/ManualScheduleDialog.tsx",
-      "sha256": "d5e7904d34cfb85ef28ed3b2dd5fcf98e1dc570d36354f9d8daeb8755e7c7af1"
+      "sha256": "1de82c16961c0cca50b0ca6f9040f8eae4ea0b6a0b17cb758c5912d92ad2c898"
     },
     {
       "file": "src/modules/operations/occupationDictionary.ts",
@@ -5776,7 +5776,7 @@
     },
     {
       "file": "src/modules/operations/schedulePresentation.ts",
-      "sha256": "3c5d896c9e5bfc21b7009d603284def84a73df012dab494be34fa49fde6338a4"
+      "sha256": "66e79276c50e2043de5606a261a9b16f020a4297237442ee4b09e2e93bd7e5b4"
     },
     {
       "file": "src/modules/operations/schedulePurpose.ts",
@@ -5795,8 +5795,12 @@
       "sha256": "d086c93ab3b2ff2822d697141437c028e17b9cdec35c4d777cbf22ff8d5ff8a7"
     },
     {
+      "file": "src/modules/operations/workAssignment.ts",
+      "sha256": "be87e739affa61a2046e697c96fcf68bd2ebd4741334964dec8d74f1ccf28fa4"
+    },
+    {
       "file": "src/modules/operations/WorkDetail.tsx",
-      "sha256": "5b0d3a232a39668d039329b9a56273a6c5910b0aca99bd4949341d3aa6c6c1b6"
+      "sha256": "19a820b19b67c716d687386c0e67d7d2bf34d311e5209c43d144207ff315d0ea"
     },
     {
       "file": "src/modules/operations/WorkRulesPanel.tsx",
@@ -5804,11 +5808,11 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "67b52229f79f2e4a43bd290d9d2e7e9a17ea282b090f7faa67ef6e257633c793"
+      "sha256": "15163daec8f3344587fe7022b37e9f36e94407a3d6758886033fcfa0c1bcc526"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "864702c1c1ef944c75872497b620585ee2af8411235b6e15509e15909f3e64d0"
+      "sha256": "a30c9f490c677d93a25b04b0137a32f94605c786051e5c6fce8e829872239114"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",

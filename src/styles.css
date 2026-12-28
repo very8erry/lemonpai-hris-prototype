@@ -358,3 +358,10 @@ tfoot td{font-weight:700;background:#edf3fb;border-top:2px solid #c9d7e9;white-s
 .slipLine label{flex:1;min-width:0;overflow-wrap:anywhere}
 .slipLine small{display:block;margin-top:3px;color:#52525b}
 @media(max-width:600px){.slipLine{display:grid;grid-template-columns:1fr auto;gap:6px}.slipLine label{grid-column:1/-1}.slipBulk button{width:100%}}
+
+.assignmentReview { display:grid; gap:12px; min-width:0; overflow-wrap:anywhere }
+.assignmentReview label { display:grid; gap:6px; min-width:0; margin-top:6px }
+.assignmentReview select { width:100%; min-width:0; max-width:100%; text-overflow:ellipsis }
+.assignmentProposal { display:grid; gap:6px; padding:16px; border:1px solid #e4e4e7; border-radius:10px; background:#fafafa }
+.assignmentProposal small,.assignmentProposal span { color:#52525b }
+.assignmentReview .modalActions { flex-wrap:wrap; margin-top:12px }

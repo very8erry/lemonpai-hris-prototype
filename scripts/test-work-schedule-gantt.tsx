@@ -1,3 +1,4 @@
+import {approveAssignment,candidates} from '../src/modules/operations/workAssignment'
 import 'fake-indexeddb/auto'
 import {schedulePlans,schedulePurpose} from '../src/modules/operations/schedulePurpose'
 import {payrollTask,makeTask,stage} from '../src/modules/operations/workSchedule'
@@ -444,6 +445,23 @@ const urgentRows = manualScheduleRows({
   note: '수시 발생',
   urgent: true,
 })
+{
+ const staff=['A','B','C','D','E'].map(id=>({employeeNumber:id,employmentId:id,name:id,organizationName:'인사팀',job:'급여 운영',status:'ACTIVE' as const,hireDate:'2020-01-01',terminationDate:null}))
+ const tasks=manualScheduleRows({title:'급여 검토',start:'2026-12-10',end:'2026-12-10',repeat:'WEEK',interval:1,until:'2026-12-17',note:''})
+ const busy=structuredClone(tasks[0])
+ busy.work!.owner='A'
+ staff[3].hireDate='2026-12-12'
+ staff[4].organizationName='영업팀'
+ const list=candidates(tasks,staff,[{employmentId:'C',startDate:'2026-12-17',endDate:null}],[busy])
+ assert.deepEqual(list.map(p=>p.id),['B','A','E'])
+ assert.throws(()=>approveAssignment(tasks,list,'C'))
+ const assigned=approveAssignment(tasks,list,'A')
+ assert.equal(assigned.length,2)
+ assert(assigned.every(e=>e.work!.assignment?.recommended==='B (B)'&&e.work!.owner==='A (A)'&&e.work!.stages[0].owner==='A (A)'))
+ assert(!tasks[0].work!.assignment)
+ assert.equal(candidates(urgentRows,[{...staff[0],status:'TERMINATED'}],[],[]).length,0)
+ console.log('PASS assignment ranking, workload, repeated leave, review override and original preservation')
+}
 await service.saveWorkEvents(urgentRows)
 assert.equal(completeWorkEventThroughCutoff(urgentRows[0], DEMO_WORK_CUTOFF, employees).changed, false)
 
