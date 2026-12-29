@@ -1741,7 +1741,7 @@ const D={
       ],
       "steps": [
         "기본 가상 원장 확인과 과제 시작",
-        "지급 대상자 전체와 가상 승인·고지 자료 9개 시트 수령",
+        "지급 대상자 전체와 SIM 사번의 승인·고지 자료 및 요율표 항목 10개 시트 수령",
         "Excel 대조 또는 실습 전용 월별 자동 비교 후 예외만 등록",
         "공통 결과표 제출",
         "4회 후 채점과 보고서 확인"
@@ -1751,7 +1751,7 @@ const D={
         {
           "id": "F-SIM-01",
           "name": "보수총액 차액 원인 규명",
-          "input": "2025년 지급완료 급여와 가상 공단 비교액",
+          "input": "2025년 지급완료 급여 사본, 실습용 승인·고지 자료와 감면·면제 요율표 11개 항목",
           "rule": "발견율, 정상 오판율과 오류별 최초 월·원인·근거·금액·후속 조치를 평가한다.",
           "output": "제출 대조표 XLSX, 행동 로그 JSON, 비교 보고서",
           "status": "구현",
@@ -6375,11 +6375,11 @@ const D={
     },
     {
       "file": "src/modules/simulation/Simulation.tsx",
-      "sha256": "b4ec97cfa628b60965fe70cfbb3d772254e87272e345daa49bf642ee663f81e6"
+      "sha256": "745056b235f6d217aa3542038b4ce2345213e882576f13e577e9c34d504ca01f"
     },
     {
       "file": "src/modules/simulation/engine.ts",
-      "sha256": "2f4d384136f09f172a1378aa3b7d0f91ecb38e302e000f388cee863a08033773"
+      "sha256": "80c60211ba6c9de78d2b8aaf360b5d90a8d00376349a5d268e5af202ed0e97bc"
     },
     {
       "file": "src/modules/simulation/simulation.css",
@@ -6387,7 +6387,11 @@ const D={
     },
     {
       "file": "scripts/test-remuneration-simulation.ts",
-      "sha256": "f14171fd031a2f666daadf7953e4b0408aab591f91298d754dd42d8a0e253e39"
+      "sha256": "fe09c43c862cd0c58f32ef6ccb459ae291aae1df7be4d5564649ce0345ddca49"
+    },
+    {
+      "file": "src/modules/simulation/insurancePractice.ts",
+      "sha256": "fe1efe707e74190b4ca640e318b7a4b18a4c76ee15f4c240455523ba16714c4a"
     }
   ],
   "reviewBranch": "codex/contract-roster-1223"

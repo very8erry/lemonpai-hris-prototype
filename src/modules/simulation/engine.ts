@@ -1,3 +1,10 @@
+import {
+  practiceNotices,
+  noticeRules,
+  categoryFor,
+  reference,
+  type PracticeNotice,
+} from './insurancePractice'
 import type { PayrollService } from '../payroll/payrollService'
 import { downloadBlob } from '../attendance/attendanceFiles'
 
@@ -14,6 +21,7 @@ export const rules = [
   ['변경 신고 미반영', '보수 변경', '신고 이력 확인'],
   ['감면 적용 누락', '감면·고지', '보험료 공제 정정 검토'],
   ['수당 지급월 오류', '근태·수당', '귀속월 정정 검토'],
+  ...noticeRules,
 ] as const
 export const options = [
   Array.from({ length: 12 }, (_, i) => String(i + 1)),
@@ -21,7 +29,15 @@ export const options = [
 ]
 options.splice(3, 0, [])
 type Month = [number, number, number, number, number, number, number, number, number, number]
-export type Case = { id: string; months: Month[]; event?: number; when?: number; hire: string; exit: string }
+export type Case = {
+  insuranceCase?: PracticeNotice
+  id: string
+  months: Month[]
+  event?: number
+  when?: number
+  hire: string
+  exit: string
+}
 export type EventRow = { at: number; label: string }
 export type Run = {
   reviewed?: boolean
@@ -59,9 +75,11 @@ export function evidence(c: Case) {
     const approved = gross - leave + change + approvedOT + award + due + extra
     const payment = gross - (event === 0 ? 0 : leave) + change + paidOT + bonusPaid + due + shift + extra
     const filed = reported + (event === 4 ? 0 : change)
-    const notice = ltc - reduction
-    const deduction = event === 5 ? ltc : notice
+    const line = c.insuranceCase
+    const notice = line?.billed ?? ltc - reduction
+    const deduction = line?.deducted ?? (event === 5 ? ltc : notice)
     return {
+      line,
       period,
       month,
       base,
@@ -95,6 +113,12 @@ export function evidence(c: Case) {
 }
 type Evidence = ReturnType<typeof evidence>[number]
 function finding(m: Evidence) {
+  if (m.line) {
+    const difference = m.deduction - m.notice
+    if (!difference) return
+    const [cause, source, action] = noticeRules.find((r) => r[0] === m.line!.cause)!
+    return [String(m.month), cause, source, String(difference), action]
+  }
   const differences = [
     m.paidBase - (m.paid + m.change - m.leave),
     m.paidOT - m.approvedOT,
@@ -172,15 +196,31 @@ export async function readCases(service: PayrollService, day: number) {
     c.event = i
     c.when = 1 + ((i * 7 + day * 3) % 11)
   }
+  for (const { id, month, notice, hire, pay } of practiceNotices(day)) {
+    if (people.has(id)) throw Error('실습 전용 사번 중복 ' + id)
+    rows.push({
+      id,
+      hire,
+      exit: '',
+      insuranceCase: notice,
+      months: [[month, pay, 0, pay, pay, 0, 0, 0, 0, pay]],
+    })
+  }
   return rows
 }
 export function summary(c: Case) {
   const ms = evidence(c)
   return {
+    topic: c.insuranceCase?.category ?? (ms.some((m) => m.reduction) ? '장기요양 경감' : ''),
+    group: c.insuranceCase
+      ? categoryFor(c.insuranceCase.code)
+      : ms.some((m) => m.reduction)
+        ? '감면·면제·지원'
+        : '',
     annual: ms.reduce((s, m) => s + m.payment - m.exempt - m.draft, 0),
     draft: ms.reduce((s, m) => s + m.draft, 0),
     flagged: ms
-      .filter((m) => finding(m) || m.reduction || m.leave || m.change || m.award)
+      .filter((m) => m.line || finding(m) || m.reduction || m.leave || m.change || m.award)
       .map((m) => m.month),
   }
 }
@@ -193,7 +233,8 @@ export const headers = [
     '정기상여',
     '과세수당',
     '연장수당',
-    '장기요양 공제',
+    '검토 보험',
+    '해당 보험 공제',
     '기타 지급·차감 합계',
   ],
   ['신고이력', '변경 전 신고월액', '반영 신고월액', '공단 비교 대상액(월)', '마감 후 승인 상여(다음 반영)'],
@@ -221,12 +262,13 @@ export const headers = [
   [
     '감면·고지',
     '보험 구분',
-    '감면 승인',
-    '적용 시작',
-    '적용 종료',
-    '실습 승인율',
-    '감면 전',
-    '승인 감면액',
+    '검토 구분',
+    '항목 코드',
+    '적용 내역',
+    '승인·자격·정산 근거',
+    '적용월',
+    '조정 전',
+    '승인 조정액(±)',
     '공단 고지액',
     '급여 공제액',
   ],
@@ -240,11 +282,20 @@ export function records(c: Case, m: Evidence) {
       m.bonus + m.bonusPaid,
       m.allow + m.due + m.shift,
       m.ot + m.paidOT,
+      m.line?.insurance ?? '장기요양',
       m.deduction,
       m.payment - m.paidBase - m.bonus - m.bonusPaid - m.allow - m.due - m.shift - m.ot - m.paidOT,
     ],
     [m.reported, m.filed, m.draft, m.pending],
-    [c.hire, c.exit, m.paid, m.change, m.leave ? '부분 유급휴직' : '', m.leave, m.paid + m.change - m.leave],
+    [
+      c.hire,
+      c.exit,
+      m.paid,
+      m.change,
+      m.line?.code === 'RED-NP-PARENTAL' ? '육아휴직' : m.leave ? '부분 유급휴직' : '',
+      m.leave,
+      m.paid + m.change - m.leave,
+    ],
     [
       m.ot,
       m.approvedOT ? 2 : 0,
@@ -256,13 +307,14 @@ export function records(c: Case, m: Evidence) {
     [m.approvedExempt, m.approved, m.approved - m.approvedExempt],
     [m.base, m.change, m.change ? m.period : '', m.change ? m.period : '', m.reported + m.change],
     [
-      '장기요양',
-      m.reduction ? '승인' : '해당 없음',
-      m.reduction ? m.period : '',
-      m.reduction ? m.period : '',
-      m.reduction ? '30%' : '—',
-      m.ltc,
-      m.reduction,
+      m.line?.insurance ?? '장기요양',
+      m.line ? categoryFor(m.line.code) : m.reduction ? '감면·면제·지원' : '일반',
+      m.line?.code ?? (m.reduction ? 'RED-LTC-30' : ''),
+      m.line?.category ?? (m.reduction ? '장기요양 경감' : '해당 없음'),
+      m.line?.basis ?? (m.reduction ? '30% 경감 승인' : ''),
+      m.period,
+      m.line?.before ?? m.ltc,
+      m.line?.adjustment ?? -m.reduction,
       m.notice,
       m.deduction,
     ],
@@ -324,6 +376,10 @@ export async function workbook(r: Run, answer = false) {
       ['분류', '실습 기준 및 확인 순서'],
       guide.map((x, i) => [i + 1, x]),
     )
+    sheet('감면·면제 참고', ['항목 코드', '급여 설정 요율표 항목', '보험 구분'], reference)
+    book.getWorksheet('감면·면제 참고')!.getColumn(2).width = 90
+    book.getWorksheet('감면·고지')!.getColumn(7).width = 66
+    book.getWorksheet('감면·고지')!.getColumn(5).width = 30
     const guideSheet = book.getWorksheet('검토 기준')!
     guideSheet.getColumn(2).width = 100
     guideSheet.getColumn(2).alignment = { wrapText: true, vertical: 'middle' }
@@ -345,8 +401,10 @@ export const guide = [
   '사번과 귀속월로 연결하세요. 총지급에서 비과세를 뺀 금액과 공단 비교액이 같아도 월별 지급·공제·신고를 확인하세요.',
   '기존 지급액은 검토 완료이며 마감 후 승인된 상여는 다음 반영 예정으로 봅니다. 추가 승인된 인상·휴직·연장·상여·수당과 지급 기본급, 항목별 금액을 대조하세요.',
   '보수 변경은 적용 기간의 신고 예정월액과 반영 신고월액을 비교하세요. 지급 기준과 신고 기준의 차이만으로 오류를 판단하지 마세요.',
-  '감면·고지 시트에서 사번과 월을 맞추고 승인 기간, 감면 전 금액, 승인 감면액, 공단 고지액, 급여 공제액 순으로 확인하세요.',
-  '실습상 승인율은 30%이며 감면액의 10원 미만을 버립니다. 감면 전 금액에서 승인 감면액을 뺀 금액이 해당 월 고지액입니다.',
+  'SIM 사번은 별도 사업장·자격을 가정한 가상 단월 사례입니다. 검토 보험 한 항목의 확정 통지액을 사용하며 원장에 저장하지 않습니다.',
+  '감면·고지에서 항목 코드와 근거를 확인하세요. 조정 전 금액에 승인 조정액을 더한 고지액과 급여대장의 해당 보험 공제액을 대조하세요.',
+  '양수는 과다 공제, 음수는 과소 공제입니다. 일반 공제·정산에서도 중복 공제, 정산 환급, 고지 변경을 확인하세요.',
+  '장기요양 실습 승인율은 30%이며 감면액의 10원 미만을 버립니다. 감면 전 금액에서 승인 감면액을 뺀 금액이 해당 월 고지액입니다.',
   '장기요양 감면은 승인 기간과 고지액을 급여 공제액과 비교하세요. 감면액을 보수총액에서 빼지 않습니다.',
   '오류만 등록하세요. 최초 월의 실제 지급·분류·신고·공제액에서 해당 승인액 또는 고지액을 뺀 차이를 부호와 함께 입력하세요.',
   '비과세는 실제 비과세액에서 승인 비과세액을 뺍니다. 월별 과세수당이 서로 상쇄되면 최초 발생월의 차이를 사용하세요.',
