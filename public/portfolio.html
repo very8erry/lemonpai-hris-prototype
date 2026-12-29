@@ -128,7 +128,7 @@
             <span class="pill">HR SaaS PM Portfolio</span>
             <span class="muted">lemonpAI · Build v0.7.9</span>
             <span class="muted">·</span>
-            <span class="muted">자동 동기화: 2026-12-30 (c7f3543)</span>
+            <span class="muted">자동 동기화: 2026-12-30 (3ea219a)</span>
           </div>
           <h1>인사 실무의 규정 대조·급여 검토를 가상 원장으로 검증한<br/>HRIS 프로토타입 기획 및 정합성 개선 사례</h1>
           <p class="muted">
@@ -185,44 +185,29 @@
         </div>
       </div>
 
-      <!-- Reverse-Engineered HRIS Pain Points -> Unique Module Design -->
+      <!-- Core Differentiation Pillars (concise index; details live inside Cases 1-3 & Bonus) -->
       <div style="margin-top: 18px;">
         <div class="row" style="margin-bottom: 8px;">
-          <h3>기존 HRIS·현업의 불편함에서 출발한 차별 설계 (문제 = 불편함)</h3>
-          <span class="small muted">타 HRIS와 다른 구조 → 기대 효과 → 왜 만들었는가(현업 불편함)</span>
+          <h3>기존 HRIS와 다른 핵심 설계 4축</h3>
+          <span class="small muted">각 항목의 현업 불편함·해결 정책·검증 결론은 아래 사례 1~3 및 보강 사례에서 상세히 다룹니다</span>
         </div>
-        <div class="scroll-x">
-          <table>
-            <thead>
-              <tr>
-                <th>기존 HRIS · 현업의 불편함 (문제)</th>
-                <th>lemonpAI의 차별 설계 (타 HRIS와 다른 점)</th>
-                <th>실무 기대 효과</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>근태·급여·4대보험 화면 단절 &amp; 전수 수기 대조</strong><br/><span class="muted">기존 툴은 근태를 출퇴근 메뉴로 분리하고 보험료 총액만 보여줘 마감마다 엑셀 왕복 대조가 발생</span></td>
-                <td><code>급여 → 근태</code> 지급 도메인 통합 + 4대보험 개인별 예외 자동 분류 및 행별 근거 표기</td>
-                <td>마감 흐름 단일화, 전체 인원 대신 <strong>예외 대상자만 즉시 집중 검토</strong></td>
-              </tr>
-              <tr>
-                <td><strong>취업규칙(문서)과 급여·근태 설정의 괴리 &amp; 절차 누락</strong><br/><span class="muted">규정은 파일 첨부로 끝나고 개정 시 법정 7단계 절차·시스템 기준 대조를 따로 관리</span></td>
-                <td><code>서류작성(개정) → 회사정보(원문) → 급여설정(기준 대조) → 연간(7단계 추적)</code> 단일 문서 연결</td>
-                <td>규정과 지급 기준 불일치 조기 발견, 법정 개정 절차 누락·중복 방지</td>
-              </tr>
-              <tr>
-                <td><strong>블랙박스 산출·연간 합계 착시·실전 연습 환경 부재</strong><br/><span class="muted">계산 과정이 숨겨져 설명·역산이 어렵고, 월별 ±오류가 연간 총액에 묻히며 빈 데모론 고난도 정산 불가</span></td>
-                <td>항목별 산출식·변수 공개 + 월별 상쇄(+100/−100) 경고 + 300인 이상·21개월 가상 원장 시뮬레이션</td>
-                <td>산출 근거 투명 설명, 원장 훼손 없는 사전 검증·실전형 실무 훈련</td>
-              </tr>
-              <tr>
-                <td><strong>정규직 편중 · 비정기 법정업무·법령 변경 수기 추적</strong><br/><span class="muted">외국인·일용직 신고, 출산·산재 절차, 15개 기관 법령 개정이 담당자 개인 엑셀에 의존</span></td>
-                <td>일용직(국적·비자코드)·공단서식 11종 + 출산/산재 수시 트래커 + 15개 기관 정보원·영향 매핑</td>
-                <td>고복잡도 혼합고용·비정기 법정 의무 누락 및 과태료 리스크 완화</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="grid-4">
+          <div class="subcard">
+            <div class="row"><strong>1. 근태·급여·보험 일체화</strong><span class="tag">사례 1</span></div>
+            <p class="small muted">근태를 급여 하위 지급 원천으로 통합하고, 4대보험 예외 인원만 자동 선별</p>
+          </div>
+          <div class="subcard">
+            <div class="row"><strong>2. 규정 문서–설정 연결</strong><span class="tag">사례 2</span></div>
+            <p class="small muted">취업규칙 작성·원문 보관·급여 기준 대조·법정 7단계 절차를 단일 문서로 연결</p>
+          </div>
+          <div class="subcard">
+            <div class="row"><strong>3. 실전 규모 즉시 체험</strong><span class="tag">사례 3</span></div>
+            <p class="small muted">300인 이상·21개월 가상 원장을 최근 월부터 즉시 열되 미완성 집계 숫자는 차단</p>
+          </div>
+          <div class="subcard">
+            <div class="row"><strong>4. 예외 검증·특수고용</strong><span class="tag">보강·확장</span></div>
+            <p class="small muted">보수총액 월별 상쇄 경고, 일용직(비자)·출산/산재 수시 트래커·15개 기관 추적</p>
+          </div>
         </div>
       </div>
 
@@ -325,18 +310,18 @@
       </div>
       <div class="grid-2">
         <div class="subcard">
-          <h3>기존 HRIS · 현업의 불편함 (왜 만들었는가)</h3>
+          <h3>기존 HRIS · 현업의 불편함</h3>
           <ul class="small muted">
-            <li><strong>근태-급여 업무 단절:</strong> 시중 HRIS는 근태를 ‘직원 출퇴근·휴가’ 메뉴로 분리해 두어, 급여 담당자가 매월 마감 때 근태 수정·연차·휴무와 급여 산출 화면을 오가며 수기로 대조해야 합니다.</li>
-            <li><strong>4대보험 차액의 전수 확인 부담:</strong> 입퇴사·휴직·보수월액 차이로 보험료가 어긋나도 기존 툴은 최종 금액만 보여주어, 담당자가 수백 명 명단을 엑셀로 일일이 대조해야 합니다.</li>
-            <li><strong>대상자 범위 혼동 위험:</strong> 연간 보수총액 차액 인원과 당월 보험료 전체 대상자가 섞여 보이면 검토 우선순위가 흐려집니다.</li>
+            <li><strong>근태–급여 화면 단절:</strong> 시중 HRIS는 근태를 ‘출퇴근·휴가’ 메뉴로 분리해 두어, 급여 담당자가 매월 마감 때 근태 수정·연차·휴무와 급여 산출 화면을 오가며 수기로 대조해야 합니다.</li>
+            <li><strong>4대보험 전수 대조 부담:</strong> 입퇴사·휴직·보수월액 차이로 보험료가 어긋나도 기존 툴은 최종 금액만 보여주어, 담당자가 수백 명 명단을 엑셀로 일일이 대조해야 합니다.</li>
+            <li><strong>대상자 범위 혼동:</strong> 연간 보수총액 차액 인원과 당월 보험료 전체 대상자 카드가 비슷해 보여 검토 우선순위가 흐려집니다.</li>
           </ul>
         </div>
         <div class="subcard">
-          <h3>설계 의도 · 해결 정책 (어떤 효과를 주는가)</h3>
+          <h3>설계 의도 · 해결 정책</h3>
           <ul class="small muted">
             <li><strong>지급 원천 중심 통합:</strong> 별도 근태 메뉴를 없애고 <code>급여 → 근태</code>로 통합해 근태 마감·연차·휴무·일괄수정이 곧바로 급여 산출로 이어지게 설계했습니다.</li>
-            <li><strong>예외 중심 자동 분류:</strong> 전 직원의 개인별 보험료를 먼저 정상/검토 필요로 자동 분류하고 행별 근거를 노출해, <strong>예외 인원만 즉시 집중 검토</strong>할 수 있게 했습니다.</li>
+            <li><strong>예외 중심 자동 분류:</strong> 전 직원의 개인별 보험료를 먼저 정상/검토 필요로 자동 분류하고 행별 사유를 노출해, <strong>예외 인원만 집중 검토</strong>할 수 있게 했습니다.</li>
             <li><strong>검토 정합성 가드:</strong> 검색 전 전체 판정 기준을 유지하고 O/X·화살표 정렬 순서를 일치시켰으며(고정 열 가독성 포함) 중복 요약 카드를 제거했습니다.</li>
           </ul>
         </div>
@@ -345,17 +330,18 @@
         <div class="subcard success">
           <div class="row"><strong style="color: var(--success)">검증된 결과 (2026-12 실습 급여 · 가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
           <div class="kpis">
-            <div class="kpi"><strong>336명</strong><span class="small muted">전원 자동 점검</span></div>
-            <div class="kpi"><strong style="color: var(--success)">330명</strong><span class="small muted">정상 분류</span></div>
-            <div class="kpi"><strong style="color: var(--warning)">6명</strong><span class="small muted">검토 필요 분리</span></div>
+            <div class="kpi"><strong>336명</strong><span class="small muted">1차 자동 점검</span></div>
+            <div class="kpi"><strong style="color: var(--success)">330명</strong><span class="small muted">정상 자동 통과</span></div>
+            <div class="kpi"><strong style="color: var(--warning)">6명</strong><span class="small muted">예외 검토 선별</span></div>
           </div>
           <p class="small muted">O → X → O 및 화살표 정렬 시 336셀 순서 대조 통과 · 필터 인원 손실 없음.</p>
         </div>
-        <div class="subcard dashed">
-          <h3>검증 범위 한계 &amp; 미측정 항목</h3>
+        <div class="subcard primary">
+          <h3 style="color: var(--primary)">결론 (시스템과 담당자의 역할 분리) &amp; 범위</h3>
           <ul class="small muted">
-            <li>‘검토 필요 6명’은 자동 분류 상태이며 확정 오류나 공단 고지서 대조 완료를 뜻하지 않음.</li>
-            <li>실제 담당자의 검토 시간 단축 및 운영 오류 감소 폭은 미측정(추후 사용자 테스트 대상).</li>
+            <li><strong>결론:</strong> 시스템이 336명 중 정상 330명을 먼저 걸러내고 <strong>이상 징후 6명과 행별 사유만 추려 줍니다.</strong> 담당자는 336명 전체를 엑셀로 대조할 필요 없이, <strong>선별된 6명만 실제 공단 고지서와 최종 대조·확정</strong>하면 됩니다.</li>
+            <li><strong>역할 경계:</strong> 자동 분류는 1차 스크리닝이며 최종 납부 확정은 공단 고지서 확인 후 담당자가 결정합니다.</li>
+            <li><strong>미측정 항목:</strong> 실제 담당자의 검토 시간 단축 및 오류 감소 폭은 추후 사용자 테스트 대상입니다.</li>
           </ul>
         </div>
       </div>
@@ -378,7 +364,7 @@
       </div>
       <div class="grid-2" style="margin-top: 14px;">
         <div class="subcard">
-          <h3>기존 HRIS · 현업의 불편함 (왜 만들었는가)</h3>
+          <h3>기존 HRIS · 현업의 불편함</h3>
           <ul class="small muted">
             <li><strong>규정 문서와 시스템 설정의 괴리:</strong> 기존 HRIS에서 취업규칙은 단순 첨부파일로 끝나, 규정을 고쳐도 급여·근로시간 기준에 반영됐는지 수기로 대조해야 합니다.</li>
             <li><strong>법정 7단계 절차 누락·중복:</strong> 취업규칙 개정은 의견청취·불이익 변경 동의·신고·게시 등 7단계 절차가 필수지만 일정 관리와 끊겨 있어 담당자 교체 시 누락되거나 여러 화면에 중복 관리됩니다.</li>
@@ -409,7 +395,7 @@
         <span class="small muted">2026-12-29 · 2b5a357 · 초기화·대시보드·급여·과거 집계</span>
       </div>
       <div class="subcard" style="margin-bottom: 14px;">
-        <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마 (왜 만들었는가)</h3>
+        <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마</h3>
         <p class="small muted">시중 HRIS 데모는 5~10명의 가벼운 더미만 넣어 실제 300인 이상 기업의 입퇴사·휴직·연간 보수총액·연말정산 복잡도를 체험하기 어렵습니다. 반대로 300인 이상·21개월 실전 원장을 그대로 생성하면 첫 화면 진입이 장시간 막히고, 계산 전 화면만 먼저 열면 미집계 금액이 <strong>0원처럼 보여 급여 실무에서 가장 치명적인 ‘숫자 신뢰 훼손’</strong>이 발생합니다. 이를 해결하기 위해 <strong>최근 월 즉시 체험 + 미완성 집계 영역 보호</strong> 구조를 설계했습니다.</p>
       </div>
       <div class="scroll-x">
@@ -454,8 +440,12 @@
       </div>
 
       <div class="subcard">
-        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션 (PR #55~#56)</h3><span class="tag ok">계산 테스트 통과</span></div>
-        <p class="small muted"><strong>현업 불편함:</strong> 기존 HRIS는 연간 보수총액 합계만 보여줘 월별 ±오류가 상쇄되어 묻히기 쉽고, 과거 항목 기록이 빠진 원장을 맞추려 수기로 덮어쓰면 감사 증빙이 훼손됩니다.<br/><strong>설계 정책:</strong> 과거 월 항목 기록이 생략된 경우 지급 기본급은 당시 결과에서, 상여·과세수당은 당시 입력에서 복원 조회하며 원장을 임의 수정하거나 차액을 수당으로 변환하지 않습니다. 연간 합계가 0원이어도 월별 +100원/−100원 상쇄 시 급여 원장 재검토를 우선 안내합니다.</p>
+        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션 (PR #55~#56)</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
+        <ul class="small muted" style="margin-top: 8px;">
+          <li><strong>현업 불편함:</strong> 연 1회 4대보험 보수총액 신고 때 연간 합계만 비교하면, 예를 들어 1월 +100원 과다 지급·2월 −100원 과소 지급 같은 월별 오류가 서로 상쇄돼 연간 합계가 0원으로 묻히기 쉽습니다. 또한 세부 기록이 빠진 과거 월을 맞추려고 기지급 급여대장을 임의로 수정하면 감사 증빙이 깨집니다.</li>
+          <li><strong>설계 원칙:</strong> ① 항목별 계산 근거(산출식·적용 값)를 화면에 공개해 담당자가 직접 역산할 수 있게 했습니다. ② 연간 합계 차액이 0원이어도 월별 과부족이 상쇄된 경우 ‘급여 원장 재검토 필요’ 경고를 먼저 띄웁니다. ③ 세부 내역이 빠진 과거 월은 원장을 덮어쓰지 않고 당시 지급 결과(기본급)·입력 기록(상여·과세수당)에서 안전하게 불러옵니다.</li>
+          <li><strong>확인한 내용 &amp; 결론:</strong> 가상 336명 × 12개월 계산 테스트(정상 변동 4건과 오류 7건 분리·지급 원장 불변) 및 격리 Chrome 브라우저 검증(327명·3,408건 월별 기록·미완성 제출 차단)을 통과했습니다. 결론적으로 담당자는 신고 전 월별 숨은 오류를 사전에 골라내고, 승인·고지 이력을 확인해 실제 오류로 판단된 건만 별도 조치할 수 있습니다. <em>(실제 공단 신고 제출 및 원장 정정은 담당자 최종 확정 영역)</em></li>
+        </ul>
       </div>
 
       <div class="grid-2" style="margin-top: 14px;">
@@ -478,11 +468,7 @@
 
       <div class="subcard dashed" style="margin-top: 14px;">
         <h3>향후 B2B 확장 가설 — 교육용 Lab과 기업용 Cloud 구매자 분리 (미검증)</h3>
-        <div class="subcard" style="margin-bottom: 14px;">
-        <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마 (왜 만들었는가)</h3>
-        <p class="small muted">시중 HRIS 데모는 5~10명의 가벼운 더미만 넣어 실제 300인 이상 기업의 입퇴사·휴직·연간 보수총액·연말정산 복잡도를 체험하기 어렵습니다. 반대로 300인 이상·21개월 실전 원장을 그대로 생성하면 첫 화면 진입이 장시간 막히고, 계산 전 화면만 먼저 열면 미집계 금액이 <strong>0원처럼 보여 급여 실무에서 가장 치명적인 ‘숫자 신뢰 훼손’</strong>이 발생합니다. 이를 해결하기 위해 <strong>최근 월 즉시 체험 + 미완성 집계 영역 보호</strong> 구조를 설계했습니다.</p>
-      </div>
-      <div class="scroll-x">
+        <div class="scroll-x">
           <table>
             <thead><tr><th>구분</th><th>교육용 Lab (현재)</th><th>기업용 Cloud (확장 가설)</th></tr></thead>
             <tbody class="muted">
@@ -499,11 +485,7 @@
           <h3>최신 검증 기록 (<code>docs/verification/</code> 자동 동기화)</h3>
           <span class="small muted">빌드 시 최신 6건 자동 추출</span>
         </div>
-        <div class="subcard" style="margin-bottom: 14px;">
-        <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마 (왜 만들었는가)</h3>
-        <p class="small muted">시중 HRIS 데모는 5~10명의 가벼운 더미만 넣어 실제 300인 이상 기업의 입퇴사·휴직·연간 보수총액·연말정산 복잡도를 체험하기 어렵습니다. 반대로 300인 이상·21개월 실전 원장을 그대로 생성하면 첫 화면 진입이 장시간 막히고, 계산 전 화면만 먼저 열면 미집계 금액이 <strong>0원처럼 보여 급여 실무에서 가장 치명적인 ‘숫자 신뢰 훼손’</strong>이 발생합니다. 이를 해결하기 위해 <strong>최근 월 즉시 체험 + 미완성 집계 영역 보호</strong> 구조를 설계했습니다.</p>
-      </div>
-      <div class="scroll-x">
+        <div class="scroll-x">
           <table>
             <thead><tr><th>기준일</th><th>검증 문서 제목 &amp; 요약</th><th>파일</th></tr></thead>
             <tbody><tr>
@@ -578,26 +560,26 @@
         <div class="details-body grid-2">
           <div>
             <span class="tag pri">워크스페이스 (12)</span>
-            <div class="ia-body"><div class="ia-node"><strong>1. setView('dashboard')}&gt;대시보드</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>2. setView('workSchedule')}&gt;업무일정</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>3. setView('annualBoard')}&gt;연간업무관리</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>4. setView('issues')}&gt;수시업무관리</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>5. {setView('employees');setSelectedId(null)}}&gt;직원 관리</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>6. {setContractEmployee('');setContractDoc('');setView('contracts')}}&gt;서류작성</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>7. setView('payroll')}&gt;급여</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>8. setView('daily')}&gt;일용직</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>9. setView('company')}&gt;회사정보</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>10. setView('regulatoryTracker')} badge={trackerUnread&gt;0?String(trackerUnread):undefined}&gt;업무 변동 추적</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>11. {setView('audit');void refresh()}}&gt;로그</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>12. setView('welfare')}&gt;복지</strong><span class="muted"></span></div></div>
+            <div class="ia-body"><div class="ia-node"><strong>1. 대시보드</strong><span class="muted"> — 회사/업무 캘린더 · 일일·일별·월별 대시보드 · 오늘 알림</span></div>
+<div class="ia-node"><strong>2. 업무일정</strong><span class="muted"> — 업무 단계(간트) · 달력 · 목록 · 설정·템플릿 · 수기/긴급 등록</span></div>
+<div class="ia-node"><strong>3. 연간업무관리</strong><span class="muted"> — 연말정산 자료수집 · 취업규칙 7단계 통합 · 연간 법정업무</span></div>
+<div class="ia-node"><strong>4. 수시업무관리</strong><span class="muted"> — 출산·육아·산재·가족돌봄 단계 추적</span></div>
+<div class="ia-node"><strong>5. 직원 관리</strong><span class="muted"> — 목록/등록 · 상세 8탭(요약·개인·고용·급여/세무·역량·근태설정·이력·문서)</span></div>
+<div class="ia-node"><strong>6. 서류작성</strong><span class="muted"> — 근로계약서 · 교부 현황 · 사직서 · 취업규칙</span></div>
+<div class="ia-node"><strong>7. 급여</strong><span class="muted"> — 급여 입력 · 급여 조회 · 근태 · 일용직 급여 · 퇴직정산 · 연말정산 · 원천세 신고 · 근로소득간이지급명세서 · 4대보험 신고 · 급여요약 · 급여 설정(취업규칙·근로시간 산출기준·급여 산출기준·정산항목·연차·회사 캘린더·공단코드)</span></div>
+<div class="ia-node"><strong>8. 일용직</strong><span class="muted"> — 일용직 목록(국적·비자코드) · 근무·수당 목록 · 공단 엑셀 신고</span></div>
+<div class="ia-node"><strong>9. 회사정보</strong><span class="muted"> — 회사정보 · 회사 캘린더 · 취업규칙 · 세칙 · 윤리강령 · 공단코드 · 업무 사이트 · 공지게시판</span></div>
+<div class="ia-node"><strong>10. 업무 변동 추적</strong><span class="muted"> — 기관 정보원 등록 · 키워드·영향 검토 지원</span></div>
+<div class="ia-node"><strong>11. 로그</strong><span class="muted"> — 7하원칙 감사로그</span></div>
+<div class="ia-node"><strong>12. 복지</strong><span class="muted"> — 직장어린이집 신청·선정</span></div></div>
           </div>
           <div>
             <span class="tag">확장 모듈 (활성 4 · 추후 2)</span>
             <div class="ia-body">
-              <div class="ia-node"><strong>13. setView('recruiting')} badge=&quot;연계형&quot;&gt;채용</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>14. setView('recruitingLocal')} badge=&quot;로컬&quot;&gt;채용 (로컬)</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>15. setView('performance')} badge=&quot;구조화중&quot;&gt;인사평가</strong><span class="muted"></span></div>
-<div class="ia-node"><strong>16. setView('simulation')}&gt;시뮬레이션</strong><span class="muted"></span></div>
+              <div class="ia-node"><strong>13. 채용</strong> <span class="tag">연계형</span><span class="muted"> — 파이프라인 · 지원자 · 공고 · 멀티채널 배포 · 구조화 면접 · 스코어카드 · 노코드 자동화 · 인재풀 TRM · 소싱 · 애널리틱스 · 병목 분석 · 외부 연동</span></div>
+<div class="ia-node"><strong>14. 채용 (로컬)</strong> <span class="tag">로컬</span><span class="muted"> — 채용공고 · 지원자 · 전형관리 · 채용평가 · 키워드 검토</span></div>
+<div class="ia-node"><strong>15. 인사평가</strong> <span class="tag">구조화중</span><span class="muted"> — 평가 현황 · 직무·역량 · 평가제도 · 목표·실적 · 평가 작성 · 검증·조정 · 승진 심사 · 보상 시뮬레이션 · 분석 · 이력 · 평가 이론·로직 · 내 결과</span></div>
+<div class="ia-node"><strong>16. 시뮬레이션</strong><span class="muted"> — 보수총액 대사 · 원천 대조 · 감면·고지 검토</span></div>
               <div class="ia-node"><strong>17. 인공지능 실습</strong> <span class="tag">추후</span><span class="muted"> — 담당자 승인형 검토 보조 구상</span></div>
 <div class="ia-node"><strong>18. 인재개발</strong> <span class="tag">추후</span><span class="muted"> — NCS 역량 기반 교육·경력개발 구상</span></div>
             </div>
