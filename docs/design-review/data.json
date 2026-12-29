@@ -1715,6 +1715,56 @@
           "remaining": "로컬 실습용 역할 전환이며 본인 인증과 중앙 권한 통제는 제공하지 않는다."
         }
       ]
+    },
+    {
+      "id": "SIM",
+      "name": "시뮬레이션",
+      "goal": "보수총액 차액의 원인 설명과 기신고 확인 업무를 두 방식으로 수행하고 정확도와 소요시간을 비교한다.",
+      "screen": "확장 모듈 / 시뮬레이션",
+      "stores": [
+        "payrollRuns",
+        "payrollEntries",
+        "payrollResults"
+      ],
+      "source": "src/modules/simulation/Simulation.tsx",
+      "fields": [
+        "사번",
+        "귀속월",
+        "연간 차액",
+        "일할 증감",
+        "상여",
+        "수당",
+        "설명액",
+        "잔여 차액",
+        "후속 조치"
+      ],
+      "steps": [
+        "기본 가상 원장 확인과 과제 시작",
+        "Excel 원자료 또는 공단 파일 수령",
+        "대조와 월별 원인 분석",
+        "공통 결과표 제출",
+        "4회 후 채점과 보고서 확인"
+      ],
+      "exception": "원장 불일치·중단·오답은 해당 짝 시간 비교에서 제외한다. 금융·인사 원장을 변경하지 않는다. 기록은 이 브라우저에 남는다.",
+      "features": [
+        {
+          "id": "F-SIM-01",
+          "name": "보수총액 차액 원인 규명",
+          "input": "2025년 지급완료 급여와 가상 공단 비교액",
+          "rule": "직원별 최대 월 차액과 증감 원인을 채점하고 연간 미해결 금액을 분리한다.",
+          "output": "제출 대조표 XLSX, 행동 로그 JSON, 비교 보고서",
+          "status": "구현",
+          "test": "scripts/test-remuneration-simulation.ts",
+          "source": "src/modules/simulation/engine.ts",
+          "evidence": {
+            "path": "scripts/test-remuneration-simulation.ts",
+            "scope": "차액, 허용범위, 시간 비교 제외, 순서",
+            "function": "solve / grade / valid"
+          },
+          "review": "코드·시험 일치",
+          "remaining": "개인별 숙련과 실제 업무 빈도 검증 필요"
+        }
+      ]
     }
   ],
   "requirements": [
@@ -4857,6 +4907,22 @@
       "spec": "F-CON-05",
       "flow": "UF-CON",
       "wire": "WF-CON"
+    },
+    {
+      "id": "REQ-SIM-01",
+      "group": "SIM",
+      "title": "보수총액 실무 비교",
+      "detail": "급여 원장을 조회하여 Excel 원자료와 HRIS 과제를 구성하고 공통 결과를 채점한다.",
+      "accept": "4회 제출 후 결과 공개, 중단과 오답 분리, 급여 원장 불변",
+      "priority": "P1",
+      "kind": "기능",
+      "status": "구현·검증 기록 참조",
+      "source": "2026-12-29 보수총액 차액 원인 규명 실습",
+      "owner": "인사담당자",
+      "version": "1.0",
+      "spec": "F-SIM-01",
+      "flow": "UF-SIM",
+      "wire": "WF-SIM"
     }
   ],
   "pairs": {
@@ -5244,7 +5310,7 @@
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "aba6fff8a9ed696f636741fcc6cc2c92c8c20053f771e233379147ca64c3af49"
+      "sha256": "771b343c7f6ff05b6bdac3afc6e48a05db7ba1062a6f8b42bac679b3024eb3ce"
     },
     {
       "file": "src/app/auditDescription.ts",
@@ -5480,7 +5546,7 @@
     },
     {
       "file": "src/main.tsx",
-      "sha256": "ed790599e4533810f8137cc2658623e927995d0e1934df388ab57c3b66980cc8"
+      "sha256": "290a2f1456943597aba6b1efc3762206555ad5c1cbe3611d7c4ca666b62f3c42"
     },
     {
       "file": "src/modules/attendance/annualLeaveFiles.ts",
@@ -6305,6 +6371,22 @@
     {
       "file": "src/rules/types.ts",
       "sha256": "d2a1d993f96f2da56c6a0fa3ebdd3685d218aa928208db2c339a1345dc92e2fb"
+    },
+    {
+      "file": "src/modules/simulation/Simulation.tsx",
+      "sha256": "a2b98df49b971eb36521a18bf3afff9dd210f0dbadf8283f940c95ed84c65ae0"
+    },
+    {
+      "file": "src/modules/simulation/engine.ts",
+      "sha256": "84bb8c0a7c4939c1eced25740778ab71340b6e6df8aef150b0f67fad57d3b880"
+    },
+    {
+      "file": "src/modules/simulation/simulation.css",
+      "sha256": "f5b0772433a8bc05455e339d62f4583cee8df534bfdd53600a3eb7af4b7c804d"
+    },
+    {
+      "file": "scripts/test-remuneration-simulation.ts",
+      "sha256": "4e30857d13655c9816fa90ca9fb12f3e81772d8fbd7da526531a5f10868568dc"
     }
   ],
   "reviewBranch": "codex/contract-roster-1223"
