@@ -207,10 +207,10 @@ function cleanSummary(text) {
     .replace(/\bDay\s*1\b/g, '1회차(첫날)')
     .replace(/\s+/g, ' ')
     .trim()
-  if (plain.length <= 145) return plain
-  const cut = plain.slice(0, 145)
+  if (plain.length <= 95) return plain
+  const cut = plain.slice(0, 95)
   const lastPeriod = cut.lastIndexOf('.')
-  return lastPeriod > 60 ? cut.slice(0, lastPeriod + 1) : `${cut.trimEnd()}…`
+  return lastPeriod > 35 ? cut.slice(0, lastPeriod + 1) : `${cut.trimEnd()}…`
 }
 
 function parseVerifications() {
@@ -320,9 +320,13 @@ export function buildPortfolio() {
       --soft: #e2e8f0;
       --primary: #2563eb;
       --primary-fg: #ffffff;
+      --primary-soft: #eff6ff;
       --success: #059669;
+      --success-soft: #ecfdf5;
       --warning: #d97706;
+      --warning-soft: #fffbeb;
       --error: #dc2626;
+      --error-soft: #fef2f2;
       --link: #1d4ed8;
     }
     [data-theme="dark"] {
@@ -334,9 +338,13 @@ export function buildPortfolio() {
       --soft: #1e293b;
       --primary: #3b82f6;
       --primary-fg: #ffffff;
+      --primary-soft: rgba(59, 130, 246, 0.14);
       --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.14);
       --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
       --error: #ef4444;
+      --error-soft: rgba(239, 68, 68, 0.14);
       --link: #60a5fa;
     }
     * { box-sizing: border-box; }
@@ -347,7 +355,9 @@ export function buildPortfolio() {
       color: var(--fg);
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.65;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       -webkit-font-smoothing: antialiased;
     }
     .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 22px; }
@@ -362,11 +372,43 @@ export function buildPortfolio() {
     h3 { margin: 0 0 8px; font-size: 14px; }
     p { margin: 6px 0; }
     ul { margin: 6px 0; padding-left: 18px; }
-    li { margin: 4px 0; }
-    code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    li { margin: 5px 0; }
+    code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
     .muted { color: var(--muted); }
-    .small { font-size: 12px; }
+    .small { font-size: 12.5px; }
+    .body-sm { font-size: 13px; color: var(--fg); line-height: 1.6; }
     .nowrap { white-space: nowrap; }
+    .tldr {
+      display: flex; align-items: baseline; gap: 10px;
+      background: var(--primary-soft); border-left: 4px solid var(--primary);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
+      font-size: 13.5px; font-weight: 600; color: var(--fg);
+    }
+    .tldr-badge {
+      flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px;
+      border-radius: 4px; background: var(--primary); color: #fff;
+    }
+    .ba-list { display: flex; flex-direction: column; gap: 8px; }
+    .ba-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 8px; align-items: stretch;
+    }
+    .ba-cell {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 13px; line-height: 1.55;
+    }
+    .ba-cell.before { border-left: 3px solid var(--error); background: var(--error-soft); }
+    .ba-cell.after { border-left: 3px solid var(--primary); background: var(--primary-soft); }
+    .ba-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; font-size: 15px; }
+    .ba-label { display: inline-block; font-size: 11px; font-weight: 700; margin-bottom: 3px; }
+    .ba-cell.before .ba-label { color: var(--error); }
+    .ba-cell.after .ba-label { color: var(--primary); }
+    .chip-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .chip-sub { font-size: 12.5px; color: var(--muted); margin: 0; }
+    .mini-note {
+      display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+      font-size: 12.5px; color: var(--muted); background: var(--bg);
+      border: 1px solid var(--soft); border-radius: 8px; padding: 9px 12px;
+    }
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
     .row-start { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
@@ -412,8 +454,10 @@ export function buildPortfolio() {
     .dim-fg { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .sync-bar { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--soft); border-radius: 8px; padding: 8px 12px; }
     a.url { color: var(--link); word-break: break-all; }
-    @media (max-width: 820px) {
+    @media (max-width: 680px) {
       .grid-2, .grid-3, .grid-4, .dim-fg { grid-template-columns: 1fr; }
+      .ba-row { grid-template-columns: 1fr; }
+      .ba-arrow { transform: rotate(90deg); height: 18px; }
       .dim-bg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media print {
@@ -614,40 +658,46 @@ export function buildPortfolio() {
         </div>
         <span class="small muted">2026-12-28 · 급여 → 근태 / 4대보험 신고</span>
       </div>
-      <div class="grid-2">
-        <div class="subcard">
-          <h3>기존 HRIS · 현업의 불편함</h3>
-          <ul class="small muted">
-            <li><strong>근태–급여 화면 단절:</strong> 시중 HRIS는 근태를 ‘출퇴근·휴가’ 메뉴로 분리해 두어, 급여 담당자가 매월 마감 때 근태 수정·연차·휴무와 급여 산출 화면을 오가며 수기로 대조해야 합니다.</li>
-            <li><strong>4대보험 전수 대조 부담:</strong> 입퇴사·휴직·보수월액 차이로 보험료가 어긋나도 기존 툴은 최종 금액만 보여주어, 담당자가 수백 명 명단을 엑셀로 일일이 대조해야 합니다.</li>
-            <li><strong>대상자 범위 혼동:</strong> 연간 보수총액 차액 인원과 당월 보험료 전체 대상자 카드가 비슷해 보여 검토 우선순위가 흐려집니다.</li>
-          </ul>
+
+      <div class="tldr">
+        <span class="tldr-badge">핵심 요약</span>
+        <span>근태를 급여로 통합하고 4대보험 예외 6명만 자동 선별 → 담당자는 336명 전수 대조 대신 6명만 고지서 최종 대조</span>
+      </div>
+
+      <div class="ba-list">
+        <div class="ba-row">
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 화면 단절</span><br/>근태가 ‘출퇴근·휴가’ 메뉴로 분리돼 매월 마감마다 급여·근태를 왕복 수기 대조</div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 지급 도메인 통합</span><br/>별도 메뉴를 없애고 <code>급여 → 근태</code>로 통합, 마감·연차·일괄수정을 급여 산출과 직결</div>
         </div>
-        <div class="subcard">
-          <h3>설계 의도 · 해결 정책</h3>
-          <ul class="small muted">
-            <li><strong>지급 원천 중심 통합:</strong> 별도 근태 메뉴를 없애고 <code>급여 → 근태</code>로 통합해 근태 마감·연차·휴무·일괄수정이 곧바로 급여 산출로 이어지게 설계했습니다.</li>
-            <li><strong>예외 중심 자동 분류:</strong> 전 직원의 개인별 보험료를 먼저 정상/검토 필요로 자동 분류하고 행별 사유를 노출해, <strong>예외 인원만 집중 검토</strong>할 수 있게 했습니다.</li>
-            <li><strong>검토 정합성 가드:</strong> 검색 전 전체 판정 기준을 유지하고 O/X·화살표 정렬 순서를 일치시켰으며(고정 열 가독성 포함) 중복 요약 카드를 제거했습니다.</li>
-          </ul>
+        <div class="ba-row">
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 전수 대조 부담</span><br/>보험료 최종 총액만 노출돼 입퇴사·휴직·보수월액 차이를 엑셀로 수백 명 전수 확인</div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 예외 자동 선별</span><br/>전 직원을 <strong>정상 / 검토 필요</strong>로 1차 자동 분류하고 행별 사유를 표기해 예외 인원만 집중 검토</div>
+        </div>
+        <div class="ba-row">
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 대상자 범위 혼동</span><br/>연간 차액 필터와 당월 전체 인원 카드가 유사하고 검색 시 정렬·고정 열 가독성 저하</div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 정합성 가드</span><br/>검색 전 전체 판정 기준 유지, O/X·화살표 정렬 일치, 중복 카드 제거 및 고정 열 정비</div>
         </div>
       </div>
+
       <div class="grid-2" style="margin-top: 14px;">
         <div class="subcard success">
-          <div class="row"><strong style="color: var(--success)">검증된 결과 (2026-12 실습 급여 · 가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
+          <div class="row"><strong style="color: var(--success)">검증 결과 (2026-12 실습 급여 · 가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
           <div class="kpis">
             <div class="kpi"><strong>336명</strong><span class="small muted">1차 자동 점검</span></div>
             <div class="kpi"><strong style="color: var(--success)">330명</strong><span class="small muted">정상 자동 통과</span></div>
             <div class="kpi"><strong style="color: var(--warning)">6명</strong><span class="small muted">예외 검토 선별</span></div>
           </div>
-          <p class="small muted">O → X → O 및 화살표 정렬 시 336셀 순서 대조 통과 · 필터 인원 손실 없음.</p>
+          <p class="small muted">O → X → O·화살표 정렬 336셀 순서 대조 통과 · 필터 인원 손실 없음</p>
         </div>
         <div class="subcard primary">
-          <h3 style="color: var(--primary)">결론 (시스템과 담당자의 역할 분리) &amp; 범위</h3>
-          <ul class="small muted">
-            <li><strong>결론:</strong> 시스템이 336명 중 정상 330명을 먼저 걸러내고 <strong>이상 징후 6명과 행별 사유만 추려 줍니다.</strong> 담당자는 336명 전체를 엑셀로 대조할 필요 없이, <strong>선별된 6명만 실제 공단 고지서와 최종 대조·확정</strong>하면 됩니다.</li>
-            <li><strong>역할 경계:</strong> 자동 분류는 1차 스크리닝이며 최종 납부 확정은 공단 고지서 확인 후 담당자가 결정합니다.</li>
-            <li><strong>미측정 항목:</strong> 실제 담당자의 검토 시간 단축 및 오류 감소 폭은 추후 사용자 테스트 대상입니다.</li>
+          <h3 style="color: var(--primary)">결론 (시스템 vs 담당자 역할 분리)</h3>
+          <ul class="body-sm">
+            <li><strong>시스템 역할:</strong> 336명 중 정상 330명을 걸러내고 <strong>이상 징후 6명 + 사유</strong>만 선별</li>
+            <li><strong>담당자 역할:</strong> 선별된 <strong>6명만 실제 공단 고지서와 최종 대조·확정</strong></li>
+            <li class="muted small">미측정: 실제 검토 시간 단축·오류 감소 폭 (추후 사용자 테스트 대상)</li>
           </ul>
         </div>
       </div>
@@ -662,32 +712,35 @@ export function buildPortfolio() {
         </div>
         <span class="small muted">2026-12-29 · 서류작성·회사정보·급여설정·연간업무관리</span>
       </div>
-      <div class="grid-4">
-        <div class="subcard primary"><strong>1. 서류작성 &gt; 취업규칙</strong><p class="small muted">초안·개정안 작성 마법사 (${menus.hasWorkRulesInContracts ? '활성 반영됨' : '확인 필요'})</p></div>
-        <div class="subcard"><strong>2. 회사정보 &gt; 취업규칙</strong><p class="small muted">확정·검토 원문 및 버전 이력 보관</p></div>
-        <div class="subcard"><strong>3. 급여설정 &gt; 취업규칙</strong><p class="small muted">보관 원문 기준값 대조 (${menus.hasInstitutionTabRemoved ? '제도 탭 제거 반영' : '제도 탭 존재'})</p></div>
-        <div class="subcard success"><strong>4. 연간업무관리</strong><p class="small muted">7단계 단일 추적 · 미수정 기본 일정 표시 제외</p></div>
+
+      <div class="tldr">
+        <span class="tldr-badge">핵심 요약</span>
+        <span>취업규칙 4단계 메뉴를 하나의 원문으로 연결하고 중복 탭 제거 → 수기 일정은 보호하면서 연간 중복 표시만 해소</span>
       </div>
-      <div class="grid-2" style="margin-top: 14px;">
-        <div class="subcard">
-          <h3>기존 HRIS · 현업의 불편함</h3>
-          <ul class="small muted">
-            <li><strong>규정 문서와 시스템 설정의 괴리:</strong> 기존 HRIS에서 취업규칙은 단순 첨부파일로 끝나, 규정을 고쳐도 급여·근로시간 기준에 반영됐는지 수기로 대조해야 합니다.</li>
-            <li><strong>법정 7단계 절차 누락·중복:</strong> 취업규칙 개정은 의견청취·불이익 변경 동의·신고·게시 등 7단계 절차가 필수지만 일정 관리와 끊겨 있어 담당자 교체 시 누락되거나 여러 화면에 중복 관리됩니다.</li>
-            <li><strong>역할 맥락 충돌:</strong> 작성·보관·급여 대조·연간 추적을 한 화면에 억지로 몰아넣으면 오히려 담당 맥락이 섞입니다.</li>
-          </ul>
+
+      <div class="grid-4" style="margin-bottom: 12px;">
+        <div class="subcard primary"><div class="chip-title">1. 서류작성 &gt; 취업규칙</div><p class="chip-sub">초안·개정안 작성 (${menus.hasWorkRulesInContracts ? '반영됨' : '확인'})</p></div>
+        <div class="subcard"><div class="chip-title">2. 회사정보 &gt; 취업규칙</div><p class="chip-sub">확정 원문·버전 보관</p></div>
+        <div class="subcard"><div class="chip-title">3. 급여설정 &gt; 취업규칙</div><p class="chip-sub">원문 기준값 대조 (${menus.hasInstitutionTabRemoved ? '제도 탭 제거' : '확인'})</p></div>
+        <div class="subcard success"><div class="chip-title">4. 연간업무관리</div><p class="chip-sub">법정 7단계 단일 추적</p></div>
+      </div>
+
+      <div class="ba-list">
+        <div class="ba-row">
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 규정–설정 괴리</span><br/>취업규칙이 단순 첨부파일로 끝나, 개정 후 급여·근로시간 기준 반영 여부를 수기 대조</div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 단일 원문 연결</span><br/>4개 메뉴 역할은 유지하되 하나의 <strong>취업규칙 원문</strong>으로 연결, 중복되던 <code>급여설정 &gt; 제도</code> 탭 제거</div>
         </div>
-        <div class="subcard">
-          <h3>설계 의도 · 해결 정책 &amp; 수기 보호 규칙</h3>
-          <ul class="small muted">
-            <li><strong>역할 분리 + 단일 원천 연결:</strong> 4개 메뉴의 업무 맥락은 유지하되 하나의 <strong>취업규칙 원문</strong>으로 연결하고, 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다.</li>
-            <li><strong>수기 데이터 보호 예외:</strong> 같은 연도 그룹에 취업규칙 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 자동 생성 취업규칙 기본 일정만</strong> 표시 제외합니다(원장 삭제 아님).</li>
-            <li><strong>검증 범위:</strong> 4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) 통과 · 다회 개정 영속성은 추가 과제.</li>
-          </ul>
+        <div class="ba-row">
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 7단계 절차 누락·중복</span><br/>의견청취·동의·신고·게시 등 7단계 절차가 일정과 끊겨 누락되거나 화면마다 중복 표시</div>
+          <div class="ba-arrow">→</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 수기 보호 필터</span><br/>문서 연결 일정이 있으면 <strong>수기 수정 없는 자동 생성 기본 일정만</strong> 표시 제외 (원장 삭제 아님)</div>
         </div>
       </div>
-      <div class="sync-bar" style="margin-top: 12px;">
-        <strong>분리된 UX/일정 개선(P1~P2):</strong> 실습 기준월(<code>2026-12</code> 한정) 기준일(<code>12-18</code>) 통일로 12/21~24 예정 급여 11단계의 오판 지연을 정정(타 월은 현재일 유지)했고, 28일 통짜 문서 일정 단기 분산·간트 기호·달력 간격은 본 사례 성과와 분리했습니다.
+
+      <div class="mini-note" style="margin-top: 12px;">
+        <span><strong>검증 통과:</strong> 4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) · 다회 개정 영속성은 추가 과제</span>
+        <span><strong>별도 UX 정비(P1~P2):</strong> <code>2026-12</code> 기준일(<code>12-18</code>) 통일로 급여 11단계 오판 지연 정정 · 28일 바 분산 · 간트 기호·달력 간격 정렬</span>
       </div>
     </section>
 
@@ -700,10 +753,30 @@ export function buildPortfolio() {
         </div>
         <span class="small muted">2026-12-29 · 초기화·대시보드·급여·과거 집계</span>
       </div>
-      <div class="subcard" style="margin-bottom: 14px;">
-        <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마</h3>
-        <p class="small muted">시중 HRIS 데모는 5~10명의 가벼운 더미만 넣어 실제 300인 이상 기업의 입퇴사·휴직·연간 보수총액·연말정산 복잡도를 체험하기 어렵습니다. 반대로 300인 이상·21개월 실전 원장을 그대로 생성하면 첫 화면 진입이 장시간 막히고, 계산 전 화면만 먼저 열면 미집계 금액이 <strong>0원처럼 보여 급여 실무에서 가장 치명적인 ‘숫자 신뢰 훼손’</strong>이 발생합니다. 이를 해결하기 위해 <strong>최근 월 즉시 체험 + 미완성 집계 영역 보호</strong> 구조를 설계했습니다.</p>
+
+      <div class="tldr">
+        <span class="tldr-badge">핵심 요약</span>
+        <span>300인+·21개월 실전 원장을 최근 월부터 즉시 열되, 계산 전 과거 합계는 스켈레톤·백업 차단으로 ‘0원 오인’ 방지</span>
       </div>
+
+      <div class="grid-3" style="margin-bottom: 14px;">
+        <div class="ba-cell before">
+          <span class="ba-label">한계 ① 기존 데모</span>
+          <div class="chip-title">5~10명 가벼운 더미</div>
+          <p class="chip-sub">300인+ 기업의 입퇴사·휴직·연간 정산 복잡도를 체험 불가</p>
+        </div>
+        <div class="ba-cell before">
+          <span class="ba-label">딜레마 ② 일괄 생성</span>
+          <div class="chip-title">21개월 전체 대기</div>
+          <p class="chip-sub">첫 화면 진입이 장시간 막혀 체험 전 이탈 유발</p>
+        </div>
+        <div class="ba-cell before">
+          <span class="ba-label">위험 ③ 무제한 선표시</span>
+          <div class="chip-title">미집계 ‘0원’ 오인</div>
+          <p class="chip-sub">계산 전 화면을 열면 급여에서 가장 치명적인 숫자 신뢰 훼손</p>
+        </div>
+      </div>
+
       <div class="scroll-x">
         <table>
           <thead>
@@ -718,18 +791,18 @@ export function buildPortfolio() {
       </div>
       <div class="grid-2" style="margin-top: 14px;">
         <div class="subcard">
-          <h3>구현된 보호 규칙 (관찰 동작)</h3>
-          <ul class="small muted">
-            <li>최근 월 선표시 후 과거 21개월 이력은 백그라운드 분할 생성 + 진행 배지(%) 표기.</li>
-            <li>연간 합계·과거 조회는 완료 전 스켈레톤 유지, <code>전체 백업 내보내기</code> 비활성화.</li>
-            <li>계약서 목록이 빈 조건일 때만 샘플 계약서 시드(기존 데이터 보존).</li>
+          <h3>구현된 보호 규칙</h3>
+          <ul class="body-sm">
+            <li>최근 월 선표시 후 과거 21개월 백그라운드 생성 + 진행률(%) 배지</li>
+            <li>완료 전 연간 합계 스켈레톤 유지 · <code>전체 백업 내보내기</code> 비활성화</li>
+            <li>계약서 목록이 빈 경우에만 샘플 계약서 자동 생성 (기존 데이터 보존)</li>
           </ul>
         </div>
         <div class="subcard dashed">
-          <h3>초기 진입 vs TTV 구분 &amp; 다음 검증</h3>
-          <ul class="small muted">
-            <li>‘첫 메뉴 표시 시간’과 ‘TTV(첫 급여 산출 근거 확인·이상 식별 완료)’는 별개 지표.</li>
-            <li>격리 새 프로필 3회 시험에서 집계 0% 상태 메뉴 표시·백업 비활성화 확인(구버전 대조·이탈률은 미측정).</li>
+          <h3>검증 결과 &amp; 지표 구분</h3>
+          <ul class="body-sm">
+            <li>격리 새 프로필 3회 시험: 집계 0% 상태 메뉴 표시·백업 차단 확인</li>
+            <li class="muted small">초기 진입 시간과 TTV(첫 급여 근거 확인·이상 식별)는 별개 지표 · 이탈률 미측정</li>
           </ul>
         </div>
       </div>
@@ -746,12 +819,37 @@ export function buildPortfolio() {
       </div>
 
       <div class="subcard">
-        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
-        <ul class="small muted" style="margin-top: 8px;">
-          <li><strong>현업 불편함:</strong> 연 1회 4대보험 보수총액 신고 때 연간 합계만 비교하면, 예를 들어 1월 +100원 과다 지급·2월 −100원 과소 지급 같은 월별 오류가 서로 상쇄돼 연간 합계가 0원으로 묻히기 쉽습니다. 또한 세부 기록이 빠진 과거 월을 맞추려고 기지급 급여대장을 임의로 수정하면 감사 증빙이 깨집니다.</li>
-          <li><strong>설계 원칙:</strong> ① 항목별 계산 근거(산출식·적용 값)를 화면에 공개해 담당자가 직접 역산할 수 있게 했습니다. ② 연간 합계 차액이 0원이어도 월별 과부족이 상쇄된 경우 ‘급여 원장 재검토 필요’ 경고를 먼저 띄웁니다. ③ 세부 내역이 빠진 과거 월은 원장을 덮어쓰지 않고 당시 지급 결과(기본급)·입력 기록(상여·과세수당)에서 안전하게 불러옵니다.</li>
-          <li><strong>확인한 내용 &amp; 결론:</strong> 가상 336명 × 12개월 계산 테스트(정상 변동 4건과 오류 7건 분리·지급 원장 불변) 및 격리 Chrome 브라우저 검증(327명·3,408건 월별 기록·미완성 제출 차단)을 통과했습니다. 결론적으로 담당자는 신고 전 월별 숨은 오류를 사전에 골라내고, 승인·고지 이력을 확인해 실제 오류로 판단된 건만 별도 조치할 수 있습니다. <em>(실제 공단 신고 제출 및 원장 정정은 담당자 최종 확정 영역)</em></li>
-        </ul>
+        <div class="row" style="margin-bottom: 10px;">
+          <h3 style="margin:0;">보강 사례 · 보수총액 대사 시뮬레이션</h3>
+          <span class="tag ok">계산·브라우저 검증 통과</span>
+        </div>
+        <div class="tldr" style="margin-bottom: 12px;">
+          <span class="tldr-badge">핵심 요약</span>
+          <span>연간 합계 0원에 묻히는 월별 ±상쇄 오류를 경고하고, 과거 원장 훼손 없이 신고 전 사전 검증</span>
+        </div>
+        <div class="grid-3">
+          <div class="ba-cell before">
+            <span class="ba-label">① 현업 불편함</span>
+            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+              <li>1월 +100원·2월 −100원 오류가 상쇄돼 연간 합계 0원으로 누락</li>
+              <li>세부 기록 없는 과거 월을 임의 수정 시 감사 증빙 훼손</li>
+            </ul>
+          </div>
+          <div class="ba-cell after">
+            <span class="ba-label">② 투명 설계 원칙</span>
+            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+              <li>항목별 산출식·적용 값 공개 + 월별 상쇄 시 재검토 경고 우선 표기</li>
+              <li>누락 월은 원장 덮어쓰기 없이 당시 지급 결과·입력에서 안전 조회</li>
+            </ul>
+          </div>
+          <div class="ba-cell" style="border-left: 3px solid var(--success); background: var(--success-soft);">
+            <span class="ba-label" style="color: var(--success);">③ 확인 내용 &amp; 결론</span>
+            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+              <li>336명×12개월 계산·Chrome(327명·3,408건) 검증 통과, 원장 불변</li>
+              <li>신고 전 숨은 오류만 선별 조치 (최종 공단 신고·정정은 담당자 확정)</li>
+            </ul>
+          </div>
+        </div>
       </div>
 
       <div class="grid-2" style="margin-top: 14px;">
