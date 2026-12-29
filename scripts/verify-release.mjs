@@ -104,6 +104,8 @@ for (const script of ['test-office.ts','test-sme-schedule.ts','test-policy-libra
 const designCurrent=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-design-current.ts')],{cwd:root,stdio:'inherit'});if(designCurrent.status!==0)process.exit(1)
 const contractComwelSync=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-contract-comwel-sync.tsx')],{cwd:root,stdio:'inherit'});if(contractComwelSync.status!==0)process.exit(1)
 const workScheduleGantt=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-work-schedule-gantt.tsx')],{cwd:root,stdio:'inherit'});if(workScheduleGantt.status!==0)process.exit(1)
+const simulationCheck=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-remuneration-simulation.ts')],{cwd:root,stdio:'inherit'})
+if(simulationCheck.status!==0)process.exit(1)
 const remunerationCheck=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-remuneration-reconciliation.tsx')],{cwd:root,stdio:'inherit'});if(remunerationCheck.status!==0)process.exit(1)
 const v8Enhancements=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-hr-enhancements-v8.tsx')],{cwd:root,stdio:'inherit'});if(v8Enhancements.status!==0)process.exit(1)
 const nhisWebForms=spawnSync(process.execPath,['--import','tsx',path.join(root,'scripts/test-nhis-web-forms.tsx')],{cwd:root,stdio:'inherit'});if(nhisWebForms.status!==0)process.exit(1)

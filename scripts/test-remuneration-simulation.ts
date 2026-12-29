@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { solve, grade, plans, valid, parse, type Case, type Run } from '../src/modules/simulation/engine'
+import { readCases, solve, grade, plans, valid, parse, type Case, type Run } from '../src/modules/simulation/engine'
 const row: Case = {
   id: 'SAMPLE',
   agency: 2240,
@@ -59,3 +59,30 @@ assert.equal(new Set(plans.flatMap((p) => p.codes)).size, 8)
 console.log(
   'PASS simulation signed gap, peak, residual, tolerance, numeric formats, interruption, ABBA and scoring',
 )
+
+for (const [day, plan] of plans.entries()) {
+  const runs = Array.from({ length: 12 }, (_, i) => ({
+    id: i, status: 'PAID', period: '2025-' + String(i + 1).padStart(2, '0'),
+  }))
+  const ids = (i: number) => plan.codes.slice(0, i < 6 ? 1 : 2)
+  const service = {
+    runs: async () => runs,
+    entries: async (i: number) => ids(i).map(id => ({
+      employeeNumberSnapshot: id, employmentId: id, monthlyBasePay: 1000,
+      prorationRate: 1, bonus: 100, taxableAllowance: 20, employmentInsuranceBaseMonthly: 1000,
+    })),
+    results: async (i: number) => ids(i).map(employmentId => ({
+      employmentId, basePay: 1000, grossPay: 1120, nonTaxableEarnings: 0,
+      appliedItemAmounts: i ? { P101: 1000, P130: 100, P138: 20 } : undefined,
+    })),
+  } as unknown as Parameters<typeof readCases>[0]
+  const cases = await readCases(service, day)
+  assert.deepEqual(cases.map(c => c.months.length), [12, 6])
+  assert.equal(solve(cases[0])[7], -plan.offset[0] || 0)
+  cases[0].months[0].reported += 1
+  assert.equal(solve(cases[0])[8], '기신고 이력 확인')
+  cases[0].months[0].gross += 100
+  cases[0].months[1].gross -= 100
+  assert.equal(solve(cases[0])[8], '급여 원장 재검토')
+}
+console.log('PASS four mixed historical ledgers and offsetting monthly differences')
