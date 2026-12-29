@@ -1,38 +1,30 @@
 import type { PayrollService } from '../payroll/payrollService'
 import { downloadBlob } from '../attendance/attendanceFiles'
 
-export const plans = [
-  { name: 'Day 1', mode: 'Excel', codes: ['E00181', 'E00006'], offset: [0, 165000] },
-  { name: 'Day 2', mode: 'LemonpAI', codes: ['E00282', 'E00027'], offset: [-185000, 0] },
-  { name: 'Day 3', mode: 'LemonpAI', codes: ['E00023', 'E00067'], offset: [0, 245000] },
-  { name: 'Day 4', mode: 'Excel', codes: ['E00044', 'E00088'], offset: [-225000, 0] },
+export const plans = ['Excel', 'LemonpAI', 'LemonpAI', 'Excel'].map((mode, i) => ({
+  name: 'Day ' + (i + 1),
+  mode,
+}))
+export const fields = ['최초 발생월', '원인', '근거 자료', '최초 월 차이(원)', '후속 조치']
+export const rules = [
+  ['휴직 차감 누락', '인사·휴직', '급여 정정 검토'],
+  ['연장수당 과다', '근태·수당', '급여 정정 검토'],
+  ['상여 중복', '근태·수당', '급여 정정 검토'],
+  ['비과세 분류 오류', '비과세 승인', '과세 구분 검토'],
+  ['변경 신고 미반영', '보수 변경', '신고 이력 확인'],
+  ['감면 적용 누락', '감면·고지', '보험료 공제 정정 검토'],
+  ['수당 지급월 오류', '근태·수당', '귀속월 정정 검토'],
+] as const
+export const options = [
+  Array.from({ length: 12 }, (_, i) => String(i + 1)),
+  ...[0, 1, 2].map((k) => [...new Set(rules.map((x) => x[k]))].sort()),
 ]
-export const fields = [
-  '연간 차액',
-  '최대 월',
-  '해당 월 차액',
-  '일할 증감',
-  '정기상여',
-  '과세수당',
-  '연간 설명액',
-  '잔여 차액',
-  '후속 조치',
-]
-export const decisions = ['대조 완료', '기신고 이력 확인', '급여 원장 재검토', '미판정']
-export type Raw = {
-  id: string
-  month: string
-  gross: number
-  exempt: number
-  base: number
-  paid: number
-  reported: number
-  bonus: number
-  allow: number
-}
-export type Case = { id: string; months: Raw[]; agency: number }
+options.splice(3, 0, [])
+type Month = [number, number, number, number, number, number, number, number, number, number]
+export type Case = { id: string; months: Month[]; event?: number; when?: number; hire: string; exit: string }
 export type EventRow = { at: number; label: string }
 export type Run = {
+  reviewed?: boolean
   day: number
   start: number
   end?: number
@@ -48,81 +40,242 @@ export const parse = (s: string) =>
   /^[+−-]?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s.trim())
     ? Number(s.trim().replaceAll(',', '').replace('−', '-'))
     : NaN
-export function solve(c: Case) {
-  const diff = (m: Raw) => m.gross - m.exempt - m.reported
-  const peak = c.months.reduce((a, b) => (Math.abs(diff(b)) > Math.abs(diff(a)) ? b : a))
-  const gap = c.months.reduce((s, m) => s + m.gross - m.exempt, 0) - c.agency
-  const explained = c.months.reduce((s, m) => s + m.paid - m.base + m.bonus + m.allow, 0)
-  const left = gap - explained
-  const unexplained = c.months.some((m) => m.gross - m.exempt !== m.paid + m.bonus + m.allow)
-  const checkReport = c.months.some((m) => m.reported !== m.base) || Math.abs(left) > 10
-  return [
-    gap,
-    Number(peak.month.slice(-2)),
-    diff(peak),
-    peak.paid - peak.base,
-    peak.bonus,
-    peak.allow,
-    explained,
-    left,
-    unexplained ? decisions[2] : checkReport ? decisions[1] : decisions[0],
+
+// Training-only copies. Keep the approval, payment, filing and notice as separate records.
+export function evidence(c: Case) {
+  return c.months.map(([month, gross, exempt, base, paid, bonus, allow, ot, ltc, reported]) => {
+    const event = month === c.when ? c.event : undefined
+    const period = '2025-' + String(month).padStart(2, '0')
+    const leave = event === 0 || event === 7 ? Math.round(paid / 2) : 0
+    const change = event === 4 || event === 8 ? Math.round(base * 0.05) : 0
+    const reduction = event === 5 || event === 9 ? Math.floor((ltc * 0.3) / 10) * 10 : 0
+    const approvedOT = event === 1 ? 60000 : 0
+    const paidOT = event === 1 ? 90000 : 0
+    const award = event === 2 || event === 10 ? Math.round(base / 4) : 0
+    const bonusPaid = event === 2 ? award * 2 : award
+    const shift = c.event === 6 ? (month === c.when ? 50000 : month === Number(c.when) + 1 ? -50000 : 0) : 0
+    const due = shift ? 50000 : 0
+    const extra = event === 3 ? 100000 : 0
+    const approved = gross - leave + change + approvedOT + award + due + extra
+    const payment = gross - (event === 0 ? 0 : leave) + change + paidOT + bonusPaid + due + shift + extra
+    const filed = reported + (event === 4 ? 0 : change)
+    const notice = ltc - reduction
+    const deduction = event === 5 ? ltc : notice
+    return {
+      period,
+      month,
+      base,
+      paid,
+      bonus,
+      allow,
+      ot,
+      reported,
+      exempt,
+      leave,
+      change,
+      approvedOT,
+      paidOT,
+      award,
+      bonusPaid,
+      shift,
+      due,
+      approvedExempt: exempt + extra,
+      approved,
+      payment,
+      filed,
+      notice,
+      deduction,
+      reduction,
+      ltc,
+      pending: event === 10 ? award : 0,
+      draft: approved - exempt - extra + (filed - reported - change) - (event === 10 ? award : 0),
+      paidBase: paid + change - (event === 0 ? 0 : leave),
+    }
+  })
+}
+type Evidence = ReturnType<typeof evidence>[number]
+function finding(m: Evidence) {
+  const differences = [
+    m.paidBase - (m.paid + m.change - m.leave),
+    m.paidOT - m.approvedOT,
+    m.bonusPaid - m.award,
+    m.exempt - m.approvedExempt,
+    m.filed - (m.reported + m.change),
+    m.deduction - m.notice,
+    m.shift,
   ]
+  const index = differences.findIndex((x) => x !== 0)
+  if (index < 0) return
+  const [cause, source, action] = rules[index]
+  return [String(m.month), cause, source, String(differences[index]), action]
+}
+export function solve(c: Case) {
+  for (const m of evidence(c)) {
+    const answer = finding(m)
+    if (answer) return answer
+  }
+  return fields.map(() => '')
 }
 export function grade(r: Run) {
   return r.rows.map((c, j) =>
-    solve(c).map((v, k) => (typeof v === 'number' ? parse(r.answers[j][k]) === v : r.answers[j][k] === v)),
+    solve(c).map((x, k) =>
+      k === 3 && x !== '' ? parse(r.answers[j][k]) === Number(x) : x === r.answers[j][k],
+    ),
   )
 }
 export function valid(r: Run) {
   return !!r.end && !r.aborted && !r.issue && grade(r).flat().every(Boolean)
 }
-export async function readCases(service: PayrollService, day: number): Promise<Case[]> {
-  const plan = plans[day],
-    raw: Raw[] = []
-  const runs = (await service.runs()).filter((x) => x.period.startsWith('2025-') && x.status === 'PAID')
-  if (runs.length !== 12 || new Set(runs.map((x) => x.period)).size !== 12)
-    throw Error(
-      '2025년 지급완료 12개월이 필요합니다. 기존 자료를 초기화하지 말고 기본 실습 환경을 사용하세요.',
-    )
-  for (const run of runs.sort((a, b) => a.period.localeCompare(b.period))) {
+export async function readCases(service: PayrollService, day: number) {
+  const people = new Map<string, Case>()
+  const runs = (await service.runs())
+    .filter((x) => x.period.startsWith('2025-') && x.status === 'PAID')
+    .sort((a, b) => a.period.localeCompare(b.period))
+  if (runs.length !== 12 || runs.some((r, i) => Number(r.period.slice(5)) !== i + 1))
+    throw Error('2025년 지급완료 12개월을 확인하세요.')
+  for (const run of runs) {
     const [entries, results] = await Promise.all([service.entries(run.id), service.results(run.id)])
-    for (const e of entries.filter((x) => plan.codes.includes(x.employeeNumberSnapshot))) {
-      const result = results.find((x) => x.employmentId === e.employmentId)
-      if (!result) throw Error('급여 결과 누락')
+    const lookup = new Map(results.map((x) => [x.employmentId, x]))
+    for (const e of entries) {
+      const id = e.employeeNumberSnapshot
+      const result = lookup.get(e.employmentId)
+      if (!result) throw Error(id + ' ' + run.period + ' 급여 결과 누락')
       const a = result.appliedItemAmounts || {}
-      const m = {
-        id: e.employeeNumberSnapshot,
-        month: run.period,
-        gross: result.grossPay,
-        exempt: result.nonTaxableEarnings,
-        base: e.monthlyBasePay,
-        paid: a.P101 ?? result.basePay,
-        reported: e.employmentInsuranceBaseMonthly || e.healthBaseMonthly || e.monthlyBasePay,
-        bonus: a.P130 ?? e.bonus ?? 0,
-        allow: a.P138 ?? e.taxableAllowance ?? 0,
-      }
-      if (![m.gross, m.exempt, m.base, m.paid, m.reported, m.bonus, m.allow].every(Number.isFinite))
-        throw Error(`${m.id} · ${m.month} 급여 금액이 누락되었거나 올바르지 않습니다. 급여 조회에서 확인하세요.`)
-      raw.push(m)
+      const c: Case = people.get(id) ?? { id, months: [], hire: e.hireDateSnapshot || '', exit: '' }
+      const row: Month = [
+        Number(run.period.slice(5)),
+        result.grossPay,
+        result.nonTaxableEarnings,
+        e.monthlyBasePay,
+        a.P101 ?? result.basePay,
+        a.P130 ?? e.bonus ?? 0,
+        a.P138 ?? e.taxableAllowance ?? 0,
+        a.P120 ?? e.overtimePay ?? 0,
+        result.longTermCareInsurance,
+        e.employmentInsuranceBaseMonthly ?? e.monthlyBasePay,
+      ]
+      if (!row.every(Number.isFinite) || c.months.at(-1)?.[0] === row[0])
+        throw Error(id + ' ' + run.period + ' 지급 자료 중복 또는 금액 누락')
+      c.months.push(row)
+      if (e.terminationDateSnapshot) c.exit = e.terminationDateSnapshot
+      people.set(id, c)
     }
   }
-  return plan.codes.map((id, i) => {
-    const months = raw.filter((m) => m.id === id)
-    if (
-      ![6, 8, 10, 12].includes(months.length) ||
-      raw.length !== 18 ||
-      new Set(months.map((m) => m.month)).size !== months.length
-    )
-      throw Error('과제의 가상 직원 또는 지급 월이 달라졌습니다. 기본 실습 환경에서 다시 시작하세요.')
-    return { id, months, agency: months.reduce((s, m) => s + m.reported, 0) + plan.offset[i] }
-  })
+  const rows = [...people.values()].sort((a, b) => a.id.localeCompare(b.id))
+  const pool = rows.filter(
+    (c) => c.months.length === 12 && c.months.every((m) => m[8] >= 1000 && m[4] === m[3] && m[3] > 0),
+  )
+  if (pool.length < 11)
+    throw Error('연중 기준급여와 장기요양 공제 이력이 있는 실습 직원 11명 이상이 필요합니다.')
+  for (let i = 0; i < 11; i++) {
+    const c = pool[(day * 13 + Math.floor((i * pool.length) / 11)) % pool.length]
+    c.event = i
+    c.when = 1 + ((i * 7 + day * 3) % 11)
+  }
+  return rows
+}
+export function summary(c: Case) {
+  const ms = evidence(c)
+  return {
+    annual: ms.reduce((s, m) => s + m.payment - m.exempt - m.draft, 0),
+    draft: ms.reduce((s, m) => s + m.draft, 0),
+    flagged: ms
+      .filter((m) => finding(m) || m.reduction || m.leave || m.change || m.award)
+      .map((m) => m.month),
+  }
+}
+export const headers = [
+  [
+    '급여대장',
+    '총지급',
+    '비과세',
+    '지급 기본급',
+    '정기상여',
+    '과세수당',
+    '연장수당',
+    '장기요양 공제',
+    '기타 지급·차감 합계',
+  ],
+  ['신고이력', '변경 전 신고월액', '반영 신고월액', '공단 비교 대상액(월)', '마감 후 승인 상여(다음 반영)'],
+  [
+    '인사·휴직',
+    '입사일',
+    '퇴사일',
+    '변경 전 지급 기본급',
+    '승인 인상액',
+    '휴직 구분',
+    '승인 차감액',
+    '지급 예정 기본급',
+  ],
+  [
+    '근태·수당',
+    '기존 연장수당',
+    '추가 승인 시간',
+    '승인 시간당 금액',
+    '승인 연장수당 합계',
+    '승인 상여 합계',
+    '승인 과세수당 합계',
+  ],
+  ['비과세 승인', '승인 비과세액', '지급 승인 총액', '보수 비교 기준액'],
+  ['보수 변경', '기존 기준급여', '변경 승인액', '적용 시작', '적용 종료', '신고 예정월액'],
+  [
+    '감면·고지',
+    '보험 구분',
+    '감면 승인',
+    '적용 시작',
+    '적용 종료',
+    '실습 승인율',
+    '감면 전',
+    '승인 감면액',
+    '공단 고지액',
+    '급여 공제액',
+  ],
+]
+export function records(c: Case, m: Evidence) {
+  return [
+    [
+      m.payment,
+      m.exempt,
+      m.paidBase,
+      m.bonus + m.bonusPaid,
+      m.allow + m.due + m.shift,
+      m.ot + m.paidOT,
+      m.deduction,
+      m.payment - m.paidBase - m.bonus - m.bonusPaid - m.allow - m.due - m.shift - m.ot - m.paidOT,
+    ],
+    [m.reported, m.filed, m.draft, m.pending],
+    [c.hire, c.exit, m.paid, m.change, m.leave ? '부분 유급휴직' : '', m.leave, m.paid + m.change - m.leave],
+    [
+      m.ot,
+      m.approvedOT ? 2 : 0,
+      m.approvedOT ? 30000 : 0,
+      m.ot + m.approvedOT,
+      m.bonus + m.award,
+      m.allow + m.due,
+    ],
+    [m.approvedExempt, m.approved, m.approved - m.approvedExempt],
+    [m.base, m.change, m.change ? m.period : '', m.change ? m.period : '', m.reported + m.change],
+    [
+      '장기요양',
+      m.reduction ? '승인' : '해당 없음',
+      m.reduction ? m.period : '',
+      m.reduction ? m.period : '',
+      m.reduction ? '30%' : '—',
+      m.ltc,
+      m.reduction,
+      m.notice,
+      m.deduction,
+    ],
+  ]
 }
 export async function workbook(r: Run, answer = false) {
   const { default: Excel } = await import('exceljs'),
     book = new Excel.Workbook()
   function sheet(name: string, header: string[], rows: (string | number)[][]) {
     const s = book.addWorksheet(name)
-    s.views = [{ state: 'frozen', ySplit: 1 }]
+    s.views = [
+      { state: 'frozen', ySplit: 1, xSplit: name === '검토 기준' ? 0 : header[1] === '귀속월' ? 2 : 1 },
+    ]
     s.addRow(header)
     s.addRows(rows)
     s.autoFilter = { from: 'A1', to: { row: rows.length + 1, column: header.length } }
@@ -140,41 +293,61 @@ export async function workbook(r: Run, answer = false) {
       })
     })
   }
-  const p = plans[r.day],
-    all = r.rows.flatMap((c) => c.months).sort((a, b) => a.month.localeCompare(b.month))
+  const p = plans[r.day]
   if (answer)
     sheet(
       '제출 대조표',
       ['사번', ...fields],
-      r.rows.map((c, i) => [
-        c.id,
-        ...r.answers[i].map((x, j) => (j === 8 ? x : Number.isSafeInteger(parse(x)) ? parse(x) : '미응답')),
-      ]),
+      r.rows.map((c, i) => [c.id, ...r.answers[i].map((x, k) => (k === 3 && x ? parse(x) : x))]),
     )
   else {
     sheet(
       '공단비교',
       ['사번', '공단 산재 보수총액', '공단 고용 보수총액'],
-      r.rows.map((c) => [c.id, c.agency, c.agency]),
+      r.rows.map((c) => {
+        const { draft } = summary(c)
+        return [c.id, draft, draft]
+      }),
     )
-    if (p.mode === 'Excel') {
+    const data = r.rows.flatMap((c) =>
+      evidence(c).map((m) => ({ id: c.id, period: m.period, values: records(c, m) })),
+    )
+    headers.forEach(([name, ...cols], i) =>
       sheet(
-        '급여대장',
-        ['사번', '귀속월', '총지급', '비과세', '기준급여', '지급 기본급', '정기상여', '과세수당'],
-        all.map((m) => [m.id, m.month, m.gross, m.exempt, m.base, m.paid, m.bonus, m.allow]),
-      )
-      sheet(
-        '신고이력',
-        ['사번', '귀속월', '기신고 보수월액'],
-        [...all].reverse().map((m) => [m.id, m.month, m.reported]),
-      )
-    }
+        name,
+        ['사번', '귀속월', ...cols],
+        data.map((d) => [d.id, d.period, ...d.values[i]]),
+      ),
+    )
+    sheet(
+      '검토 기준',
+      ['분류', '실습 기준 및 확인 순서'],
+      guide.map((x, i) => [i + 1, x]),
+    )
+    const guideSheet = book.getWorksheet('검토 기준')!
+    guideSheet.getColumn(2).width = 100
+    guideSheet.getColumn(2).alignment = { wrapText: true, vertical: 'middle' }
+    guideSheet.eachRow((row) => {
+      row.height = 44
+    })
+    book.getWorksheet('감면·고지')!.properties.tabColor = { argb: 'FF146655' }
   }
   const bytes = await book.xlsx.writeBuffer()
   downloadBlob(
     new Blob([bytes as BlobPart], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     }),
-    p.name + '_' + (answer ? '제출대조표' : p.mode === 'Excel' ? 'Excel원자료' : '공단비교') + '.xlsx',
+    p.name + '_' + (answer ? '제출대조표' : p.mode + '검토원자료') + '.xlsx',
   )
 }
+export const guide = [
+  '2025년 지급완료 전 직원의 실습용 사본입니다. 공단 비교액과 승인 내역은 가상 자료이며 실제 신고용으로 사용하지 마세요.',
+  '사번과 귀속월로 연결하세요. 총지급에서 비과세를 뺀 금액과 공단 비교액이 같아도 월별 지급·공제·신고를 확인하세요.',
+  '기존 지급액은 검토 완료이며 마감 후 승인된 상여는 다음 반영 예정으로 봅니다. 추가 승인된 인상·휴직·연장·상여·수당과 지급 기본급, 항목별 금액을 대조하세요.',
+  '보수 변경은 적용 기간의 신고 예정월액과 반영 신고월액을 비교하세요. 지급 기준과 신고 기준의 차이만으로 오류를 판단하지 마세요.',
+  '감면·고지 시트에서 사번과 월을 맞추고 승인 기간, 감면 전 금액, 승인 감면액, 공단 고지액, 급여 공제액 순으로 확인하세요.',
+  '실습상 승인율은 30%이며 감면액의 10원 미만을 버립니다. 감면 전 금액에서 승인 감면액을 뺀 금액이 해당 월 고지액입니다.',
+  '장기요양 감면은 승인 기간과 고지액을 급여 공제액과 비교하세요. 감면액을 보수총액에서 빼지 않습니다.',
+  '오류만 등록하세요. 최초 월의 실제 지급·분류·신고·공제액에서 해당 승인액 또는 고지액을 뺀 차이를 부호와 함께 입력하세요.',
+  '비과세는 실제 비과세액에서 승인 비과세액을 뺍니다. 월별 과세수당이 서로 상쇄되면 최초 발생월의 차이를 사용하세요.',
+]

@@ -1,69 +1,257 @@
-import { useEffect, useState, useRef } from 'react'
+import { useMemo, useEffect, useState, useRef } from 'react'
 import { HistorySkeleton } from '../../components/HistorySkeleton'
 import { useHistorySync } from '../../components/HistorySyncContext'
 import type { PayrollService } from '../payroll/payrollService'
 import { downloadBlob } from '../attendance/attendanceFiles'
-import { plans, solve, grade, valid, readCases, workbook, fields, decisions, parse, type Run } from './engine'
+import {
+  plans,
+  solve,
+  grade,
+  valid,
+  readCases,
+  workbook,
+  fields,
+  options,
+  summary,
+  evidence,
+  records,
+  headers,
+  guide,
+  parse,
+  type Run,
+} from './engine'
 
-const KEY = 'lemonpai.simulation.remuneration.2025.v1'
+const KEY = 'lemonpai.simulation.remuneration.2025.v2'
 const load = (): Run[] => JSON.parse(localStorage.getItem(KEY) || '[]')
 const fmt = (v: number | string) => v.toLocaleString('ko-KR')
 const secs = (n: number) => (n / 1000).toFixed(1)
 const elapsed = (r: Run) => (r.end ?? Date.now()) - r.start
 function json(runs: Run[]) {
   downloadBlob(
-    new Blob([JSON.stringify({ version: 1, year: 2025, runs }, null, 2)], { type: 'application/json' }),
+    new Blob([JSON.stringify({ version: 2, year: 2025, runs }, null, 2)], { type: 'application/json' }),
     '보수총액_행동기록.json',
   )
 }
 function Guide() {
   return (
     <details className="simGuide">
-      <summary>업무 기준과 두 방식의 진행 방법</summary>
-      <p>
-        마감 전 두 직원의 급여대장과 고용보험 공단 기재액을 대조하고, 연간 차액을 설명할 증빙과 후속 조치를
-        남깁니다. 이 과제는 가상 자료의 내부 대조입니다.
-      </p>
+      <summary>검토 기준과 제출 방법</summary>
       <ol>
-        <li>
-          <b>연간 차액</b>은 연간 과세보수(총지급 − 비과세)의 합에서 공단 고용 보수총액을 뺀 값입니다.
-        </li>
-        <li>
-          <b>최대 월</b>은 월별 과세보수 − 해당 월 기신고 보수월액의 절댓값이 가장 큰 달입니다. 동률이면 빠른
-          달을 씁니다. 차액과 원인 금액은 부호를 유지하세요.
-        </li>
-        <li>
-          그 달의 지급 기본급 − 기준급여, 정기상여, 과세수당을 각각 기입하세요. 없으면 0입니다. 기준급여와 기신고 보수월액도 월별로 대조하세요.
-        </li>
-        <li>
-          <b>연간 설명액</b>은 위 세 원인의 전체 지급월 합계입니다. 부호를 유지합니다. <b>잔여 차액</b>은 연간
-          차액 − 연간 설명액입니다. 한 달이라도 총지급에서 비과세를 뺀 금액이 지급 기본급·정기상여·과세수당 합계와 다르면 급여 원장 재검토를 우선 선택하세요.
-          그 외에는 기준급여와 기신고 보수월액이 다르거나 잔여 차액의 절댓값이 10원을 초과하면 기신고 이력 확인, 나머지는 대조 완료입니다.
-        </li>
+        {guide.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
       </ol>
       <p>
-        <b>Excel</b>　시작과 함께 내려받은 통합문서의 급여대장·신고이력·공단비교를 사번과 귀속월 기준으로
-        대조합니다. 정렬, 조회 함수, 피벗, Power Query와 사용하던 양식을 허용합니다. 원본 HRIS를 조회하지
-        마세요.
-      </p>
-      <p>
-        <b>LemonpAI</b>　급여 → 4대보험 신고 → 보수총액에서 2025년 연동 완료 후 ‘공단 신고서 비교 업로드’에
-        방금 받은 해당 Day 파일을 넣습니다. 2명 매칭을 확인하고 사번을 검색해 각 행의 ‘월별 비교’를 여세요.
-        연간 합계의 월 보수 차액은 기신고 기준입니다. 신고서 저장·일괄 적용은 필요 없습니다.
-      </p>
-      <p>
-        결과표를 열어도 계속 측정합니다. 본 과제의 채점은 4회 이후 공개합니다. 제출을 누르면 결과표가
-        확정됩니다. 중단 사유와 사용 도구는 제출 후 기록합니다. 다른 탭에서 동시에 실행하지 마세요. 원자료는
-        가상 고용보험 대조에만 사용하세요.
+        Excel 회차는 내려받은 자료로 검토합니다. LemonpAI 회차는 아래 월별 비교에서 자동 선별된 직원과 원천
+        내역을 확인하세요. 실습 내역은 실제 신고 화면에 업로드하지 마세요.
       </p>
     </details>
   )
 }
-function phases(r: Run) {
-  const first = r.form ?? r.end ?? r.start
-  const offset = first - r.start
-  return [offset, elapsed(r) - offset]
+
+function Review({
+  r,
+  log,
+  store,
+  busy,
+}: {
+  r: Run
+  log: (s: string) => void
+  store: () => void
+  busy: boolean
+}) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('전체')
+  const [current, select] = useState('')
+  const hris = plans[r.day].mode === 'LemonpAI'
+  const totals = useMemo(() => r.rows.map(summary), [r.rows])
+  const indices = r.rows
+    .map((_, i) => i)
+    .filter(
+      (i) =>
+        r.rows[i].id.toLowerCase().includes(search.toLowerCase().trim()) &&
+        (filter === '등록 건'
+          ? r.answers[i].some(Boolean)
+          : filter === '변동·불일치'
+            ? totals[i].flagged.length > 0
+            : true),
+    )
+  const j = indices.find((i) => r.rows[i].id === current) ?? indices[0]
+  const c = r.rows[j]
+  const edit = (k: number, v: string) => {
+    if (!r.form) {
+      r.form = Date.now()
+      log('첫 입력')
+    }
+    r.reviewed = false
+    r.answers[j][k] = v
+    store()
+  }
+  return (
+    <>
+      <h3>검토 결과 · {r.answers.filter((a) => a.some(Boolean)).length}명 등록</h3>
+      <p>조치가 필요한 직원만 등록하세요. 비워 둔 직원은 정상으로 제출됩니다.</p>
+      <div className="simFields">
+        <label>
+          사번 검색
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="사번 일부 입력" />
+        </label>
+        <label>
+          검토 범위
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option>전체</option>
+            {hris && <option>변동·불일치</option>}
+            <option>등록 건</option>
+          </select>
+        </label>
+        <label>
+          직원 · {indices.length}명
+          <select
+            value={c?.id || ''}
+            onChange={(e) => {
+              select(e.target.value)
+              log('직원 선택 ' + e.target.value)
+            }}
+          >
+            {indices.map((i) => (
+              <option value={r.rows[i].id} key={i}>
+                {r.rows[i].id}
+                {r.answers[i].some(Boolean) ? ' · 작성' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {c ? (
+        <>
+          {hris && (
+            <>
+              <p>
+                전체 {r.rows.length}명 자동 대조 · 정상 변동을 포함한 확인 대상{' '}
+                {totals.filter((t) => t.flagged.length).length}명
+              </p>
+              <div className="simScroll simQueue">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>사번</th>
+                      <th>연간 보수 차액</th>
+                      <th>확인할 월</th>
+                      <th>기록</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {indices.map((i) => (
+                      <tr key={i}>
+                        <td>
+                          <button
+                            type="button"
+                            className={i === j ? 'em' : ''}
+                            onClick={() => {
+                              select(r.rows[i].id)
+                              log('월별 비교 ' + r.rows[i].id)
+                            }}
+                          >
+                            {r.rows[i].id}
+                          </button>
+                        </td>
+                        <td>{fmt(totals[i].annual)}원</td>
+                        <td>{totals[i].flagged.join(', ') || '—'}</td>
+                        <td>{r.answers[i].some(Boolean) ? '작성' : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <h3>{c.id} · 월별 비교</h3>
+              <p>각 월을 열어 지급 내역과 승인 자료를 대조하세요. 금액 단위는 원입니다.</p>
+              {evidence(c).map((m) => (
+                <details key={c.id + m.month} className="simGuide" open={totals[j].flagged.includes(m.month)}>
+                  <summary>
+                    {m.period}　보수 차액 {fmt(m.payment - m.exempt - m.draft)}원　장기요양 공제 차액{' '}
+                    {fmt(m.deduction - m.notice)}원
+                  </summary>
+                  <div className="simScroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>자료</th>
+                          <th>항목별 내역</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {records(c, m).map((values, i) => (
+                          <tr key={i}>
+                            <th>{headers[i][0]}</th>
+                            <td style={{ whiteSpace: 'normal' }}>
+                              {values.map((v, k) => (
+                                <span key={k} style={{ display: 'inline-block', marginRight: 14 }}>
+                                  {headers[i][k + 1]} <b>{fmt(v) || '—'}</b>
+                                </span>
+                              ))}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ))}
+            </>
+          )}
+          <fieldset disabled={busy}>
+            <legend>{c.id} · 이슈 등록</legend>
+            <div className="simFields">
+              {fields.map((f, k) => (
+                <label key={f}>
+                  {f}
+                  {k === 3 ? (
+                    <input
+                      value={r.answers[j][k]}
+                      maxLength={18}
+                      onChange={(e) => edit(k, e.target.value)}
+                      placeholder="부호 포함"
+                    />
+                  ) : (
+                    <select value={r.answers[j][k]} onChange={(e) => edit(k, e.target.value)}>
+                      <option value="">선택</option>
+                      {options[k].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  )}
+                </label>
+              ))}
+            </div>
+            <button
+              onClick={() => {
+                r.reviewed = false
+                r.answers[j] = fields.map(() => '')
+                store()
+              }}
+            >
+              이 직원 기록 지우기
+            </button>
+          </fieldset>
+        </>
+      ) : (
+        <p>해당 직원이 없습니다.</p>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          checked={!!r.reviewed}
+          onChange={(e) => {
+            r.reviewed = e.target.checked
+            store()
+          }}
+        />
+        전체 대상을 검토했고 등록하지 않은 직원은 정상으로 분류합니다.
+      </label>
+    </>
+  )
 }
+
 function Report({ runs }: { runs: Run[] }) {
   const complete = runs.length === 4
   const pairs = [
@@ -72,6 +260,7 @@ function Report({ runs }: { runs: Run[] }) {
     ],
     diff = ([x, y]: number[]) => elapsed(runs[x]) - elapsed(runs[y])
   const ok = complete && runs.every(valid)
+  const grades = runs.map(grade)
   return (
     <div className="simReport">
       <h2>보수총액 차액 원인 규명 · {complete ? '결과 보고서' : '수행 기록'}</h2>
@@ -85,10 +274,10 @@ function Report({ runs }: { runs: Run[] }) {
                 '첫 작성까지',
                 '첫 입력 이후',
                 '전체 시간',
-                '정확한 행',
-                '항목',
+                '발견율',
+                '원인·증빙·조치 등 정답률',
                 '확인 누락',
-                '과잉 확인',
+                '정상 오판율',
                 '비교 상태',
               ].map((t) => (
                 <th key={t}>{t}</th>
@@ -97,25 +286,34 @@ function Report({ runs }: { runs: Run[] }) {
           </thead>
           <tbody>
             {runs.map((r, i) => {
-              const s = grade(r),
-                fail = (need: boolean) =>
-                  s.filter(
-                    (row, j) =>
-                      !row[8] &&
-                      (solve(r.rows[j])[8] !== decisions[0]) === need &&
-                      (need || [decisions[1], decisions[2]].includes(r.answers[j][8])),
-                  ).length
+              const s = grades[i],
+                need = r.rows.map((c) => !!solve(c)[0]),
+                missed = need.filter((x, j) => x && !r.answers[j].some(Boolean)).length,
+                extra = need.filter((x, j) => !x && r.answers[j].some(Boolean)).length
               return (
                 <tr key={i}>
                   <td>{plans[i].name}</td>
                   <td>{plans[i].mode}</td>
                   <td>{r.form ? secs(r.form - r.start) + '초' : '—'}</td>
-                  <td>{r.form ? secs(phases(r)[1]) + '초' : '—'}</td>
+                  <td>{r.form ? secs(elapsed(r) - (r.form - r.start)) + '초' : '—'}</td>
                   <td>{secs(elapsed(r))}초</td>
-                  <td>{complete ? s.filter((x) => x.every(Boolean)).length + '/2' : '—'}</td>
-                  <td>{complete ? s.flat().filter(Boolean).length + '/18' : '—'}</td>
-                  <td>{complete ? fail(true) : '—'}</td>
-                  <td>{complete ? fail(false) : '—'}</td>
+                  <td>
+                    {complete ? ((1 - missed / need.filter(Boolean).length) * 100).toFixed(1) + '%' : '—'}
+                  </td>
+                  <td>
+                    {complete
+                      ? (
+                          (100 * s.filter((x, j) => need[j] && x.every(Boolean)).length) /
+                          need.filter(Boolean).length
+                        ).toFixed(1) + '%'
+                      : '—'}
+                  </td>
+                  <td>{complete ? missed : '—'}</td>
+                  <td>
+                    {complete
+                      ? extra + '명 · ' + ((100 * extra) / need.filter((x) => !x).length).toFixed(1) + '%'
+                      : '—'}
+                  </td>
                   <td>
                     {r.aborted
                       ? '중단'
@@ -171,25 +369,26 @@ function Report({ runs }: { runs: Run[] }) {
             {r.issue || '중단 신고 없음'}　{r.note}
           </p>
           {complete &&
-            r.rows.map((c, j) => (
-              <div key={c.id}>
-                <b>{c.id} · 내 답 → 기준값</b>
-                <p>
-                  {solve(c).map((x, k) =>
-                    grade(r)[j][k] ? null : (
-                      <span className="simErr" key={k}>
-                        {fields[k]} {r.answers[j][k] || '미응답'} → {fmt(x)}　
-                      </span>
-                    ),
-                  )}
-                  {grade(r)[j].every(Boolean) && '모두 일치'}
-                </p>
-                <p>
-                  연간 차액 {fmt(solve(c)[0])}원 = 설명액 {fmt(solve(c)[6])}원 + 잔여 {fmt(solve(c)[7])}원 ·{' '}
-                  {solve(c)[8]}
-                </p>
-              </div>
-            ))}
+            r.rows.map((c, j) =>
+              !solve(c)[0] && !r.answers[j].some(Boolean) ? null : (
+                <div key={c.id}>
+                  <b>{c.id} · 내 답 → 기준값</b>
+                  <p>
+                    {solve(c).map((x, k) =>
+                      grades[i][j][k] ? null : (
+                        <span className="simErr" key={k}>
+                          {fields[k]} {r.answers[j][k] || '미응답'} → {x || '정상'}
+                        </span>
+                      ),
+                    )}
+                    {grades[i][j].every(Boolean) && '모두 일치'}
+                  </p>
+                  <p>
+                    연간 차액 {fmt(summary(c).annual)}원 · {solve(c)[0] ? solve(c).map((x,k)=>k===0?x+'월':k===3?fmt(Number(x))+'원':x).join(' / ') : '정상'}
+                  </p>
+                </div>
+              ),
+            )}
           <details>
             <summary>
               행동 이력 {r.events.length}건 · 월별 비교{' '}
@@ -292,77 +491,12 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     const timer = setInterval(update, 500)
     const focus = () => log('창 복귀'),
       blur = () => log('창 이탈')
-    const click = (ev: Event) => {
-      const el = ev.target as Element
-      if (!el.closest || el.closest('.simLab')) return
-      const b = el.closest('button')
-      if (!b) return
-      const name = b.textContent?.trim() || ''
-      if (b.matches('.remDetailBtn')) {
-        const t = b.closest('tr')?.querySelector('.remEmployeeSub')?.textContent || ''
-        log('월별 비교 ' + (r.rows.find((x) => t.includes(x.id))?.id || '기타'))
-        return
-      }
-      if (
-        b.closest('nav,.moduleTabs,.remFilterPills,.remActionGroup,.remDetailModal') ||
-        name === '연간 급여 불러오기'
-      ) {
-        const label = [
-          '급여',
-          '4대보험 신고',
-          '보수총액',
-          '개인별 보험료',
-          '공단 신고서 비교 업로드',
-          '연간 급여 불러오기',
-          '상세 확인 요망',
-          '차액 발생',
-          '차액 사유 확인',
-          '전체',
-          '닫기',
-        ].find((s) => name === s || name.startsWith(s + ' '))
-        log(label || '기타 메뉴·필터')
-      }
-    }
-    const change = (ev: Event) => {
-      const t = ev.target as HTMLElement
-      const label = t.getAttribute('aria-label')
-      if (label === '공단 보수총액신고서 비교 파일 업로드') log('공단 파일 선택')
-      if (label === '보수총액 대상자 검색') log('대상자 검색')
-      if (label === '보수총액 신고연도') log('신고연도 선택')
-    }
-    const matched = () => {
-      if (p.mode !== 'LemonpAI' || r.events.some((e) => e.label === '공단 자료 반영')) return
-      const trs = Array.from(document.querySelectorAll('tr:has(.remSourceTag.file)'))
-      if (
-        r.rows.every((c) =>
-          trs.some(
-            (tr) =>
-              tr.querySelector('.remEmployeeSub')?.textContent?.includes(c.id) &&
-              Number((tr.querySelectorAll('input')[1]?.value || '').replace(/[^0-9]/g, '')) === c.agency,
-          ),
-        )
-      )
-        log('공단 자료 반영')
-    }
-    const watcher = new MutationObserver(matched)
-    if (p.mode === 'LemonpAI')
-      watcher.observe(document.querySelector('main')!, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['class'],
-      })
     window.addEventListener('blur', blur)
     window.addEventListener('focus', focus)
-    document.addEventListener('click', click, true)
-    document.addEventListener('change', change, true)
     return () => {
       clearInterval(timer)
-      watcher.disconnect()
       window.removeEventListener('blur', blur)
       window.removeEventListener('focus', focus)
-      document.removeEventListener('click', click, true)
-      document.removeEventListener('change', change, true)
     }
   }, [r])
   useEffect(() => {
@@ -400,16 +534,18 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
   async function end(abort = false) {
     if (!r || busy || r.end) return
     if (abort && !confirm('이 회차를 미완료로 확정하고 다음 회차로 넘길까요?')) return
-    if (
-      !abort &&
-      r.answers.some((row) =>
-        row.some((x, k) =>
-          k === 8 ? !x : !Number.isSafeInteger(parse(x)) || (k === 1 && (parse(x) < 1 || parse(x) > 12)),
-        ),
+    if (!abort) {
+      const invalid = r.answers.findIndex(
+        (row) => row.some(Boolean) && (!row.every(Boolean) || !Number.isSafeInteger(parse(row[3]))),
       )
-    ) {
-      err('금액은 정수, 최대 월은 1~12, 사유가 없는 금액은 0으로 입력하고 조치를 선택하세요.')
-      return
+      if (invalid >= 0) {
+        err(r.rows[invalid].id + '의 미입력 항목과 정수 금액을 확인하세요.')
+        return
+      }
+      if (!r.reviewed) {
+        err('전체 대상 검토를 확인하세요.')
+        return
+      }
     }
     const at = Date.now()
     setBusy(true)
@@ -421,8 +557,6 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     } catch {
       reason = '원장 재확인 실패'
     }
-    if (!abort && p.mode === 'LemonpAI' && !r.events.some((e) => e.label === '공단 자료 반영'))
-      reason += ' 공단 파일 매칭 기록 없음'
     if (elapsed(r) < 0 || r.events.some((e, j) => e.at < (r.events[j - 1]?.at ?? r.start)))
       reason = '시계 변경 감지'
     if (abort) reason = '미완료'
@@ -500,10 +634,27 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     return (
       <div className="simLab">
         <section>
+          {localStorage.getItem(KEY.replace('v2', 'v1')) && (
+            <details>
+              <summary>이전 실습 기록 보관함</summary>
+              <button
+                onClick={() =>
+                  downloadBlob(
+                    new Blob([localStorage.getItem(KEY.replace('v2', 'v1')) || '[]'], {
+                      type: 'application/json',
+                    }),
+                    '이전실습.json',
+                  )
+                }
+              >
+                이전 기록 JSON 받기
+              </button>
+            </details>
+          )}
           <small>실무 시뮬레이션　 /　급여 · 2025년</small>
           <h2>보수총액 차액 원인 규명</h2>
           <p>
-            두 직원의 연간 차액을 월별 지급 내역으로 설명하고, 남은 금액과 후속 조치를 대조표에 기록하세요.
+            전체 지급 대상자 중 정정이 필요한 직원을 찾아 최초 발생월, 원인, 근거와 후속 조치를 기록하세요.
           </p>
           <div className="simSteps">
             {plans.map((q, i) => (
@@ -524,14 +675,13 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
             <>
               <Guide />
               <p className="simHint">
-                시작하면 {p.mode === 'Excel' ? '원자료 3시트' : '공단 비교 파일'}를 다운로드하고 시간을
-                잽니다. 앱을 미리 열어 두고 다운로드를 허용하세요. 시작부터 제출까지 창 전환과 대기를
-                포함합니다. 새로고침은 비교에서 제외됩니다.
+                시작하면 검토 자료 9개 시트를 다운로드하고 시간을 잽니다. 앱을 미리 열어 두고 다운로드를
+                허용하세요. 시작부터 제출까지 창 전환과 대기를 포함합니다. 새로고침은 비교에서 제외됩니다.
               </p>
               <p>
-                가상 자료 전용 · 각 회차는 직원 2명의 월별 급여 18건입니다. 하루 한 회를 권장합니다. 모든
-                과제의 공단 기재액은 실습용으로 구성했습니다. 이 브라우저에 입력한 대조표와 실습 자료, 행동
-                시각을 보관합니다. 검색어와 Excel 내부 조작은 수집하지 않습니다.
+                가상 자료 전용 · 각 회차는 2025년 지급완료 원장 전체를 복사해 구성합니다. 하루 한 회를
+                권장합니다. 모든 과제의 공단 기재액은 실습용으로 구성했습니다. 이 브라우저에 입력한 대조표와
+                실습 자료, 행동 시각을 보관합니다. 검색어와 Excel 내부 조작은 수집하지 않습니다.
               </p>
               <button className="em" disabled={busy} onClick={begin}>
                 {busy ? '원장 확인 중…' : p.name + ' ' + p.mode + ' 시작 · XLSX 받기'}
@@ -549,7 +699,9 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
         <b>
           {p.name}　{p.mode} · {secs(elapsed(r))}초
         </b>
-        <span>{p.codes.join('　')}</span>
+        <span>
+          {r.rows.length}명 · {r.rows.reduce((n, c) => n + c.months.length, 0)}건
+        </span>
         <button
           onClick={() => {
             log('자료 다시 받기')
@@ -575,80 +727,15 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
         <>
           <p>
             {p.mode === 'Excel'
-              ? '다운로드한 원자료 세 시트를 Excel에서 대조하세요.'
-              : '왼쪽 급여 → 4대보험 신고 → 보수총액 → 2025년 → 공단 신고서 비교 업로드 → 2명 매칭 후 월별 비교. 급여 화면 위에서 결과표를 열 수 있습니다.'}
+              ? 'Excel에서 사번과 귀속월을 기준으로 대조하세요.'
+              : '결과표를 열고 변동·불일치 필터로 월별 증빙을 비교하세요.'}
           </p>
           <Guide />
         </>
       )}
       {open && (
         <section>
-          <h3>팀장 제출용 대조표 · 원 단위</h3>
-          <p>
-            일할 증감·정기상여·과세수당은 최대 월 금액만 입력하세요. 차감은 음수, 없으면 0입니다. 직원별 숫자
-            8칸을 Excel에서 한 줄로 붙여넣을 수 있습니다.
-          </p>
-          {r.rows.map((c, j) => (
-            <fieldset disabled={busy} key={c.id}>
-              <legend>{c.id}</legend>
-              <div className="simFields">
-                {fields.map((f, k) => {
-                  const edit = (v: string) => {
-                    if (!r.form) {
-                      r.form = Date.now()
-                      log('첫 입력')
-                    }
-                    r.answers[j][k] = v
-                    store()
-                  }
-                  const paste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-                    const text = e.clipboardData.getData('text/plain').trimEnd()
-                    if (!text.includes('\t')) return
-                    e.preventDefault()
-                    const values = text.split('\t')
-                    if (values.length + k > 8 || values.some((x) => !Number.isSafeInteger(parse(x)))) {
-                      err('한 직원의 숫자 열만 순서대로 붙여넣으세요.')
-                      return
-                    }
-                    if (!r.form) {
-                      r.form = Date.now()
-                      log('첫 입력')
-                    }
-                    values.forEach((v, h) => (r.answers[j][k + h] = v))
-                    err('')
-                    log('금액 묶음 입력')
-                  }
-                  return (
-                    <label key={f}>
-                      {f}
-                      {k === 8 ? (
-                        <select
-                          aria-label={c.id + ' ' + f}
-                          value={r.answers[j][k]}
-                          onChange={(e) => edit(e.target.value)}
-                        >
-                          <option value="">선택</option>
-                          {decisions.map((d) => (
-                            <option key={d}>{d}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          aria-label={c.id + ' ' + f}
-                          onPaste={paste}
-                          maxLength={18}
-                          autoComplete="off"
-                          value={r.answers[j][k]}
-                          onChange={(e) => edit(e.target.value)}
-                          onBlur={() => log(c.id + ' ' + f + ' 입력란 이탈')}
-                        />
-                      )}
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-          ))}
+          <Review r={r} store={store} log={log} busy={busy} />
           <button disabled={busy} className="em" onClick={() => end()}>
             대조표 제출 · 시간 종료
           </button>

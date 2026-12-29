@@ -172,3 +172,16 @@
     padding: 3px;
   }
 }
+.simQueue {
+  max-height: 236px;
+}
+.simQueue thead th {
+  position: sticky;
+  top: 0;
+  background: #edf5f2;
+  z-index: 1;
+}
+.simLab select {
+  width: 100%;
+}
+.simReport span.simErr {display:block; margin-bottom:4px;}
