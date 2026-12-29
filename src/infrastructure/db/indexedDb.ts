@@ -3,6 +3,7 @@ import {codes,profileAt,departureFields,type Approval} from '../../modules/payro
 import {resignationPrefix,resignationKey,validateResignation,type Resignation} from '../../modules/payroll/resignation'
 import {demoPayrollAmounts} from '../../fixtures/demoPayrollAmounts'
 import { LetterRepository, checkBook, restoreBook } from '../../modules/contracts/repository'
+import { seedDemoContractsIfEmpty } from '../../modules/contracts/demoSeed'
 import {ReviewRepository,applyDelivered,verifyRecord,key as reviewKeyId,type RecordRow} from '../../modules/performance/repository'
 import {terminationReview} from '../../modules/entitlements/model'
 import {saveOffice,type Command} from './timeOffice'
@@ -1343,20 +1344,138 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     if(result.errors.length)throw new Error(run.period+': '+entry.employeeNameSnapshot+' 더미 급여 변경 검증 실패: '+result.errors.join(' / '))
     return {entry:next,result}
   }
-  async ensureDemoHistory(){
+  private async isDemoHistoryComplete():Promise<boolean>{
+    if(await this.getOne(STORES.meta,'importedData'))return true
+    const [c,doneMeta]=await Promise.all([
+      this.getCompany(),
+      this.getOne(STORES.meta,DEMO_WORK_META_KEY),
+    ])
+    return Boolean(c.demoHistoryVersion && c.demoPayrollVersion && doneMeta)
+  }
+
+  async ensureRecentDemoReady():Promise<{historyReady:boolean;currentPeriod:string}>{
+    const date=seoulDate()
+    const currentPeriod=date.slice(0,7)
+    const company=await this.getCompany()
+    const allEmployees=await this.listEmployees()
+    await seedDemoContractsIfEmpty(this.requireDb(),allEmployees,company.id)
+
+    if(await this.isDemoHistoryComplete()){
+      return {historyReady:true,currentPeriod}
+    }
+
+    const demoEmployees=allEmployees.filter(e=>/^EMPLOY-\d{5}$/.test(e.employmentId))
+    const [existingSummaries,existingDaily,calendar,existingRuns,items,leaves,dependents]=await Promise.all([
+      this.listAttendanceMonthlySummaries(),
+      this.listAttendanceDailyRecords(),
+      this.operations().then(o=>o.calendarEvents),
+      this.listPayrollRuns(),
+      this.listPayrollItemMasters(),
+      this.listLeaveCases(),
+      this.getAll<Dependent>(STORES.dependents),
+    ])
+    const summaryKeys=new Set(existingSummaries.map(r=>r.employmentId+'|'+r.period))
+    const dailyKeys=new Set(existingDaily.map(r=>r.employmentId+'|'+r.workDate))
+    const dailyByEmp=new Map<string,AttendanceDailyRecord[]>()
+    for(const r of existingDaily){
+      if(!r.workDate.startsWith(currentPeriod))continue
+      const list=dailyByEmp.get(r.employmentId)??[]
+      list.push(r)
+      dailyByEmp.set(r.employmentId,list)
+    }
+
+    const pEnd=monthEnd(currentPeriod)
+    const pStart=monthStart(currentPeriod)
+    const lastDay=Math.min(Number(pEnd.slice(8,10)), date.startsWith(currentPeriod)?Number(date.slice(8,10)):Number(pEnd.slice(8,10)))
+    const newDaily:AttendanceDailyRecord[]=[]
+    const newSummaries:AttendanceMonthlySummary[]=[]
+
+    if(!company.attendanceClosed?.[currentPeriod]){
+      for(const e of demoEmployees){
+        if(e.hireDate>pEnd||(e.terminationDate&&e.terminationDate<pStart))continue
+        const empDays=dailyByEmp.get(e.employmentId)??[]
+        for(let day=1;day<=lastDay;day++){
+          const workDate=`${currentPeriod}-${String(day).padStart(2,'0')}`
+          if(workDate<e.hireDate||(e.terminationDate&&workDate>e.terminationDate))continue
+          const key=e.employmentId+'|'+workDate
+          if(dailyKeys.has(key))continue
+          const row=correctedDemoDay(e,workDate,demoEmployees,calendar)
+          dailyKeys.add(key)
+          empDays.push(row)
+          newDaily.push(row)
+        }
+        const sumKey=e.employmentId+'|'+currentPeriod
+        if(!summaryKeys.has(sumKey)&&empDays.length){
+          const base:AttendanceMonthlySummary={
+            id:`ATT-DEMO-${e.employmentId}-${currentPeriod}`,
+            employmentId:e.employmentId,
+            period:currentPeriod,
+            organizationNameSnapshot:e.organizationName,
+            gradeSnapshot:e.grade,
+            jobSnapshot:e.job,
+            scheduledHours:0,workedHours:0,overtimeHours:0,nightHours:0,holidayHours:0,leaveDays:0,absenceHours:0,lateMinutes:0,earlyLeaveMinutes:0,
+          }
+          newSummaries.push(summaryFromDaily(base,empDays))
+          summaryKeys.add(sumKey)
+        }
+      }
+      if(newDaily.length||newSummaries.length){
+        const tx=this.requireDb().transaction([STORES.attendanceDailyRecords,STORES.attendanceMonthlySummaries],'readwrite'),done=txDone(tx)
+        newDaily.forEach(r=>tx.objectStore(STORES.attendanceDailyRecords).put(r))
+        newSummaries.forEach(r=>tx.objectStore(STORES.attendanceMonthlySummaries).put(r))
+        await done
+      }
+    }
+
+    const existingCurrentRun=existingRuns.find(r=>r.period===currentPeriod)
+    if(!existingCurrentRun){
+      const payDate=currentPeriod==='2026-12'?'2026-12-24':`${currentPeriod}-25`
+      const run=await this.createPayrollRun({period:currentPeriod,payDate,note:'가상 월별 실습 급여'},true)
+      const entries=await this.listPayrollEntries(run.id)
+      const enriched:PayrollEntry[]=[]
+      for(const entry of entries){
+        if(entry.memo||entry.incomeTaxManual!==0||entry.taxableAllowance||entry.bonus||entry.overtimePay||entry.otherEarnings)continue
+        enriched.push(this.demoEntry(entry,run,items,leaves,dependents).entry)
+      }
+      if(enriched.length){
+        const txE=this.requireDb().transaction(STORES.payrollEntries,'readwrite'),doneE=txDone(txE)
+        enriched.forEach(e=>txE.objectStore(STORES.payrollEntries).put(e))
+        await doneE
+      }
+      await this.calculatePayrollRun(run.id,undefined,false)
+    }
+
+    return {historyReady:false,currentPeriod}
+  }
+
+  async ensureDemoHistory(onProgress?:(progress:{completed:number;total:number;label:string})=>void){
     if(await this.getOne(STORES.meta,'importedData'))return
-    const c=await this.getCompany(),date=seoulDate(),employees=(await this.listEmployees()).filter(e=>/^EMPLOY-\d{5}$/.test(e.employmentId)),existing=await this.listAttendanceMonthlySummaries(),daily=await this.listAttendanceDailyRecords(),workers=await this.listDailyWorkers(),records=await this.listDailyWorkRecords()
-    const calendar=(await this.operations()).calendarEvents,existingRuns=await this.listPayrollRuns(),dailyKeys=new Set(daily.map(r=>r.employmentId+'|'+r.workDate))
+    const yieldToMain=onProgress?()=>new Promise<void>(resolve=>setTimeout(resolve,0)):async()=>{}
+    const totalSteps=21+21+4
+    let completedSteps=0
+    const report=(label:string)=>{
+      completedSteps=Math.min(totalSteps,completedSteps+1)
+      onProgress?.({completed:completedSteps,total:totalSteps,label})
+    }
+    const c=await this.getCompany(),date=seoulDate(),allEmpList=await this.listEmployees(),employees=allEmpList.filter(e=>/^EMPLOY-\d{5}$/.test(e.employmentId)),existing=await this.listAttendanceMonthlySummaries(),daily=await this.listAttendanceDailyRecords(),workers=await this.listDailyWorkers(),records=await this.listDailyWorkRecords()
+    await seedDemoContractsIfEmpty(this.requireDb(),allEmpList,c.id)
+    const calendar=(await this.operations()).calendarEvents,existingRuns=await this.listPayrollRuns()
+    const dailyKeys=new Set(daily.map(r=>r.employmentId+'|'+r.workDate))
+    const existingSummaryKeys=new Set(existing.map(r=>r.employmentId+'|'+r.period))
+    const existingRecordKeys=new Set(records.map(r=>r.dailyWorkerId+'|'+r.workDate))
     const additions:AttendanceMonthlySummary[]=[],newDaily:AttendanceDailyRecord[]=[],newRecords:DailyWorkRecord[]=[]
     const issueDays:AttendanceDailyRecord[]=[]
     // Only add absent demo rows. Imported/manual/confirmed records remain authoritative.
     if(!c.demoHistoryVersion){
       for(let n=0;n<21;n++){const period=`${2025+Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`
-        for(const e of employees){if(e.hireDate>monthEnd(period)||(e.terminationDate&&e.terminationDate<monthStart(period))||existing.some(r=>r.employmentId===e.employmentId&&r.period===period))continue
+        const pStart=monthStart(period),pEnd=monthEnd(period),daysInMonth=Number(pEnd.slice(8))
+        for(const e of employees){if(e.hireDate>pEnd||(e.terminationDate&&e.terminationDate<pStart)||existingSummaryKeys.has(e.employmentId+'|'+period))continue
           const base:AttendanceMonthlySummary={id:`ATT-DEMO-${e.employmentId}-${period}`,employmentId:e.employmentId,period,organizationNameSnapshot:e.organizationName,gradeSnapshot:e.grade,jobSnapshot:e.job,scheduledHours:0,workedHours:0,overtimeHours:0,nightHours:0,holidayHours:0,leaveDays:0,absenceHours:0,lateMinutes:0,earlyLeaveMinutes:0};
-          const rows=Array.from({length:Number(monthEnd(period).slice(8))},(_,i)=>`${period}-${String(i+1).padStart(2,'0')}`).filter(d=>d>=e.hireDate&&(!e.terminationDate||d<=e.terminationDate)).map(d=>correctedDemoDay(e,d,employees,calendar));additions.push(summaryFromDaily(base,rows))}
-        for(const w of workers){if(w.startDate>monthEnd(period)||w.endDate&&w.endDate<monthStart(period)||records.some(r=>r.dailyWorkerId===w.id&&r.workDate.startsWith(period)))continue
-          for(const day of Array.from({length:28},(_,i)=>i+1).filter(day=>!dayPolicy(`${period}-${String(day).padStart(2,'0')}`,calendar).off).filter((_,i)=>i%5===0).slice(0,2+(n+workers.indexOf(w))%3)){const workDate=`${period}-${String(day).padStart(2,'0')}`;if(workDate>=w.startDate&&(!w.endDate||workDate<=w.endDate))newRecords.push(calculateDailyWorkRecord(w,workDate,8,'가상 IT 이벤트 운영지원',{otherAllowance:20000,holidayAllowance:holidays2026[workDate]?Math.round(w.dailyRate*.5):0}))}}
+          const rows=Array.from({length:daysInMonth},(_,i)=>`${period}-${String(i+1).padStart(2,'0')}`).filter(d=>d>=e.hireDate&&(!e.terminationDate||d<=e.terminationDate)).map(d=>correctedDemoDay(e,d,employees,calendar));additions.push(summaryFromDaily(base,rows));existingSummaryKeys.add(e.employmentId+'|'+period)}
+        for(const w of workers){if(w.startDate>pEnd||w.endDate&&w.endDate<pStart)continue
+          for(const day of Array.from({length:28},(_,i)=>i+1).filter(day=>!dayPolicy(`${period}-${String(day).padStart(2,'0')}`,calendar).off).filter((_,i)=>i%5===0).slice(0,2+(n+workers.indexOf(w))%3)){const workDate=`${period}-${String(day).padStart(2,'0')}`;if(workDate>=w.startDate&&(!w.endDate||workDate<=w.endDate)&&!existingRecordKeys.has(w.id+'|'+workDate)){newRecords.push(calculateDailyWorkRecord(w,workDate,8,'가상 IT 이벤트 운영지원',{otherAllowance:20000,holidayAllowance:holidays2026[workDate]?Math.round(w.dailyRate*.5):0}));existingRecordKeys.add(w.id+'|'+workDate)}}}
+        report(`${period} 근태 이력 생성`)
+        if(onProgress)await yieldToMain()
       }
     }
     const cutoff=date<'2026-10-31'?date:'2026-10-31'
@@ -1368,13 +1487,15 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
     }
     if(date>='2026-10-01'&&!c.dailyClosed?.['2026-10'])for(const w of workers)for(let day=1;day<=Number(cutoff.slice(8));day++){
       const workDate=`2026-10-${String(day).padStart(2,'0')}`
-      if(dayPolicy(workDate,calendar).off||w.startDate>workDate||w.endDate&&w.endDate<workDate||records.some(r=>r.dailyWorkerId===w.id&&r.workDate===workDate))continue
+      if(dayPolicy(workDate,calendar).off||w.startDate>workDate||w.endDate&&w.endDate<workDate||existingRecordKeys.has(w.id+'|'+workDate))continue
       newRecords.push(calculateDailyWorkRecord(w,workDate,8,'가상 IT 이벤트 운영지원',{otherAllowance:20000,holidayAllowance:holidays2026[workDate]?Math.round(w.dailyRate*.5):0}))
+      existingRecordKeys.add(w.id+'|'+workDate)
     }
     const tx=this.requireDb().transaction([STORES.attendanceMonthlySummaries,STORES.attendanceDailyRecords,STORES.dailyWorkRecords],'readwrite'),done=txDone(tx)
     additions.forEach(r=>tx.objectStore(STORES.attendanceMonthlySummaries).put(r));[...newDaily,...issueDays].forEach(r=>tx.objectStore(STORES.attendanceDailyRecords).put(r));newRecords.forEach(r=>tx.objectStore(STORES.dailyWorkRecords).put(r));await done
+    report('시나리오 근태 보정')
     await this.upgradeDemoScenarios()
-    if(!c.demoHistoryVersion){const runs=await this.listPayrollRuns();for(let n=0;n<21;n++){const period=`${2025+Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`;if(!runs.some(r=>r.period===period)){const run=await this.createPayrollRun({period,payDate:`${period}-25`,note:'가상 월별 실습 급여'},true);await this.calculatePayrollRun(run.id)}}await this.put(STORES.company,{...(await this.getCompany()),demoHistoryVersion:1,demoPayrollVersion:1})}
+    if(!c.demoHistoryVersion){const runs=await this.listPayrollRuns();for(let n=0;n<21;n++){const period=`${2025+Math.floor(n/12)}-${String(n%12+1).padStart(2,'0')}`;if(!runs.some(r=>r.period===period)){const run=await this.createPayrollRun({period,payDate:`${period}-25`,note:'가상 월별 실습 급여'},true);await this.calculatePayrollRun(run.id)}report(`${period} 급여 계산·검증`);if(onProgress)await yieldToMain()}await this.put(STORES.company,{...(await this.getCompany()),demoHistoryVersion:1,demoPayrollVersion:1})}
     if(!(await this.getCompany()).demoPayrollVersion){
       const runs=(await this.listPayrollRuns()).filter(r=>r.note==='가상 월별 실습 급여'),items=await this.listPayrollItemMasters(),leaves=await this.listLeaveCases(),dependents=await this.getAll<Dependent>(STORES.dependents)
       const edits:PayrollEntry[]=[],results:PayrollResult[]=[]
@@ -1418,9 +1539,13 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       }catch(error){try{tx.abort()}catch{}await done.catch(()=>{});throw error}
       }
     }
+    report('과거 급여 검증·마감 완료')
+    if(onProgress)await yieldToMain()
     await this.upgradeDemoScenarios()
     await repairDemoOperations(this.requireDb(),await this.listEmployees())
     await seedLemonRetirement(this.requireDb(),await this.listEmployees())
+    report('퇴직·4대보험 경감 정합성 동기화')
+    if(onProgress)await yieldToMain()
     await this.ensureDemoInsuranceReductions()
     await this.ensureDemoWorkCompleted()
     await this.ensureDailySlipSample()
@@ -1457,6 +1582,7 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       const dec=(await this.listPayrollRuns()).find(r=>r.period==='2026-12')
       if(dec?.status==='CALCULATED'&&dec.note==='가상 월별 실습 급여')await this.calculateRun(dec.id,undefined,false,employees)
     }
+    report('전체 이력 동기화 완료')
   }
   private async ensureDemoInsuranceReductions(){
     if(await this.getOne(STORES.meta,'demoInsuranceReductionsV1')||await this.getOne(STORES.meta,'importedData'))return

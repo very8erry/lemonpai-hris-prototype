@@ -10,6 +10,8 @@ import {MemoProvider,MemoReference} from '../../components/MemoReference'
 import {MemoReconciliationCell} from './MemoReconciliationCell'
 import {attendanceDayLabel} from './timeRules'
 import {DownloadActions} from '../../components/DownloadActions'
+import {HistorySkeleton} from '../../components/HistorySkeleton'
+import {useHistorySync} from '../../components/HistorySyncContext'
 import { useEffect, useMemo, useState } from 'react'
 import type { AnnualLeaveLedger, AttendanceDailyRecord, AttendanceMonthlySummary, EmployeeView, LeaveCase } from '../../domain/types'
 import type { PayrollService } from '../payroll/payrollService'
@@ -35,8 +37,27 @@ type Filters = {
 
 function moneyHours(v:number){return Number.isInteger(v)?String(v):v.toFixed(1)}
 
+const COMPACT_ATTENDANCE_HEADERS = new Set([
+  '귀속월','사번','성명','팀','직급',
+  '소정시간','실근로시간','연장시간','야간시간','휴일시간','휴가일수','결근시간','지각분','조퇴분',
+])
+const ATTENDANCE_FIELD_BY_HEADER: Record<string, keyof typeof attendanceFields> = {
+  소정시간: 'scheduledHours',
+  실근로시간: 'workedHours',
+  연장시간: 'overtimeHours',
+  야간시간: 'nightHours',
+  휴일시간: 'holidayHours',
+  휴가일수: 'leaveDays',
+  결근시간: 'absenceHours',
+  지각분: 'lateMinutes',
+  조퇴분: 'earlyLeaveMinutes',
+}
+
 export function AttendancePage({service,employees,readOnly=false}:{service:PayrollService;employees:EmployeeView[];readOnly?:boolean}){
+  const {historyReady,currentPeriod}=useHistorySync()
   const today=new Date(); const currentMonth=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`
+  const activePeriod=currentPeriod||currentMonth
+  const [compactView,setCompactView]=useState(true)
   const [calculationContext,setCalculationContext]=useState<{ctx:PolicyContext;events:CalendarEvent[]}|null>(null)
   useEffect(()=>{let active=true;void Promise.all([service.policyContext(),service.operations()]).then(([ctx,ops])=>{if(active)setCalculationContext({ctx,events:ops.calendarEvents})}).catch(e=>setError(e.message));return()=>{active=false}},[service])
   const [payDates,setPayDates]=useState<Record<string,string>>({})
@@ -93,6 +114,9 @@ export function AttendancePage({service,employees,readOnly=false}:{service:Payro
     const r=data[index],l=cases.find(l=>l.employmentId===r.employmentId&&l.startDate<=`${r.period}-31`&&(!l.endDate||l.endDate>=`${r.period}-01`))
     return [...values,l?`${l.companyPayRate*100}%`:'—',l?.pensionExceptionApproved?'납부예외 승인':l?'일반 부과':'—',l?.healthDeferred?'고지 유예':l?'일반 부과':'—',l?.healthPremiumOverride??'—',l?.employmentBaseOverride??'—',l?.yearEndNote??'—']
   })
+  const visibleColIndices=useMemo(()=>displayColumns.map((h,i)=>({h,i})).filter(({h})=>!compactView||COMPACT_ATTENDANCE_HEADERS.has(h)),[displayColumns,compactView])
+  const needsHistory=!historyReady&&applied.from<activePeriod
+  const firstTotalIdx=visibleColIndices.findIndex(({h})=>h in ATTENDANCE_FIELD_BY_HEADER)
   if(loading) return <section><div className="pageTitle"><div><h2>근태</h2><p>근태 데이터를 불러오는 중입니다.</p></div></div></section>
   if(error) return <section><div className="pageTitle"><div><h2>근태</h2><p>{error}</p></div></div></section>
 
@@ -109,7 +133,7 @@ export function AttendancePage({service,employees,readOnly=false}:{service:Payro
       <span className="rangeMark">~</span>
       <MonthPicker value={filters.to} onChange={e=>setFilters(v=>({...v,to:e.target.value}))}/><Button onClick={()=>{if(!filters.from||!filters.to||filters.from>filters.to){setFileError('조회 기간을 확인하세요.');return}setApplied({...filters});setFileError('')}}>조회</Button>
     </div>
-    {view==='summary'&&<><div className="payrollActions"><DownloadActions name={'근태_조회목록'} headers={displayColumns} rows={displayRows(filtered)} label="근태 다운로드"/>{!readOnly&&<Button disabled={closed} title={`${closeMonth} 근태 마감`} onClick={()=>void service.closeAttendance(closeMonth).then(async()=>{setClosed(true);await refresh()}).catch(e=>setFileError(e.message))}>{closeMonth} {closed?'근태 마감 완료':'근태 마감'}</Button>}<span>전체 {filtered.length}건</span></div>{fileError&&<p role="alert">{fileError}</p>}<div className="attendanceTable"><ScrollTable><table><thead><tr>{displayColumns.map(h=><th key={h}>{h}</th>)}<th>{readOnly?'확정 상태':'관리'}</th>{!readOnly&&<th>휴직 등록·수정</th>}<th>상태(이슈포함)</th><th>메모 반영 검토</th></tr></thead><tbody>{filtered.map(r=>{const viewRow=displayMap.get(r.id)??r;return <tr className={r.confirmedAt?'confirmedRow':''} key={r.id} tabIndex={0} onClick={()=>setDetail(r)} onKeyDown={e=>{if(e.key==='Enter')setDetail(r)}}>{displayRows([r])[0].map((v,i)=><td key={displayColumns[i]}>{v}</td>)}<td>{r.confirmedAt?<span className="confirmedMark">확정</span>:readOnly?'미확정':<><Button onClick={e=>{e.stopPropagation();setEditing(r)}}>수정</Button><Button onClick={e=>{e.stopPropagation();if(window.confirm('확정 후 해당 월의 근태와 일별 기록을 수정할 수 없습니다. 확정하시겠습니까?'))void service.confirmRecords('attendance',[r.id]).then(refresh).catch(e=>setFileError(e.message))}}>확정</Button></>}</td>{!readOnly&&<td><Button disabled={!!r.confirmedAt} onClick={e=>{e.stopPropagation();editLeave(r.employmentId,r.period)}}>휴직 등록·수정</Button></td>}<td className={attendanceIssue(r)==='정상'?'issueNormal':'issueWarning'}>{<MemoReference employmentId={r.employmentId} period={r.period} state/>}</td><td onClick={e=>e.stopPropagation()}><MemoReconciliationCell summary={viewRow} daily={daily} employeeName={employeeMap.get(r.employmentId)?.name}/></td></tr>})}</tbody><tfoot><tr><td colSpan={9}>총 {new Set(filtered.map(r=>r.employmentId)).size}명</td>{Object.keys(attendanceFields).map(k=><td key={k}>{moneyHours(filtered.reduce((sum,r)=>sum+r[k as keyof typeof attendanceFields],0))}</td>)}<td colSpan={displayColumns.length-18+(!readOnly?4:3)}/></tr></tfoot></table></ScrollTable></div></>}
+    {view==='summary'&&<><div className="payrollActions"><DownloadActions name={'근태_조회목록'} headers={displayColumns} rows={displayRows(filtered)} label="근태 다운로드"/>{!readOnly&&<Button disabled={closed||needsHistory} title={`${closeMonth} 근태 마감`} onClick={()=>void service.closeAttendance(closeMonth).then(async()=>{setClosed(true);await refresh()}).catch(e=>setFileError(e.message))}>{closeMonth} {closed?'근태 마감 완료':'근태 마감'}</Button>}<Button aria-pressed={!compactView} onClick={()=>setCompactView(v=>!v)}>{compactView?`전체 ${displayColumns.length}컬럼 보기`:`간편 보기 (${COMPACT_ATTENDANCE_HEADERS.size}컬럼)`}</Button><span>{needsHistory?'과거 이력 동기화 중':<>전체 {filtered.length}건</>}</span></div>{fileError&&<p role="alert">{fileError}</p>}{needsHistory?<HistorySkeleton variant="panel" label={`${applied.from} ~ ${applied.to} 과거 근태 이력을 동기화하고 있습니다…`}/>:<div className="attendanceTable"><ScrollTable><table key={compactView?'compact':'full'}><thead><tr>{visibleColIndices.map(({h})=><th key={h}>{h}</th>)}<th>{readOnly?'확정 상태':'관리'}</th>{!readOnly&&<th>휴직 등록·수정</th>}<th>상태(이슈포함)</th><th>메모 반영 검토</th></tr></thead><tbody>{filtered.map(r=>{const viewRow=displayMap.get(r.id)??r;const values=displayRows([r])[0];return <tr className={r.confirmedAt?'confirmedRow':''} key={r.id} tabIndex={0} onClick={()=>setDetail(r)} onKeyDown={e=>{if(e.key==='Enter')setDetail(r)}}>{visibleColIndices.map(({h,i})=><td key={h}>{values[i]}</td>)}<td>{r.confirmedAt?<span className="confirmedMark">확정</span>:readOnly?'미확정':<><Button onClick={e=>{e.stopPropagation();setEditing(r)}}>수정</Button><Button onClick={e=>{e.stopPropagation();if(window.confirm('확정 후 해당 월의 근태와 일별 기록을 수정할 수 없습니다. 확정하시겠습니까?'))void service.confirmRecords('attendance',[r.id]).then(refresh).catch(e=>setFileError(e.message))}}>확정</Button></>}</td>{!readOnly&&<td><Button disabled={!!r.confirmedAt} onClick={e=>{e.stopPropagation();editLeave(r.employmentId,r.period)}}>휴직 등록·수정</Button></td>}<td className={attendanceIssue(r)==='정상'?'issueNormal':'issueWarning'}>{<MemoReference employmentId={r.employmentId} period={r.period} state/>}</td><td onClick={e=>e.stopPropagation()}><MemoReconciliationCell summary={viewRow} daily={daily} employeeName={employeeMap.get(r.employmentId)?.name}/></td></tr>})}</tbody><tfoot><tr><td colSpan={Math.max(1,firstTotalIdx)}>총 {new Set(filtered.map(r=>r.employmentId)).size}명</td>{visibleColIndices.slice(Math.max(0,firstTotalIdx)).map(({h})=>{const fk=ATTENDANCE_FIELD_BY_HEADER[h];return <td key={h}>{fk?moneyHours(filtered.reduce((sum,r)=>sum+r[fk],0)):''}</td>})}<td colSpan={!readOnly?4:3}/></tr></tfoot></table></ScrollTable></div>}</>}
     {view!=='summary'&&<OfficePanel readOnly={readOnly} key={view} service={service} year={leaveYear} rows={view==='leave'?filteredLeave:undefined} employees={employees.filter(e=>(applied.org==='ALL'||e.organizationName===applied.org)&&(applied.grade==='ALL'||e.grade===applied.grade)&&(applied.employeeId==='ALL'||applied.employeeId===e.employmentId)&&(!applied.query||(e.name+' '+e.employeeNumber).toLowerCase().includes(applied.query.trim().toLowerCase())))} onChanged={refresh}/>}
     {view==='leave'&&<AnnualLeavePanel readOnly={readOnly} rows={filteredLeave} employees={employees} service={service} onChanged={refresh}/>}
     {!readOnly&&leaveEditing&&<LeaveCaseEditor employees={employees} service={service} initial={leaveEditing} onClose={()=>setLeaveEditing(null)} onChanged={refresh}/>}

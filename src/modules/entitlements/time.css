@@ -57,10 +57,19 @@
   border: 1px solid #d6d9e0;
   font-size: 13px;
 }
-.timeLine input:not([type='checkbox']),
-.timeLine select {
+.timeLine input:not([type='checkbox']) {
   width: auto;
   max-width: 205px;
+}
+.timeLine select {
+  width: auto;
+  max-width: 100%;
+}
+.taxYearLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .timeLine input[type='number'],
 .timeTrack input[type='number'] {

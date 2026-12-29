@@ -15,6 +15,8 @@ import { defaultYearEndRequirements } from '../payroll/yearEndDocuments'
 import { Button } from '../../components/ui/button'
 import { ScrollTable } from '../../components/ScrollTable'
 import { DownloadActions } from '../../components/DownloadActions'
+import { HistorySkeleton } from '../../components/HistorySkeleton'
+import { useHistorySync } from '../../components/HistorySyncContext'
 import { check } from './model'
 
 export function documentState(row: YearEndTaxCase) {
@@ -217,6 +219,7 @@ function Collection({
   year: number
   employees: EmployeeView[]
 }) {
+  const { historyReady } = useHistorySync()
   const [rows, set] = useState<YearEndTaxCase[]>([]),
     [ids, pick] = useState<string[]>([]),
     [query, search] = useState(''),
@@ -227,7 +230,7 @@ function Collection({
   useEffect(() => {
     pick([])
     void load().catch((e) => message(e.message))
-  }, [service, year])
+  }, [service, year, historyReady])
   const who = (r: YearEndTaxCase) => employees.find((e) => e.employmentId === r.employmentId)
   const eligible = rows.filter((r) => documentState(r) !== '대상 제외'),
     complete = eligible.filter((r) => !missing(r)).length
@@ -308,11 +311,27 @@ function Collection({
     }
   }
   return (
-    <details className="timeBox panel">
-      <summary>
-        연말정산 자료수집 · {year} 귀속　{complete}/{eligible.length}명　
-        {eligible.length ? Math.floor((100 * complete) / eligible.length) + '%' : '—'}　미제출·보완{' '}
-        {rows.filter(missing).length}명
+    <details className="timeBox panel annualCollectionBox">
+      <summary className="annualCollectionSummary">
+        <span className="annualCollectionTitle">연말정산 자료수집 · {year} 귀속</span>
+        {!historyReady ? (
+          <HistorySkeleton variant="inlineCount" label="연말정산 대상자 집계 중" />
+        ) : (
+          <span className="annualCollectionStats">
+            {eligible.length > 0 ? (
+              <>
+                <strong>
+                  {complete}/{eligible.length}명
+                </strong>{' '}
+                <span>({Math.floor((100 * complete) / eligible.length)}%)</span> · 미제출·보완{' '}
+                {rows.filter(missing).length}명
+              </>
+            ) : (
+              <span>집계된 {year}년 귀속 자료 없음 — 연말정산 탭 또는 이전 연도 확인</span>
+            )}
+          </span>
+        )}
+        <span className="annualCollectionHint">펼쳐서 관리</span>
       </summary>
       <div className="timeLine">
         <input placeholder="사번 / 이름 / 조직" onChange={(e) => search(e.target.value)} />
@@ -511,14 +530,16 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
         {grouped.size}건
       </div>
       <div className="timeLine">
-        자료수집 귀속연도
-        <select value={tax} onChange={(e) => taxYear(+e.target.value)}>
-          {[year, year - 1].map((y) => (
-            <option key={y} value={y}>
-              {y}년 귀속 ({y}.12 사전준비 · {y + 1}.01~03 정산)
-            </option>
-          ))}
-        </select>
+        <label className="taxYearLabel">
+          자료수집 귀속연도
+          <select aria-label="자료수집 귀속연도" value={tax} onChange={(e) => taxYear(+e.target.value)}>
+            {[year, year - 1].map((y) => (
+              <option key={y} value={y}>
+                {y}년 귀속 ({y}.12 사전준비 · {y + 1}.01~03 정산)
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {sources && <Collection service={service} employees={sources.employees} year={tax} />}
       {data.error && <p role="alert">{data.error}</p>}

@@ -63,7 +63,8 @@ export interface PayrollRepository {
   closeDaily(period:string):Promise<void>
   registerDailyPayment(rows:DailyWorkRecord[],date:string):Promise<void>
   dailyClosedPeriods():Promise<Record<string,string>>
-  ensureDemoHistory():Promise<void>
+  ensureRecentDemoReady():Promise<{historyReady:boolean;currentPeriod:string}>
+  ensureDemoHistory(onProgress?:(progress:{completed:number;total:number;label:string})=>void):Promise<void>
 
   confirmRecords(section:ConfirmSection,ids:string[]):Promise<void>
   payrollTimeRecords(employmentId:string,period:string):Promise<{monthly:AttendanceMonthlySummary|null;days:AttendanceDailyRecord[]}>

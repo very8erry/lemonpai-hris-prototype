@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
+import { HistorySkeleton } from '../../components/HistorySkeleton'
+import { useHistorySync } from '../../components/HistorySyncContext'
 import type { PayrollService } from '../payroll/payrollService'
 import { downloadBlob } from '../attendance/attendanceFiles'
 import { plans, solve, grade, valid, readCases, workbook, fields, decisions, parse, type Run } from './engine'
@@ -228,6 +230,7 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     [error, err] = useState(''),
     [, redraw] = useState(0)
   const [done, setDone] = useState(false)
+  const { historyReady } = useHistorySync()
   const last = runs.current.at(-1),
     r = last && !last.end ? last : undefined
   const day = runs.current.length,
@@ -434,6 +437,12 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     setDone(true)
   }
   if (!active && !r && !done) return null
+  if (active && !historyReady)
+    return (
+      <div className="simLab">
+        <HistorySkeleton variant="panel" label="보수총액 시뮬레이션용 2025년 전체 급여 이력을 동기화하고 있습니다…" />
+      </div>
+    )
   if (!ready)
     return (
       <div className="simLab">

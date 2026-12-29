@@ -50,6 +50,12 @@ const foreignProfiles = [
   { nationality: '중국', reportingNationality: '중국', countryCode: 'CN', visaType: 'F-2' },
   { nationality: '베트남', reportingNationality: '베트남', countryCode: 'VN', visaType: 'E-7-1' },
 ]
+const foreignEnglishNames: Record<string, string[]> = {
+  JP: ['Haruto Sato', 'Yui Takahashi', 'Ren Tanaka', 'Aoi Watanabe', 'Sota Ito', 'Hina Kobayashi'],
+  US: ['Daniel Miller', 'Hannah Brooks', 'Ethan Carter', 'Olivia Parker', 'Lucas Foster', 'Maya Bennett'],
+  CN: ['Wei Zhang', 'Mei Chen', 'Jun Liu', 'Ling Wang', 'Hao Yang', 'Xinyi Zhao'],
+  VN: ['Minh Nguyen', 'Linh Tran', 'Duc Le', 'Trang Pham', 'Huy Hoang', 'Thao Vu'],
+}
 
 export const organizations: Organization[] = [
   { id:'ORG-000', companyId:'DEMO-CO-001', parentId:null, name:'lemonpAI', type:'COMPANY' },
@@ -223,10 +229,13 @@ export function createSeedBundle(): SeedBundle {
     const accountHolder = name
     const residenceCountryCode = foreign?.countryCode ?? 'KR'
 
+    const foreignNamesPool = foreign ? foreignEnglishNames[foreign.countryCode] ?? [] : []
+    const foreignEnglishName = foreignNamesPool.length ? foreignNamesPool[i % foreignNamesPool.length] : 'Alex Morgan'
+
     persons.push({
       id: personId,
       fullName: name,
-      englishName: isForeign ? `Demo ${employeeNumber}` : `${pick(['Min','Seo','Ji','Ha','Yu'])} ${pick(['Kim','Lee','Park','Choi','Jung'])}`,
+      englishName: isForeign ? foreignEnglishName : `${pick(['Min','Seo','Ji','Ha','Yu'])} ${pick(['Kim','Lee','Park','Choi','Jung'])}`,
       hanjaName: isForeign ? '' : '假想職員',
       birthDate,
       gender,

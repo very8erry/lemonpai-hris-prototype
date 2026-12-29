@@ -51,7 +51,8 @@ export class PayrollService {
   registerDailyPayment(rows:DailyWorkRecord[],date:string){return this.repository.registerDailyPayment(rows,date)}
   dailyClosedPeriods(){return this.repository.dailyClosedPeriods()}
   refreshIssues(){return this.repository.refreshIssues()}
-  ensureDemoHistory(){return this.repository.ensureDemoHistory()}
+  ensureRecentDemoReady(){return this.repository.ensureRecentDemoReady()}
+  ensureDemoHistory(onProgress?:(progress:{completed:number;total:number;label:string})=>void){return this.repository.ensureDemoHistory(onProgress)}
 
   constructor(private readonly repository: PayrollRepository) {}
 

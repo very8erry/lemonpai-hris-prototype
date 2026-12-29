@@ -425,3 +425,336 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .workSchedulePage .workDateGroup { display:flex; align-items:center; gap:6px; max-width:100%; flex-wrap:wrap; margin-right:10px }
 .workSchedulePage .workDateGroup .monthPicker { min-width:0; width:auto }
 @media(max-width:480px){.workSchedulePage .workDateGroup{margin-right:0;margin-bottom:8px}}
+
+/* Initial Entry UX: branded fast-boot card, background sync badge, skeleton masks */
+.bootLoading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at top left, #eff6ff 0%, #fafafa 48%, #f4f4f5 100%);
+}
+.bootCard {
+  width: min(520px, 100%);
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bootBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bootBrand strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #18181b;
+}
+.bootBrand small {
+  display: block;
+  font-size: 12px;
+  color: #71717a;
+  margin-top: 2px;
+}
+.bootCard h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  color: #18181b;
+}
+.bootCard p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #52525b;
+}
+.bootProgressTrack {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e4e4e7;
+  overflow: hidden;
+}
+.bootProgressBar {
+  width: 42%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #18181b 0%, #2563eb 100%);
+  animation: bootIndeterminate 1.4s ease-in-out infinite;
+}
+@keyframes bootIndeterminate {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+.bootSteps {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #71717a;
+  flex-wrap: wrap;
+}
+.bootSteps span:nth-child(2) {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.historySyncPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.historySyncDot,
+.historySkeletonDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  flex: none;
+  animation: syncPulse 1.2s ease-in-out infinite;
+}
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+.historyInlineNote {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 12.5px;
+}
+
+.historySkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  background: #fafafa;
+}
+.historySkeletonMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+}
+.historySkeletonInline {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.historySkelBlock {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #eceef2 25%, #f7f8fa 50%, #eceef2 75%);
+  background-size: 200% 100%;
+  animation: skelShimmer 1.4s ease-in-out infinite;
+}
+@keyframes skelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.historySkelInlineBar {
+  width: 112px;
+  height: 16px;
+  border-radius: 6px;
+}
+.historySkelCharts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.historySkelChart {
+  height: 220px;
+}
+.historySkelChartWide {
+  height: 180px;
+}
+.historySkelKpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.historySkelKpi {
+  height: 68px;
+}
+.historySkelTable {
+  display: grid;
+  gap: 8px;
+}
+.historySkelHead {
+  height: 30px;
+}
+.historySkelRow {
+  height: 26px;
+}
+@media (max-width: 900px) {
+  .historySkelCharts,
+  .historySkelKpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* AnnualBoard year-end collection accordion affordance */
+.annualCollectionBox > summary.annualCollectionSummary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
+}
+.annualCollectionBox > summary.annualCollectionSummary::-webkit-details-marker {
+  display: none;
+}
+.annualCollectionBox > summary.annualCollectionSummary::before {
+  content: '▸';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: #52525b;
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+.annualCollectionBox[open] > summary.annualCollectionSummary::before {
+  transform: rotate(90deg);
+}
+.annualCollectionBox > summary.annualCollectionSummary:hover {
+  background: #f4f4f5;
+}
+.annualCollectionTitle {
+  font-weight: 650;
+  color: #18181b;
+}
+.annualCollectionStats {
+  font-size: 12.5px;
+  color: #52525b;
+  font-variant-numeric: tabular-nums;
+}
+.annualCollectionHint {
+  margin-left: auto;
+  font-size: 11px;
+  color: #71717a;
+  font-weight: 500;
+}
+.annualCollectionBox[open] .annualCollectionHint {
+  display: none;
+}
+
+/* Responsive layout fixes: prevent sidebar-collapsed clipping, 561-720px filter stacking,
+   and full-width Year-End save button */
+.shell {
+  overflow-x: clip;
+}
+.main {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.topbarTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.yearEndReviewToolbar > button {
+  width: auto !important;
+  min-width: 96px;
+  justify-self: start;
+  padding-inline: 16px;
+}
+.filters,
+.filters.coreFilters,
+.filters.attendanceFilters,
+.filters.dailyFilters {
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.filters > input:not([type='checkbox']):not([type='radio']) {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+.filters > [data-slot='native-select'],
+.filters > select {
+  flex: 0 1 auto;
+  min-width: 108px;
+  max-width: 100%;
+}
+.filters > [data-slot='button'] {
+  flex: 0 0 auto;
+}
+@media (max-width: 900px) {
+  .shell {
+    overflow-x: clip;
+  }
+  .main {
+    padding-inline: 18px;
+    width: 100%;
+    max-width: 100%;
+  }
+  .mobileMenuButton {
+    margin-left: 0;
+    margin-right: 4px;
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 760px) {
+  .yearEndReviewToolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yearEndReviewToolbar .reviewEmployeeSearch {
+    grid-column: 1 / -1;
+  }
+  .yearEndReviewToolbar > button {
+    grid-column: 1 / -1;
+    width: auto !important;
+    justify-self: start;
+  }
+  .historySyncPill {
+    margin-left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .main {
+    padding-inline: 14px;
+  }
+  .filters > input:not([type='checkbox']):not([type='radio']) {
+    flex: 1 1 100%;
+  }
+  .filters > [data-slot='native-select'],
+  .filters > select {
+    flex: 1 1 calc(50% - 4px);
+    max-width: none;
+  }
+}
