@@ -5635,7 +5635,7 @@
     },
     {
       "file": "src/modules/contracts/ContractsPage.tsx",
-      "sha256": "c9d67421898fa9d937d6d75098eaca76a4fcb778cd0ed63a3c6e2ade01ece343"
+      "sha256": "1945f9d0a3ee580eafb81e78309d6971e6694c4887a6e2ab46624cd17b84527a"
     },
     {
       "file": "src/modules/contracts/contractSync.ts",
@@ -5679,7 +5679,7 @@
     },
     {
       "file": "src/modules/contracts/ResignationPage.tsx",
-      "sha256": "e6046a75ff80bf1c5eb32fd84f22e4e4e78112b02519c03e02e5273a081bad4b"
+      "sha256": "7745eece9e9ff014bdff14bd90a3c8fdef905e303ff713fd4ffacb27bc55b398"
     },
     {
       "file": "src/modules/contracts/Roster.tsx",

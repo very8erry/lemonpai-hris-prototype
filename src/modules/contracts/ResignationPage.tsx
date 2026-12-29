@@ -52,7 +52,7 @@ export function EmployeeResignation({employee:e,service,draft,reason}:Props & {d
   </section>
 }
 
-export function ResignationPage({employees,company,service,back}:{employees:EmployeeView[];company:string;service:PayrollService;back:(delivery:boolean)=>void}){
+export function ResignationPage({employees,company,service,back,onRules}:{employees:EmployeeView[];company:string;service:PayrollService;back:(delivery:boolean)=>void;onRules?:()=>void}){
   const [step,go]=useState(-1),[filter,setFilter]=useState(blankFilter)
   const [status,scope]=useState('전체'),[id,pick]=useState('')
   const [address,setAddress]=useState('')
@@ -116,6 +116,7 @@ export function ResignationPage({employees,company,service,back}:{employees:Empl
       <Button onClick={()=>leave()&&back(false)}>근로계약서</Button>
       <Button onClick={()=>leave()&&back(true)}>교부 현황</Button>
       <Button className="active" aria-pressed="true">사직서</Button>
+      <Button onClick={()=>leave()&&onRules?.()}>취업규칙</Button>
     </div>
     {step<0?<section className="resignIndex"><h3>사직서 관리</h3><p>직원을 선택해 사직서를 작성하거나 기존 첨부 문서를 확인하세요.</p>{directory}</section>:
     <Studio title="사직서 작성" steps={['직원 선택','사직 내용 입력','제출 내용 검토','사직서 미리보기']}

@@ -376,7 +376,7 @@ export function ContractsPage({ payroll,companyName,
       )}
     </>
   )
-  if(resigning)return <ResignationPage employees={employees} company={companyName} service={payroll} back={next=>{setResigning(false);changeView(next)}}/>
+  if(resigning)return <ResignationPage employees={employees} company={companyName} service={payroll} back={next=>{setResigning(false);changeView(next)}} onRules={()=>{setResigning(false);reset();setRulesMode(true);setRulesWizard(null)}}/>
   return (
     <section className="contractsPage">
       <div className="studioHeading">
