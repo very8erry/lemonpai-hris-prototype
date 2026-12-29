@@ -54,6 +54,8 @@ export function solve(c: Case) {
   const gap = c.months.reduce((s, m) => s + m.gross - m.exempt, 0) - c.agency
   const explained = c.months.reduce((s, m) => s + m.paid - m.base + m.bonus + m.allow, 0)
   const left = gap - explained
+  const unexplained = c.months.some((m) => m.gross - m.exempt !== m.paid + m.bonus + m.allow)
+  const checkReport = c.months.some((m) => m.reported !== m.base) || Math.abs(left) > 10
   return [
     gap,
     Number(peak.month.slice(-2)),
@@ -63,7 +65,7 @@ export function solve(c: Case) {
     peak.allow,
     explained,
     left,
-    Math.abs(left) > 10 ? decisions[1] : decisions[0],
+    unexplained ? decisions[2] : checkReport ? decisions[1] : decisions[0],
   ]
 }
 export function grade(r: Run) {
@@ -94,17 +96,13 @@ export async function readCases(service: PayrollService, day: number): Promise<C
         gross: result.grossPay,
         exempt: result.nonTaxableEarnings,
         base: e.monthlyBasePay,
-        paid: a.P101,
+        paid: a.P101 ?? result.basePay,
         reported: e.employmentInsuranceBaseMonthly || e.healthBaseMonthly || e.monthlyBasePay,
-        bonus: a.P130 || 0,
-        allow: a.P138 || 0,
+        bonus: a.P130 ?? e.bonus ?? 0,
+        allow: a.P138 ?? e.taxableAllowance ?? 0,
       }
-      if (
-        m.reported !== m.base ||
-        m.paid !== Math.round(m.base * e.prorationRate) ||
-        m.gross - m.exempt !== m.paid + m.bonus + m.allow
-      )
-        throw Error('원장에 과제 범위를 벗어난 지급 항목이 있습니다. 기본 가상 자료를 확인하세요.')
+      if (![m.gross, m.exempt, m.base, m.paid, m.reported, m.bonus, m.allow].every(Number.isFinite))
+        throw Error(`${m.id} · ${m.month} 급여 금액이 누락되었거나 올바르지 않습니다. 급여 조회에서 확인하세요.`)
       raw.push(m)
     }
   }
