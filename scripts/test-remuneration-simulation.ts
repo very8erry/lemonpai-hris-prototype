@@ -1,3 +1,4 @@
+import { reference } from '../src/modules/simulation/insurancePractice'
 import assert from 'node:assert/strict'
 import {
   grade,
@@ -49,7 +50,28 @@ const service = {
 } as unknown as Parameters<typeof readCases>[0]
 for (const day of plans.keys()) {
   const rows = await readCases(service, day)
-  assert.equal(rows.length, 336)
+  assert.equal(rows.length, 362)
+  const added = rows.filter((c) => c.insuranceCase)
+  assert.equal(new Set(rows.map((c) => c.id)).size, rows.length)
+  const codes = new Set(added.map((c) => c.insuranceCase!.code))
+  assert.deepEqual(
+    new Set([...codes].filter((code) => code.startsWith('RED-')).concat('RED-LTC-30')),
+    new Set(reference.map((x) => x[0])),
+  )
+  assert.equal(codes.size, 13)
+  for (const code of codes) {
+    const pair = added.filter((c) => c.insuranceCase!.code === code)
+    assert.equal(pair.length, 2)
+    assert.equal(pair.filter((c) => solve(c)[0]).length, 1)
+    for (const c of pair) {
+      const line = c.insuranceCase!
+      const delta = line.deducted - line.billed
+      assert.equal(line.before + line.adjustment, line.billed)
+      assert.equal(summary(c).annual, 0)
+      assert.equal(Number(solve(c)[3]), delta)
+      if (delta) assert.equal(solve(c)[2], '감면·고지')
+    }
+  }
   assert.deepEqual(await readCases(service, day), rows)
   const samples = rows.filter((c) => c.event !== undefined).sort((a, b) => a.event! - b.event!)
   assert.deepEqual(
@@ -64,7 +86,7 @@ for (const day of plans.keys()) {
   assert.equal(solve(samples[6])[0], String(samples[6].when))
   assert.equal(summary(samples[6]).flagged.length, 2)
   assert.equal(evidence(samples[9]).find((m) => m.reduction)!.deduction, 8400)
-  assert.equal(rows.filter((c) => solve(c)[0]).length, 7)
+  assert.equal(rows.filter((c) => solve(c)[0]).length, 20)
   const run: Run = { rows, answers: rows.map(solve), day, start: 1, end: 2, events: [], issue: '' }
   assert(valid(run))
   assert(!valid({ ...run, aborted: true }))
@@ -76,5 +98,5 @@ for (const day of plans.keys()) {
 }
 assert.equal(JSON.stringify(results), before)
 console.log(
-  'PASS simulation ABBA, 336 people, legacy, 7 faults, 4 controls, monthly offsets, reduction, missed and false positives, original preservation',
+  'PASS simulation ABBA, 336 people, legacy, 20 faults, 17 controls, monthly offsets, reduction, missed and false positives, original preservation',
 )

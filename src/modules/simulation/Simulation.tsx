@@ -1,3 +1,4 @@
+import { reference } from './insurancePractice'
 import { useMemo, useEffect, useState, useRef } from 'react'
 import { HistorySkeleton } from '../../components/HistorySkeleton'
 import { useHistorySync } from '../../components/HistorySyncContext'
@@ -21,14 +22,14 @@ import {
   type Run,
 } from './engine'
 
-const KEY = 'lemonpai.simulation.remuneration.2025.v2'
+const KEY = 'lemonpai.simulation.remuneration.2025.v3'
 const load = (): Run[] => JSON.parse(localStorage.getItem(KEY) || '[]')
 const fmt = (v: number | string) => v.toLocaleString('ko-KR')
 const secs = (n: number) => (n / 1000).toFixed(1)
 const elapsed = (r: Run) => (r.end ?? Date.now()) - r.start
 function json(runs: Run[]) {
   downloadBlob(
-    new Blob([JSON.stringify({ version: 2, year: 2025, runs }, null, 2)], { type: 'application/json' }),
+    new Blob([JSON.stringify({ version: 3, year: 2025, runs }, null, 2)], { type: 'application/json' }),
     '보수총액_행동기록.json',
   )
 }
@@ -72,9 +73,11 @@ function Review({
         r.rows[i].id.toLowerCase().includes(search.toLowerCase().trim()) &&
         (filter === '등록 건'
           ? r.answers[i].some(Boolean)
-          : filter === '변동·불일치'
-            ? totals[i].flagged.length > 0
-            : true),
+          : filter === '감면·면제·지원' || filter === '일반 공제·정산'
+            ? totals[i].group === filter
+            : filter === '변동·불일치'
+              ? totals[i].flagged.length > 0
+              : true),
     )
   const j = indices.find((i) => r.rows[i].id === current) ?? indices[0]
   const c = r.rows[j]
@@ -100,7 +103,13 @@ function Review({
           검토 범위
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option>전체</option>
-            {hris && <option>변동·불일치</option>}
+            {hris && (
+              <>
+                <option>변동·불일치</option>
+                <option>감면·면제·지원</option>
+                <option>일반 공제·정산</option>
+              </>
+            )}
             <option>등록 건</option>
           </select>
         </label>
@@ -127,15 +136,27 @@ function Review({
           {hris && (
             <>
               <p>
-                전체 {r.rows.length}명 자동 대조 · 정상 변동을 포함한 확인 대상{' '}
+                지급 대상 {r.rows.filter((x) => !x.insuranceCase).length}명 · SIM{' '}
+                {r.rows.filter((x) => x.insuranceCase).length}명 자동 대조 · 정상 변동을 포함한 확인 대상{' '}
                 {totals.filter((t) => t.flagged.length).length}명
               </p>
+              <details className="simGuide">
+                <summary>감면·면제 요율표 항목 참고</summary>
+                <ul>
+                  {reference.map(([code, name]) => (
+                    <li key={code}>
+                      {code} · {name}
+                    </li>
+                  ))}
+                </ul>
+              </details>
               <div className="simScroll simQueue">
                 <table>
                   <thead>
                     <tr>
                       <th>사번</th>
-                      <th>연간 보수 차액</th>
+                      <th>보험 검토</th>
+                      <th>보수 차액</th>
                       <th>확인할 월</th>
                       <th>기록</th>
                     </tr>
@@ -155,6 +176,7 @@ function Review({
                             {r.rows[i].id}
                           </button>
                         </td>
+                        <td>{totals[i].topic || '—'}</td>
                         <td>{fmt(totals[i].annual)}원</td>
                         <td>{totals[i].flagged.join(', ') || '—'}</td>
                         <td>{r.answers[i].some(Boolean) ? '작성' : '—'}</td>
@@ -168,8 +190,8 @@ function Review({
               {evidence(c).map((m) => (
                 <details key={c.id + m.month} className="simGuide" open={totals[j].flagged.includes(m.month)}>
                   <summary>
-                    {m.period}　보수 차액 {fmt(m.payment - m.exempt - m.draft)}원　장기요양 공제 차액{' '}
-                    {fmt(m.deduction - m.notice)}원
+                    {m.period}　보수 차액 {fmt(m.payment - m.exempt - m.draft)}원　
+                    {m.line?.insurance ?? '장기요양'} 공제 차액 {fmt(m.deduction - m.notice)}원
                   </summary>
                   <div className="simScroll">
                     <table>
@@ -384,7 +406,12 @@ function Report({ runs }: { runs: Run[] }) {
                     {grades[i][j].every(Boolean) && '모두 일치'}
                   </p>
                   <p>
-                    연간 차액 {fmt(summary(c).annual)}원 · {solve(c)[0] ? solve(c).map((x,k)=>k===0?x+'월':k===3?fmt(Number(x))+'원':x).join(' / ') : '정상'}
+                    연간 차액 {fmt(summary(c).annual)}원 ·{' '}
+                    {solve(c)[0]
+                      ? solve(c)
+                          .map((x, k) => (k === 0 ? x + '월' : k === 3 ? fmt(Number(x)) + '원' : x))
+                          .join(' / ')
+                      : '정상'}
                   </p>
                 </div>
               ),
@@ -574,7 +601,10 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
   if (active && !historyReady)
     return (
       <div className="simLab">
-        <HistorySkeleton variant="panel" label="보수총액 시뮬레이션용 2025년 전체 급여 이력을 동기화하고 있습니다…" />
+        <HistorySkeleton
+          variant="panel"
+          label="보수총액 시뮬레이션용 2025년 전체 급여 이력을 동기화하고 있습니다…"
+        />
       </div>
     )
   if (!ready)
@@ -634,27 +664,26 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
     return (
       <div className="simLab">
         <section>
-          {localStorage.getItem(KEY.replace('v2', 'v1')) && (
-            <details>
-              <summary>이전 실습 기록 보관함</summary>
-              <button
-                onClick={() =>
-                  downloadBlob(
-                    new Blob([localStorage.getItem(KEY.replace('v2', 'v1')) || '[]'], {
-                      type: 'application/json',
-                    }),
-                    '이전실습.json',
-                  )
-                }
-              >
-                이전 기록 JSON 받기
-              </button>
-            </details>
-          )}
+          {['v1', 'v2'].map((v) => {
+            const data = localStorage.getItem(KEY.replace('v3', v))
+            return data ? (
+              <details key={v}>
+                <summary>이전 실습 기록 보관함 · {v}</summary>
+                <button
+                  onClick={() =>
+                    downloadBlob(new Blob([data], { type: 'application/json' }), '이전실습-' + v + '.json')
+                  }
+                >
+                  이전 기록 JSON 받기
+                </button>
+              </details>
+            ) : null
+          })}
           <small>실무 시뮬레이션　 /　급여 · 2025년</small>
           <h2>보수총액 차액 원인 규명</h2>
           <p>
-            전체 지급 대상자 중 정정이 필요한 직원을 찾아 최초 발생월, 원인, 근거와 후속 조치를 기록하세요.
+            전체 지급 대상자와 실습 전용 SIM 사번 중 정정이 필요한 직원을 찾아 최초 발생월, 원인, 근거와 후속
+            조치를 기록하세요.
           </p>
           <div className="simSteps">
             {plans.map((q, i) => (
@@ -675,7 +704,7 @@ export function Simulation({ service, view }: { service: PayrollService; view: s
             <>
               <Guide />
               <p className="simHint">
-                시작하면 검토 자료 9개 시트를 다운로드하고 시간을 잽니다. 앱을 미리 열어 두고 다운로드를
+                시작하면 검토 자료 10개 시트를 다운로드하고 시간을 잽니다. 앱을 미리 열어 두고 다운로드를
                 허용하세요. 시작부터 제출까지 창 전환과 대기를 포함합니다. 새로고침은 비교에서 제외됩니다.
               </p>
               <p>
