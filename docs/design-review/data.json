@@ -5567,7 +5567,7 @@
     },
     {
       "file": "src/modules/attendance/AttendancePage.tsx",
-      "sha256": "4103bbc55e2c6b9d2ed4fe4a4b273951b9c64308c4bd97cd7ab30a2d15b095f1"
+      "sha256": "c41044ee57a99f63c5a3b318c134a04eb5a67b370fc67da9e1b49673eb5f91f4"
     },
     {
       "file": "src/modules/attendance/AttendanceTools.tsx",
