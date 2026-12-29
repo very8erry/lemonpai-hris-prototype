@@ -1,3 +1,4 @@
+import {Simulation} from '../modules/simulation/Simulation'
 import {lazy,Suspense} from 'react'
 import {ClipboardCheck, FileSignature, Radar} from 'lucide-react'
 import {RegulatoryTrackerPage} from '../modules/operations/RegulatoryTrackerPage'
@@ -43,7 +44,7 @@ const repository = new IndexedDbHrRepository()
 const service = new HrService(repository)
 const payrollService = new PayrollService(repository)
 
-type View = 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'regulatoryTracker' | 'recruiting' | 'recruitingLocal' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
+type View = 'simulation' | 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'regulatoryTracker' | 'recruiting' | 'recruitingLocal' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
 
 export default function App() {
   const [leaveCases,setLeaveCases]=useState<LeaveCase[]>([])
@@ -110,11 +111,13 @@ export default function App() {
         <Nav active={view==='recruiting'} onClick={()=>setView('recruiting')} badge="연계형">채용</Nav>
         <Nav active={view==='recruitingLocal'} onClick={()=>setView('recruitingLocal')} badge="로컬">채용 (로컬)</Nav>
         <Nav active={view==='performance'} onClick={()=>setView('performance')} badge="구조화중">인사평가</Nav>
-        {['인공지능 실습','인재개발','시뮬레이션'].map(label=><Button key={label} className="nav disabled" disabled title="다음 개발 단계에서 연결됩니다."><FlaskConical aria-hidden="true"/><span className="navLabel">{label}<span>추후</span></span></Button>)}
+        <Nav active={view==='simulation'} onClick={()=>setView('simulation')}>시뮬레이션</Nav>
+        {['인공지능 실습','인재개발'].map(label=><Button key={label} className="nav disabled" disabled title="다음 개발 단계에서 연결됩니다."><FlaskConical aria-hidden="true"/><span className="navLabel">{label}<span>추후</span></span></Button>)}
       </nav><div className="sidebarFooter"><div><span className="adminAvatar"><CircleUserRound size={18} aria-hidden="true"/></span><div><strong>인사 관리자 모드</strong><small>가상 워크스페이스</small></div><ChevronRight size={14} aria-hidden="true"/></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><div><div className="topbarTitleRow"><Button variant="outline" className="mobileMenuButton" aria-label="메뉴 열기" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(true)}><PanelLeft aria-hidden="true"/></Button><h1>{company?.name}</h1></div><p>인사 통합 운영 워크스페이스 · 대한민국 · Build {BUILD_VERSION}</p><p className="demoNotice">{company?.demoNotice}</p></div><DataToolbar attendance={view==='attendance'} employees={employees} hr={service} payroll={payrollService} onImported={async()=>{await refresh();setSelectedId(null);setDataRevision(v=>v+1)}} onNotice={setNotice} onReset={resetDemo}/></header>
+      <Simulation view={view} service={payrollService}/>
       {notice&&<div className="toast" role="status">{notice}<Button onClick={()=>setNotice('')}>×</Button></div>}
       {view==='contracts'&&<Suspense fallback={<p>서류 불러오는 중…</p>}><ContractsPage payroll={payrollService} companyName={company?.name??""} key={dataRevision} initial={contractEmployee} companyId={company?.id??''} initialDocument={contractDoc} repo={repository.letters()} employees={employees} openEmployee={id=>{setSelectedId(id);setView('employees')}} onMasterSynced={async(msg)=>{await refresh();setDataRevision(v=>v+1);setNotice(msg)}}/></Suspense>}
       {view==='performance'&&<Suspense fallback={<p>평가 불러오는 중…</p>}><PerformancePage key={dataRevision} repo={repository.performance()} onChanged={refresh}/></Suspense>}
@@ -136,7 +139,7 @@ export default function App() {
   </div>
 }
 
-const navIcons:Record<string,LucideIcon>={'서류작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'업무 변동 추적':Radar,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'채용 (로컬)':BriefcaseBusiness,'복지':HeartHandshake}
+const navIcons:Record<string,LucideIcon>={'시뮬레이션':FlaskConical,'서류작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'업무 변동 추적':Radar,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'채용 (로컬)':BriefcaseBusiness,'복지':HeartHandshake}
 function Nav({active,onClick,children,badge}:{active:boolean;onClick:()=>void;children:string;badge?:string}) {
   const Icon=navIcons[children]??LayoutDashboard
   return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}>

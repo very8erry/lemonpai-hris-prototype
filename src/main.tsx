@@ -15,3 +15,4 @@ import './modules/recruiting/enterpriseAts.css'
 import './modules/payroll/nhisWebForms.css'
 
 createRoot(document.getElementById('root')!).render(<App />)
+import './modules/simulation/simulation.css'
