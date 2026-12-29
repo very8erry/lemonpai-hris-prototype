@@ -1,0 +1,911 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(__dirname, '..')
+const OUT_FILE = path.join(ROOT, 'public', 'portfolio.html')
+
+function readText(relPath) {
+  const full = path.join(ROOT, relPath)
+  return fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : ''
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+function gitInfo() {
+  try {
+    const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+    const date = execFileSync('git', ['log', '-1', '--format=%cs'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+    const rawLog = execFileSync('git', ['log', '-n', '8', '--format=%h|%cs|%s'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+    const recent = rawLog
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [hash, dt, ...rest] = line.split('|')
+        return { hash, date: dt, subject: rest.join('|') }
+      })
+    return { sha, date, recent }
+  } catch {
+    return { sha: 'local', date: new Date().toISOString().slice(0, 10), recent: [] }
+  }
+}
+
+function parseVersion() {
+  const txt = readText('src/app/version.ts')
+  return txt.match(/BUILD_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? '0.7.9'
+}
+
+function parseTrackerInfo() {
+  const txt = readText('src/modules/operations/regulatoryTracker.ts')
+  const mode = txt.match(/mode:\s*['"]([^'"]+)['"]/)?.[1] ?? 'LOCAL_ONLY'
+  const sitesTxt = readText('src/modules/operations/scheduleData.ts')
+  const siteMatches = sitesTxt.match(/url:\s*['"]https?:\/\//g)
+  const siteCount = siteMatches ? Math.min(siteMatches.length, 30) : 15
+  return { mode, siteCount }
+}
+
+function parseMenus() {
+  const app = readText('src/app/App.tsx')
+  const navBlock = app.match(/<nav aria-label="주요 메뉴">([\s\S]*?)<\/nav>/)?.[1] ?? ''
+  const [wsPart = '', extPart = ''] = navBlock.split('<div className="navGroup">확장 모듈</div>')
+
+  const extractNavs = (chunk) =>
+    [...chunk.matchAll(/<Nav\b([^>]*)>([^<]+)<\/Nav>/g)].map((m) => {
+      const badge = m[1].match(/badge="([^"]+)"/)?.[1] ?? ''
+      return { label: m[2].trim(), badge }
+    })
+
+  const workspace = extractNavs(wsPart)
+  const extensionActive = extractNavs(extPart)
+  const disabledMatch = extPart.match(/\[([^\]]+)\]\.map\(label=>/)?.[1] ?? ''
+  const extensionPlanned = [...disabledMatch.matchAll(/['"]([^'"]+)['"]/g)].map((m) => ({
+    label: m[1],
+    badge: '추후',
+  }))
+
+  // Parse subtabs from live pages
+  const payrollTxt = readText('src/modules/payroll/PayrollPage.tsx')
+  const payrollMainTabs = [...payrollTxt.matchAll(/\['[a-z]+','([^']+)'\]/g)].map((m) => m[1])
+  const payrollSettingsBlock = payrollTxt.match(/view==='settings'[\s\S]*?\[([^\]]+)\]\.map\(t=>/)?.[1] ?? ''
+  const payrollSettingsTabs = [...payrollSettingsBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+  const contractsTxt = readText('src/modules/contracts/ContractsPage.tsx')
+  const contractsTabs = []
+  for (const label of ['근로계약서', '교부 현황', '사직서', '취업규칙']) {
+    if (contractsTxt.includes(label)) contractsTabs.push(label)
+  }
+
+  const companyTxt = readText('src/modules/payroll/CompanyInfoPage.tsx')
+  const companyBlock = companyTxt.match(/moduleTabs">[\s\S]*?\[([\s\S]*?)\]\.map/)?.[1] ?? ''
+  const companyTabs = [...companyBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+  const atsTxt = readText('src/modules/recruiting/EnterpriseAtsPage.tsx')
+  const atsBlock = atsTxt.match(/const tabs = \[([\s\S]*?)\] as const/)?.[1] ?? ''
+  const atsTabs = [...atsBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+  const localAtsTxt = readText('src/modules/recruiting/RecruitingPage.tsx')
+  const localAtsBlock = localAtsTxt.match(/atsTabs">\{\[([^\]]+)\]/)?.[1] ?? ''
+  const localAtsTabs = [...localAtsBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+  const perfTxt = readText('src/modules/performance/PerformancePage.tsx')
+  const perfBlock = perfTxt.match(/const pages:[\s\S]*?=\s*\{([\s\S]*?)\}/)?.[1] ?? ''
+  const perfTabs = [...perfBlock.matchAll(/(?:'([^']+)'|([가-힣A-Za-z]+))\s*:/g)].map((m) => m[1] || m[2])
+
+  const submap = {
+    대시보드: ['회사/업무 캘린더', '일일·일별·월별 대시보드', '오늘 알림'],
+    업무일정: ['업무 단계(간트)', '달력', '목록', '설정·템플릿', '수기/긴급 등록'],
+    연간업무관리: ['연말정산 자료수집', '취업규칙 7단계 통합', '연간 법정업무'],
+    수시업무관리: ['출산·육아·산재·가족돌봄 단계 추적'],
+    '직원 관리': ['목록/등록', '상세 8탭(요약·개인·고용·급여/세무·역량·근태설정·이력·문서)'],
+    서류작성: contractsTabs,
+    급여: [
+      ...payrollMainTabs.filter((t) => t !== '급여 설정'),
+      payrollSettingsTabs.length ? `급여 설정(${payrollSettingsTabs.join('·')})` : '급여 설정',
+    ],
+    일용직: ['일용직 목록(국적·비자코드)', '근무·수당 목록', '공단 엑셀 신고'],
+    회사정보: companyTabs,
+    '업무 변동 추적': ['기관 정보원 등록', '키워드·영향 검토 지원'],
+    로그: ['7하원칙 감사로그'],
+    복지: ['직장어린이집 신청·선정'],
+    채용: atsTabs,
+    '채용 (로컬)': localAtsTabs,
+    인사평가: perfTabs,
+    시뮬레이션: ['보수총액 대사 · 원천 대조 · 감면·고지 검토'],
+    '인공지능 실습': ['담당자 승인형 검토 보조 구상'],
+    인재개발: ['NCS 역량 기반 교육·경력개발 구상'],
+  }
+
+  return {
+    workspace: workspace.map((m) => ({ ...m, subs: submap[m.label] ?? [] })),
+    extensionActive: extensionActive.map((m) => ({ ...m, subs: submap[m.label] ?? [] })),
+    extensionPlanned: extensionPlanned.map((m) => ({ ...m, subs: submap[m.label] ?? [] })),
+    payrollSettingsTabs,
+    hasWorkRulesInContracts: contractsTabs.includes('취업규칙'),
+    hasInstitutionTabRemoved: !payrollSettingsTabs.includes('제도'),
+  }
+}
+
+function parseSchemaErd() {
+  const raw = readText('docs/design-review/schema.json')
+  if (!raw) return {}
+  const schema = JSON.parse(raw)
+  const wanted = {
+    Company: ['id', 'name', 'reportingInfo', 'attendanceClosed'],
+    Organization: ['id', 'companyId', 'parentId', 'type'],
+    Person: ['id', 'fullName', 'domesticForeignType', 'nationality'],
+    Employment: ['id', 'companyId', 'personId', 'employeeNumber', 'status'],
+    Assignment: ['id', 'employmentId', 'organizationId', 'occupationCode'],
+    AttendanceMonthlySummary: ['id', 'employmentId', 'period', 'paidCreditHours', 'confirmedAt'],
+    PayrollRun: ['id', 'companyId', 'period', 'payDate', 'status'],
+    PayrollEntry: ['id', 'runId', 'employmentId', 'attendanceBasisSnapshot', 'settlementInput'],
+    PayrollResult: ['id', 'runId', 'employmentId', 'calculationEvidence', 'appliedItemAmounts'],
+    PolicyDocument: ['id', 'purpose', 'version', 'standards', 'workflow'],
+    CalendarEvent: ['id', 'scope', 'startDate', 'endDate', 'work'],
+    AuditLog: ['id', 'actor', 'action', 'entityType', 'occurredAt'],
+  }
+
+  const out = {}
+  for (const [entity, picks] of Object.entries(wanted)) {
+    const def = schema[entity]
+    if (!def) continue
+    const byName = new Map(def.fields.map((f) => [f.name, f]))
+    out[entity] = {
+      totalFields: def.fields.length,
+      fields: picks.map((name) => {
+        const f = byName.get(name)
+        const rawType = f ? f.type : 'string'
+        let badge = 'varchar'
+        if (/number/.test(rawType)) badge = 'number'
+        else if (/boolean/.test(rawType)) badge = 'boolean'
+        else if (/\{|\[\]|Record|Snapshot|Evidence|Input|Office|WorkTask|Policy/.test(rawType)) badge = 'JSON'
+        else if (/\|/.test(rawType) && !/null/.test(rawType)) badge = 'enum'
+        if (name === 'id') badge = 'PK · varchar'
+        else if (/Id$/.test(name)) badge = f?.optional || /null/.test(rawType) ? 'FK · 선택' : 'FK · NN'
+        else if (f?.optional || /null/.test(rawType)) badge = `${badge} · 선택`
+        else badge = `${badge} · NN`
+        return { name, badge }
+      }),
+    }
+  }
+  return out
+}
+
+function parseVerifications() {
+  const dir = path.join(ROOT, 'docs', 'verification')
+  if (!fs.existsSync(dir)) return []
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .map((file) => {
+      const full = path.join(dir, file)
+      const content = fs.readFileSync(full, 'utf8')
+      const lines = content.split('\n').map((l) => l.trim())
+      const title = (lines.find((l) => l.startsWith('# ')) ?? `# ${file}`).replace(/^#\s+/, '')
+      const summary =
+        lines.find((l) => l && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('-') && !l.startsWith('>')) ??
+        ''
+      const dateFromName = file.match(/(20\d{2}-?\d{2}-?\d{2})/)?.[1]?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
+      const dateFromTitle = title.match(/(20\d{2}-\d{2}-\d{2})/)?.[1]
+      const stat = fs.statSync(full)
+      const date = dateFromName || dateFromTitle || stat.mtime.toISOString().slice(0, 10)
+      return { file, date, title, summary: summary.slice(0, 160) }
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.file.localeCompare(a.file))
+  return files.slice(0, 6)
+}
+
+function renderErdBox(x, y, w, title, accent, info) {
+  const fields = info?.fields ?? []
+  const h = 36 + fields.length * 24 + 8
+  const headerText = accent === 'var(--fg)' ? 'var(--bg)' : '#ffffff'
+  const pkColor = accent === 'var(--fg)' ? 'var(--primary)' : accent
+  const rows = fields
+    .map(
+      (f, idx) =>
+        `<text x="10" y="${54 + idx * 24}" fill="var(--fg)" font-size="12"${f.name === 'id' ? ' font-weight="700"' : ''}>${escapeHtml(f.name)}</text>` +
+        `<text x="${w - 10}" y="${54 + idx * 24}" text-anchor="end" fill="${f.name === 'id' ? pkColor : 'var(--muted)'}" font-size="12"${f.name === 'id' ? ' font-weight="700"' : ''}>${escapeHtml(f.badge)}</text>`,
+    )
+    .join('')
+  const countLabel = info ? ` (${info.totalFields})` : ''
+  return `<g transform="translate(${x}, ${y})">
+    <rect width="${w}" height="${h}" rx="6" fill="var(--surface)" stroke="${accent === 'var(--fg)' ? 'var(--border)' : accent}" stroke-width="1.6" />
+    <rect width="${w}" height="28" rx="6" fill="${accent}" />
+    <rect y="20" width="${w}" height="8" fill="${accent}" />
+    <text x="10" y="19" fill="${headerText}" font-size="13" font-weight="700">${escapeHtml(title)}${countLabel}</text>
+    ${rows}
+  </g>`
+}
+
+export function buildPortfolio() {
+  const version = parseVersion()
+  const git = gitInfo()
+  const tracker = parseTrackerInfo()
+  const menus = parseMenus()
+  const erd = parseSchemaErd()
+  const verifications = parseVerifications()
+
+  const totalMenus = menus.workspace.length + menus.extensionActive.length + menus.extensionPlanned.length
+  const totalActive = menus.workspace.length + menus.extensionActive.length
+  const trackerModeLabel =
+    tracker.mode === 'LOCAL_ONLY'
+      ? `로컬 기본 모드(${tracker.siteCount}개 기관 정보원 등록 · 외부 피드 연결 선택)`
+      : `외부 연동 활성(${tracker.mode} · ${tracker.siteCount}개 기관)`
+
+  const renderMenuList = (items, startIdx) =>
+    items
+      .map((m, i) => {
+        const badge = m.badge ? ` <span class="tag">${escapeHtml(m.badge)}</span>` : ''
+        const subs = m.subs.length ? ` — ${escapeHtml(m.subs.join(' · '))}` : ''
+        return `<div class="ia-node"><strong>${startIdx + i}. ${escapeHtml(m.label)}</strong>${badge}<span class="muted">${subs}</span></div>`
+      })
+      .join('\n')
+
+  const verificationRows = verifications
+    .map(
+      (v) => `<tr>
+        <td class="nowrap">${escapeHtml(v.date)}</td>
+        <td><strong>${escapeHtml(v.title)}</strong><div class="muted small">${escapeHtml(v.summary)}</div></td>
+        <td class="nowrap muted small">${escapeHtml(v.file)}</td>
+      </tr>`,
+    )
+    .join('\n')
+
+  const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lemonpAI HRIS · B2B SaaS PM 포트폴리오 (v${escapeHtml(version)})</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --soft: #e2e8f0;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --link: #1d4ed8;
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --soft: #1e293b;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --link: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 22px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+    .subcard { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .subcard.primary { border: 2px solid var(--primary); }
+    .subcard.success { border: 1.8px solid var(--success); }
+    .subcard.warning { border: 1.8px solid var(--warning); }
+    .subcard.dashed { border-style: dashed; }
+    h1 { margin: 8px 0; font-size: 23px; line-height: 1.35; letter-spacing: -0.02em; }
+    h2 { margin: 4px 0 0; font-size: 18px; line-height: 1.35; }
+    h3 { margin: 0 0 8px; font-size: 14px; }
+    p { margin: 6px 0; }
+    ul { margin: 6px 0; padding-left: 18px; }
+    li { margin: 4px 0; }
+    code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .row-start { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-weight: 600; font-size: 12px; }
+    .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: var(--fg); font-size: 11px; font-weight: 600; margin-left: 4px; }
+    .tag.ok { background: var(--success); color: #fff; }
+    .tag.pri { background: var(--primary); color: #fff; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 12px;
+      font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn:hover { opacity: 0.9; }
+    .nav { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 14px; border-top: 1px solid var(--soft); margin-top: 14px; }
+    .nav button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--soft); margin-bottom: 16px; }
+    .eyebrow { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; margin: 10px 0; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi strong { display: block; font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--bg); font-weight: 700; }
+    .scroll-x { overflow-x: auto; }
+    svg text { font-family: inherit; }
+    details { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 14px 16px; }
+    details + details { margin-top: 12px; }
+    summary { font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .details-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--soft); }
+    .ia-body { position: relative; padding-left: 18px; margin-left: 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .ia-node { position: relative; background: var(--surface); border: 1px solid var(--soft); border-radius: 7px; padding: 7px 10px; font-size: 12px; }
+    .ia-node::before { content: ""; position: absolute; left: -18px; top: 15px; width: 18px; height: 2px; background: var(--border); }
+    .ia-node:last-child::after { content: ""; position: absolute; left: -20px; top: 17px; bottom: -4px; width: 6px; background: var(--bg); }
+    .dim-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface); }
+    .dim-bg { position: absolute; inset: 0; padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; opacity: 0.25; pointer-events: none; }
+    .dim-bg > div { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 700; }
+    .dim-scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.56); pointer-events: none; }
+    .dim-fg { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .sync-bar { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--soft); border-radius: 8px; padding: 8px 12px; }
+    a.url { color: var(--link); word-break: break-all; }
+    @media (max-width: 820px) {
+      .grid-2, .grid-3, .grid-4, .dim-fg { grid-template-columns: 1fr; }
+      .dim-bg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #0f172a; }
+      .card { break-inside: avoid; border-color: #cbd5e1; }
+      .sec-block { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- HEADER -->
+    <header id="top" class="card">
+      <div class="row-start">
+        <div style="max-width: 760px;">
+          <div class="badges">
+            <span class="pill">HR SaaS PM Portfolio</span>
+            <span class="muted">lemonpAI · Build v${escapeHtml(version)}</span>
+            <span class="muted">·</span>
+            <span class="muted">자동 동기화: ${escapeHtml(git.date)} (${escapeHtml(git.sha)})</span>
+          </div>
+          <h1>인사 실무의 규정 대조·급여 검토를 가상 원장으로 검증한<br/>HRIS 프로토타입 기획 및 정합성 개선 사례</h1>
+          <p class="muted">
+            인사 업무에서 반복되는 근태 마감, 급여·4대보험 검토, 취업규칙 개정을 하나의 데이터 흐름으로 연결한 실습형 프로토타입입니다.
+            현재 단계는 <strong>가상 데이터 기반 업무 흐름·정합성 검증</strong>이며, 기업용 상용 Cloud는 향후 검증할 확장 가설로 구분합니다.
+          </p>
+          <div class="badges" style="margin-top: 12px;">
+            <a class="btn primary" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">라이브 프로토타입 체험하기 ↗</a>
+            <a class="url small" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">https://very8erry.github.io/lemonpai-hris-prototype/</a>
+          </div>
+        </div>
+        <div class="no-print badges">
+          <button id="themeBtn" type="button" class="btn">테마 전환</button>
+          <button id="printBtn" type="button" class="btn">PDF 인쇄 / 저장</button>
+        </div>
+      </div>
+
+      <nav class="nav no-print" role="tablist" aria-label="포트폴리오 섹션 이동">
+        <button role="tab" aria-selected="true" data-sec="all" class="btn">전체 보기</button>
+        <button role="tab" aria-selected="false" data-sec="s1" class="btn">01 개요·업무 흐름</button>
+        <button role="tab" aria-selected="false" data-sec="s2" class="btn">02 사례 1 (급여·근태·보험)</button>
+        <button role="tab" aria-selected="false" data-sec="s3" class="btn">03 사례 2 (취업규칙)</button>
+        <button role="tab" aria-selected="false" data-sec="s4" class="btn">04 사례 3 (초기 진입)</button>
+        <button role="tab" aria-selected="false" data-sec="s5" class="btn">05 보강·회고·확장</button>
+        <button role="tab" aria-selected="false" data-sec="s6" class="btn">06 기여도·자동 부록</button>
+      </nav>
+    </header>
+
+    <!-- SECTION 1 -->
+    <section id="s1" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">01 · 프로덕트 단계 구분 &amp; 핵심 업무 흐름</div>
+          <h2>실습형 프로토타입 · 정합성 탐색 · 기업용 확장 가설 분리</h2>
+        </div>
+        <span class="small muted">활성 메뉴 ${totalActive}개 / 전체 ${totalMenus}개 · 법령 추적: ${escapeHtml(trackerModeLabel)}</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="subcard primary">
+          <div class="row"><strong>현재 · HR Training Lab</strong><span class="tag pri">구현 완료</span></div>
+          <p class="small muted">대상: HR 실무 학습자·초급 담당자</p>
+          <p class="small">가상 직원·급여·근태·규정 원장으로 월 마감·신고·대사 실무를 안전하게 체험</p>
+        </div>
+        <div class="subcard">
+          <div class="row"><strong>탐색 · 통합 HRIS 정합성</strong><span class="tag">검증 중</span></div>
+          <p class="small muted">대상: 인사·급여 실무 담당자</p>
+          <p class="small">근태 마감→급여 산출→4대보험 검토, 취업규칙→설정 대조 등 데이터 불일치 최소화</p>
+        </div>
+        <div class="subcard dashed">
+          <div class="row"><strong class="muted">구상 · 기업용 Cloud</strong><span class="tag">미검증 가설</span></div>
+          <p class="small muted">대상: 인사책임자·경영진 (Buyer)</p>
+          <p class="small muted">다중 테넌트·권한·보안·외부 연동 및 승인형 검토 보조로 운영 리스크 절감 탐색</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 18px;">
+        <div class="row" style="margin-bottom: 8px;">
+          <h3>HR 핵심 업무 개념도 (공통 기준 · 원장 · 지급 · 감사 분리)</h3>
+          <span class="small muted">업무 설명용 개념도 (전 단계 자동 실행을 보증하지 않음)</span>
+        </div>
+        <div class="subcard scroll-x">
+          <svg viewBox="0 0 1040 355" style="width:100%;min-width:820px;display:block" role="img" aria-label="HR 핵심 업무 인과 흐름도">
+            <defs>
+              <marker id="wfArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--primary)" /></marker>
+              <marker id="wfArrowMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)" /></marker>
+              <marker id="wfArrowWarn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warning)" /></marker>
+            </defs>
+            <rect x="20" y="14" width="1000" height="50" rx="8" fill="var(--surface)" stroke="var(--warning)" stroke-width="1.6" />
+            <text x="38" y="35" fill="var(--fg)" font-size="13" font-weight="700">공통 기준 · 법령 정보원(${tracker.siteCount}개 등록·변경 추적) &amp; 사내규정(취업규칙·세칙)</text>
+            <text x="38" y="54" fill="var(--muted)" font-size="12">규정 원문 보관(회사정보) → 급여·근로시간 기준값 대조 지원(급여설정) · 담당자 검토 후 반영</text>
+            <path d="M 280 64 L 280 96" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#wfArrowWarn)" />
+            <path d="M 650 64 L 650 96" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#wfArrowWarn)" />
+            <path d="M 910 64 L 910 96" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#wfArrowWarn)" />
+
+            <g transform="translate(20, 100)">
+              <rect width="150" height="84" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="75" y="28" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">채용 · 입사</text>
+              <text x="75" y="50" text-anchor="middle" fill="var(--muted)" font-size="12">ATS · 면접 평가</text>
+              <text x="75" y="69" text-anchor="middle" fill="var(--muted)" font-size="12">신규 입사자 등록</text>
+            </g>
+            <path d="M 170 142 L 204 142" fill="none" stroke="var(--primary)" stroke-width="2" marker-end="url(#wfArrow)" />
+
+            <g transform="translate(208, 100)">
+              <rect width="186" height="84" rx="8" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.8" />
+              <text x="93" y="28" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">직원·고용 원장 (SSOT)</text>
+              <text x="93" y="50" text-anchor="middle" fill="var(--fg)" font-size="12">인적·발령·비자·계약</text>
+              <text x="93" y="69" text-anchor="middle" fill="var(--muted)" font-size="12">개인/고용 이력 분리</text>
+            </g>
+
+            <path d="M 394 142 L 424 142 L 424 114 L 448 114" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="miter" marker-end="url(#wfArrow)" />
+            <path d="M 424 142 L 424 188 L 448 188" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="miter" marker-end="url(#wfArrow)" />
+            <path d="M 424 188 L 424 260 L 448 260" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="miter" marker-end="url(#wfArrow)" />
+
+            <g transform="translate(452, 86)">
+              <rect width="174" height="56" rx="8" fill="var(--surface)" stroke="var(--success)" stroke-width="1.6" />
+              <text x="87" y="24" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">근태 관리 · 마감</text>
+              <text x="87" y="44" text-anchor="middle" fill="var(--muted)" font-size="12">급여 내 통합 · 확정 락</text>
+            </g>
+            <g transform="translate(452, 160)">
+              <rect width="174" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="87" y="24" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">계약 · 발령 · 수시이슈</text>
+              <text x="87" y="44" text-anchor="middle" fill="var(--muted)" font-size="12">근로계약·출산·육아·산재</text>
+            </g>
+            <g transform="translate(452, 232)">
+              <rect width="174" height="56" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="87" y="24" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">인사평가 · 보상</text>
+              <text x="87" y="44" text-anchor="middle" fill="var(--muted)" font-size="12">NCS 평가·승진·인상안</text>
+            </g>
+
+            <path d="M 626 114 L 656 114 L 656 188 L 682 188" fill="none" stroke="var(--success)" stroke-width="2" stroke-linejoin="miter" marker-end="url(#wfArrow)" />
+            <path d="M 626 188 L 682 188" fill="none" stroke="var(--primary)" stroke-width="1.8" />
+            <path d="M 626 260 L 656 260 L 656 188" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="miter" />
+
+            <g transform="translate(686, 100)">
+              <rect width="176" height="172" rx="8" fill="var(--surface)" stroke="var(--success)" stroke-width="2" />
+              <rect width="176" height="30" rx="8" fill="var(--success)" /><rect y="22" width="176" height="8" fill="var(--success)" />
+              <text x="88" y="20" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">급여 산출 · 검증 · 신고</text>
+              <text x="12" y="56" fill="var(--fg)" font-size="12">• 정규·일용직 급여 산출</text>
+              <text x="12" y="78" fill="var(--fg)" font-size="12">• 4대보험·보수총액 대사</text>
+              <text x="12" y="100" fill="var(--fg)" font-size="12">• 퇴직(DB/DC)·연말정산</text>
+              <text x="12" y="122" fill="var(--fg)" font-size="12">• 원천세·간이지급 검토</text>
+              <text x="12" y="148" fill="var(--muted)" font-size="12">※ 스냅샷 기반 기지급 보호</text>
+            </g>
+
+            <g transform="translate(894, 100)">
+              <rect width="126" height="172" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="63" y="28" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">업무일정·연간</text>
+              <text x="63" y="54" text-anchor="middle" fill="var(--muted)" font-size="12">기한·단계 안내</text>
+              <text x="63" y="78" text-anchor="middle" fill="var(--muted)" font-size="12">간트 업무 단계</text>
+              <text x="63" y="102" text-anchor="middle" fill="var(--muted)" font-size="12">취업규칙 7단계</text>
+              <text x="63" y="126" text-anchor="middle" fill="var(--muted)" font-size="12">연간 법정업무</text>
+              <text x="63" y="152" text-anchor="middle" fill="var(--muted)" font-size="12">마감 일정 유도</text>
+            </g>
+            <path d="M 894 188 L 866 188" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#wfArrowMuted)" />
+
+            <path d="M 774 272 L 774 298" fill="none" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#wfArrowMuted)" />
+            <rect x="208" y="302" width="812" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="226" y="327" fill="var(--fg)" font-size="12" font-weight="700">감사로그(7하원칙) · 예외 검토 → 내부 운영 기준 및 업무 절차 개선 (법령 자체가 아닌 내부 절차 피드백)</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CASE 1 -->
+    <section id="s2" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">02 · 대표 사례 1 (HR 도메인 · 데이터 정합성)</div>
+          <h2>급여 내 근태 통합 및 336명 개인별 4대보험 예외 검토 정비</h2>
+        </div>
+        <span class="small muted">2026-12-28 · 3006d1a · 급여 → 근태 / 4대보험 신고</span>
+      </div>
+      <div class="grid-2">
+        <div class="subcard">
+          <h3>문제 상황 &amp; 업무 제약</h3>
+          <ul class="small muted">
+            <li>별도 근태 메뉴 분리로 급여 산출·마감 흐름이 끊겼습니다.</li>
+            <li>4대보험 신고의 연간 차액 필터와 개인별 보험료 전체 인원 카드가 유사해 대상자 혼동 위험(가설)이 있었습니다.</li>
+            <li>검색 시 전체 판정 순서가 흔들리거나 가로 스크롤 시 고정 열이 비치는 문제가 있었습니다.</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>제품 의사결정 &amp; 정책 규칙</h3>
+          <ul class="small muted">
+            <li><strong>도메인 통합:</strong> 별도 근태 메뉴 제거 후 <code>급여 → 근태</code>로 원장·일괄수정·연차·휴무·마감 집중.</li>
+            <li><strong>판정 일관성:</strong> 검색 전 전체 직원 기준으로 먼저 정상/검토 필요 판정, 중복 요약 카드 제거.</li>
+            <li><strong>정렬·가독성:</strong> O/X 버튼과 정렬 화살표가 같은 그룹 순서를 쓰도록 통일, 고정 열 불투명 처리.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="subcard success">
+          <div class="row"><strong style="color: var(--success)">검증된 결과 (2026-12 실습 급여 · 가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
+          <div class="kpis">
+            <div class="kpi"><strong>336명</strong><span class="small muted">전원 자동 점검</span></div>
+            <div class="kpi"><strong style="color: var(--success)">330명</strong><span class="small muted">정상 분류</span></div>
+            <div class="kpi"><strong style="color: var(--warning)">6명</strong><span class="small muted">검토 필요 분리</span></div>
+          </div>
+          <p class="small muted">O → X → O 및 화살표 정렬 시 336셀 순서 대조 통과 · 필터 인원 손실 없음.</p>
+        </div>
+        <div class="subcard dashed">
+          <h3>검증 범위 한계 &amp; 미측정 항목</h3>
+          <ul class="small muted">
+            <li>‘검토 필요 6명’은 자동 분류 상태이며 확정 오류나 공단 고지서 대조 완료를 뜻하지 않음.</li>
+            <li>실제 담당자의 검토 시간 단축 및 운영 오류 감소 폭은 미측정(추후 사용자 테스트 대상).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: CASE 2 -->
+    <section id="s3" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">03 · 대표 사례 2 (업무 흐름 &amp; 수기 예외 보호)</div>
+          <h2>취업규칙 역할 분리 · 단일 문서 연결 및 연간 중복 표시 해소</h2>
+        </div>
+        <span class="small muted">2026-12-29 · ab4b6a1 · 서류작성·회사정보·급여설정·연간업무관리</span>
+      </div>
+      <div class="grid-4">
+        <div class="subcard primary"><strong>1. 서류작성 &gt; 취업규칙</strong><p class="small muted">초안·개정안 작성 마법사 (${menus.hasWorkRulesInContracts ? '활성 반영됨' : '확인 필요'})</p></div>
+        <div class="subcard"><strong>2. 회사정보 &gt; 취업규칙</strong><p class="small muted">확정·검토 원문 및 버전 이력 보관</p></div>
+        <div class="subcard"><strong>3. 급여설정 &gt; 취업규칙</strong><p class="small muted">보관 원문 기준값 대조 (${menus.hasInstitutionTabRemoved ? '제도 탭 제거 반영' : '제도 탭 존재'})</p></div>
+        <div class="subcard success"><strong>4. 연간업무관리</strong><p class="small muted">7단계 단일 추적 · 미수정 기본 일정 표시 제외</p></div>
+      </div>
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="subcard">
+          <h3>왜 4개 메뉴 역할을 유지하고 연결했나?</h3>
+          <p class="small muted">모든 기능을 한 화면에 합치면(대안 A) 작성·보관·급여 대조·연간 추적의 담당 맥락이 섞입니다. 접근 경로는 유지하되 단일 문서(<code>PolicyDocument</code>)로 연결하고 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다(대안 B).</p>
+        </div>
+        <div class="subcard">
+          <h3>수기 데이터 보호 규칙 &amp; 검증 범위</h3>
+          <ul class="small muted">
+            <li>같은 연도 그룹에 문서 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 기본 <code>RULES</code> 일정만</strong> 표시 제외(원장 삭제 아님).</li>
+            <li>4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) 통과 · 다회 개정 영속성은 추가 과제.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sync-bar" style="margin-top: 12px;">
+        <strong>분리된 UX/일정 개선(P1~P2):</strong> 실습 기준월(<code>2026-12</code> 한정) 기준일(<code>12-18</code>) 통일로 12/21~24 예정 급여 11단계의 오판 지연을 정정(타 월은 현재일 유지)했고, 28일 통짜 문서 일정 단기 분산·간트 기호·달력 간격은 본 사례 성과와 분리했습니다.
+      </div>
+    </section>
+
+    <!-- SECTION 4: CASE 3 -->
+    <section id="s4" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">04 · 대표 사례 3 (초기 접근성 × 데이터 정합성 트레이드오프)</div>
+          <h2>최근 월 선진입 + 미완성 집계 보호(스켈레톤·백업 제한)</h2>
+        </div>
+        <span class="small muted">2026-12-29 · 2b5a357 · 초기화·대시보드·급여·과거 집계</span>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>초기화 대안 (정성 비교)</th><th>초기 접근성</th><th>미완성 숫자 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>안 A · 전체 준비 후 진입</strong></td><td style="color:var(--error)">낮음</td><td style="color:var(--success)">낮음</td><td>낮음</td><td class="muted">집계 영역 완결성 철학만 차용</td></tr>
+            <tr><td><strong>안 B · 전체 화면 선표시</strong></td><td style="color:var(--success)">높음</td><td style="color:var(--error)">높음 (미집계 0원 오인)</td><td>중간</td><td class="muted">최근 월 선진입 뼈대만 차용</td></tr>
+            <tr><td><strong style="color:var(--primary)">안 C · 최근 월 우선 + 미완성 영역 제한</strong></td><td style="color:var(--success)"><strong>높음</strong></td><td style="color:var(--success)"><strong>낮음 (스켈레톤·백업 차단)</strong></td><td>높음</td><td><strong style="color:var(--primary)">채택</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="subcard">
+          <h3>구현된 보호 규칙 (관찰 동작)</h3>
+          <ul class="small muted">
+            <li>최근 월 선표시 후 과거 21개월 이력은 백그라운드 분할 생성 + 진행 배지(%) 표기.</li>
+            <li>연간 합계·과거 조회는 완료 전 스켈레톤 유지, <code>전체 백업 내보내기</code> 비활성화.</li>
+            <li>계약서 목록이 빈 조건일 때만 샘플 계약서 시드(기존 데이터 보존).</li>
+          </ul>
+        </div>
+        <div class="subcard dashed">
+          <h3>초기 진입 vs TTV 구분 &amp; 다음 검증</h3>
+          <ul class="small muted">
+            <li>‘첫 메뉴 표시 시간’과 ‘TTV(첫 급여 산출 근거 확인·이상 식별 완료)’는 별개 지표.</li>
+            <li>격리 새 프로필 3회 시험에서 집계 0% 상태 메뉴 표시·백업 비활성화 확인(구버전 대조·이탈률은 미측정).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: BONUS CASE + PRIORITY + RETROSPECTIVE + B2B HYPOTHESIS + LIVE VERIFICATION LOG -->
+    <section id="s5" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 자동 검증 이력</div>
+          <h2>보수총액 대사 예외 규칙 및 코드 동기화 검증 로그</h2>
+        </div>
+        <span class="small muted">docs/verification/ 최신 기록 자동 반영</span>
+      </div>
+
+      <div class="subcard">
+        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션 (PR #55~#56)</h3><span class="tag ok">계산 테스트 통과</span></div>
+        <p class="small muted">과거 월 항목별 기록이 생략된 경우 지급 기본급은 당시 결과에서, 상여·과세수당은 당시 입력에서 조회하며 원장을 임의 수정하거나 차액을 수당으로 변환하지 않습니다. 월별 +100원/−100원 상쇄 시 연간 합계가 0원이어도 급여 원장 재검토를 우선 안내합니다.</p>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="subcard">
+          <h3>업무 위험 기반 우선순위 (P0 / P1 / P2)</h3>
+          <ul class="small muted">
+            <li><strong style="color:var(--error)">P0 위험 차단:</strong> 미완성 급여 숫자 오인 방지 · 진입 차단 해소 · 수기 데이터 보호</li>
+            <li><strong style="color:var(--warning)">P1 운영 혼선:</strong> 취업규칙 중복 표시 정리 · 실습 기준월 오판 지연 정정 · 빈 상태 보강</li>
+            <li><strong style="color:var(--primary)">P2 시각 정합:</strong> 간트 1일 기호 통일 · 달력/기간 버튼 간격 정렬</li>
+          </ul>
+        </div>
+        <div class="subcard warning">
+          <h3 style="color:var(--warning)">검증 중 발견한 잔여 과제 (회고)</h3>
+          <ul class="small muted">
+            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 <code>dataRevision</code> 리마운트로 <code>급여 입력</code>으로 복귀 → 리마운트 키와 탭 상태 분리 예정.</li>
+            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>FilingPanel</code> 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 전/실제 0건/오류 상태 분리 예정.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="subcard dashed" style="margin-top: 14px;">
+        <h3>향후 B2B 확장 가설 — 교육용 Lab과 기업용 Cloud 구매자 분리 (미검증)</h3>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>구분</th><th>교육용 Lab (현재)</th><th>기업용 Cloud (확장 가설)</th></tr></thead>
+            <tbody class="muted">
+              <tr><td><strong>사용자 / 구매자</strong></td><td>취준생·초급 실무자 / 개인·교육기관</td><td>인사담당자·직원 / 인사책임자·경영진</td></tr>
+              <tr><td><strong>가치 / 도입 장벽</strong></td><td>실무 체험 / 학습 난이도</td><td>오류·위험 감소 가능성 / 데이터 이전·권한·보안·내부 승인</td></tr>
+              <tr><td><strong>탐색 순서</strong></td><td colspan="2">개인 실무 교육 → 기업 HR팀 신규 담당자 온보딩 → 가상 급여·규정 검증 → 승인형 검토 보조 → 기업용 SaaS 수요 검증</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="row" style="margin-bottom: 8px;">
+          <h3>최신 검증 기록 (<code>docs/verification/</code> 자동 동기화)</h3>
+          <span class="small muted">빌드 시 최신 6건 자동 추출</span>
+        </div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th>기준일</th><th>검증 문서 제목 &amp; 요약</th><th>파일</th></tr></thead>
+            <tbody>${verificationRows}</tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: CONTRIBUTION & AUTO-SYNCED APPENDICES -->
+    <section id="s6" class="card sec-block">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 자동 동기화 설계 부록</div>
+          <h2>의사결정 범위 공개 및 실시간 코드 추출 IA · 개념 ERD</h2>
+        </div>
+        <span class="small muted">PDF 인쇄 시 부록 자동 펼침</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="subcard primary">
+          <h3 style="color:var(--primary)">지원자 직접 의사결정 (확인된 범위)</h3>
+          <ul class="small muted">
+            <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
+            <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
+            <li><strong>프로세스 개편:</strong> 취업규칙 4단계 역할 분리, <code>급여설정 &gt; 제도</code> 삭제·연간 중복 제거 지시</li>
+            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 Day 1 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
+          </ul>
+        </div>
+        <div class="subcard">
+          <h3>AI 도구 활용 범위</h3>
+          <ul class="small muted">
+            <li>TypeScript / React 코드 구현 및 CSS 수정</li>
+            <li>자동화 검증 스크립트·브라우저 재현 테스트 실행 보조</li>
+            <li>대안 비교표·개념 ERD·포트폴리오 자동 생성 스크립트 구성</li>
+            <li><em>※ 가상 데이터 기반 개인 기획·검증 프로토타입이며 상용 고객 매출·외부 팀 규모를 포함하지 않습니다.</em></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Appendix A: Live Auto-Parsed IA -->
+      <details class="appendix-item">
+        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · ${totalMenus}개 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <div class="details-body grid-2">
+          <div>
+            <span class="tag pri">워크스페이스 (${menus.workspace.length})</span>
+            <div class="ia-body">${renderMenuList(menus.workspace, 1)}</div>
+          </div>
+          <div>
+            <span class="tag">확장 모듈 (활성 ${menus.extensionActive.length} · 추후 ${menus.extensionPlanned.length})</span>
+            <div class="ia-body">
+              ${renderMenuList(menus.extensionActive, menus.workspace.length + 1)}
+              ${renderMenuList(menus.extensionPlanned, menus.workspace.length + menus.extensionActive.length + 1)}
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix B: Live Auto-Parsed Conceptual ERD -->
+      <details class="appendix-item">
+        <summary><span>부록 B · PM용 개념 데이터 모델 (<code>schema.json</code> 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <div class="details-body">
+          <p class="small muted" style="margin-bottom: 10px;"><code>docs/design-review/schema.json</code>의 실제 TypeScript 도메인 타입을 빌드 시점에 자동 추출한 개념 모델입니다. 괄호 안 숫자는 해당 타입의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
+          <div class="scroll-x" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);">
+            <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="PM용 개념 데이터 모델">
+              <defs>
+                <marker id="eArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)" /></marker>
+                <marker id="eArrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--success)" /></marker>
+                <marker id="eArrW" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--warning)" /></marker>
+              </defs>
+              <path d="M 135 164 L 135 216" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 250 78 L 296 78" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 250 42 L 274 42 L 274 10 L 748 10 L 748 20" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 250 468 L 274 468 L 274 126 L 296 126" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 250 296 L 296 296" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 435 190 L 435 228" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 570 156 L 588 156 L 588 462 L 574 462" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 570 518 L 604 518 L 604 342 L 620 342" fill="none" stroke="var(--success)" stroke-width="2" marker-end="url(#eArrS)" />
+              <path d="M 748 188 L 748 216" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 748 386 L 748 428" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#eArr)" />
+              <path d="M 906 104 L 876 104" fill="none" stroke="var(--warning)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#eArrW)" />
+              <path d="M 1013 190 L 1013 240" fill="none" stroke="var(--primary)" stroke-width="2" marker-end="url(#eArr)" />
+
+              <rect x="256" y="59" width="32" height="16" rx="4" fill="var(--surface)" /><text x="272" y="71" text-anchor="middle" fill="var(--muted)" font-size="12" font-weight="600">1:N</text>
+              <rect x="256" y="277" width="32" height="16" rx="4" fill="var(--surface)" /><text x="272" y="289" text-anchor="middle" fill="var(--muted)" font-size="12" font-weight="600">1:N</text>
+              <text x="143" y="198" fill="var(--muted)" font-size="12" font-weight="600">1:N</text>
+              <text x="443" y="216" fill="var(--muted)" font-size="12" font-weight="600">1:N</text>
+              <text x="756" y="206" fill="var(--muted)" font-size="12" font-weight="600">1:N</text>
+              <text x="756" y="414" fill="var(--muted)" font-size="12" font-weight="600">1:1</text>
+              <text x="1021" y="222" fill="var(--primary)" font-size="12" font-weight="600">1:N</text>
+
+              ${renderErdBox(20, 24, 230, 'Company', 'var(--primary)', erd.Company)}
+              ${renderErdBox(20, 220, 230, 'Organization', 'var(--primary)', erd.Organization)}
+              ${renderErdBox(20, 420, 230, 'Person', 'var(--primary)', erd.Person)}
+              ${renderErdBox(300, 24, 270, 'Employment', 'var(--primary)', erd.Employment)}
+              ${renderErdBox(300, 232, 270, 'Assignment', 'var(--primary)', erd.Assignment)}
+              ${renderErdBox(300, 420, 270, 'AttendanceMonthlySummary', 'var(--success)', erd.AttendanceMonthlySummary)}
+              ${renderErdBox(624, 24, 248, 'PayrollRun', 'var(--success)', erd.PayrollRun)}
+              ${renderErdBox(624, 220, 248, 'PayrollEntry', 'var(--success)', erd.PayrollEntry)}
+              ${renderErdBox(624, 432, 248, 'PayrollResult', 'var(--success)', erd.PayrollResult)}
+              ${renderErdBox(906, 24, 214, 'PolicyDocument', 'var(--fg)', erd.PolicyDocument)}
+              ${renderErdBox(906, 244, 214, 'CalendarEvent', 'var(--fg)', erd.CalendarEvent)}
+              ${renderErdBox(906, 444, 214, 'AuditLog', 'var(--fg)', erd.AuditLog)}
+            </svg>
+          </div>
+          <div class="grid-4 small" style="margin-top: 10px;">
+            <div><strong>PK / FK</strong> : 기본키 / 외래키</div>
+            <div><strong>NN</strong> : 필수값 (Not Null)</div>
+            <div><strong>선택</strong> : 빈 값(NULL) 허용</div>
+            <div><strong>JSON</strong> : 구조화 객체/배열</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix C: Dim-Overlay Improvement Map -->
+      <details class="appendix-item">
+        <summary><span>부록 C · 시스템 전체 구조 위 개선 영역 오버레이 맵</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <div class="details-body">
+          <div class="dim-stage">
+            <div class="dim-bg" aria-hidden="true">
+              <div>초기화 · 대시보드</div><div>급여 · 근태 · 4대보험</div><div>서류 · 회사정보</div><div>연간 · 업무일정</div>
+              <div>보수총액 대사</div><div>직원 · 조직</div><div>채용 · 인사평가</div><div>변동 추적 · AI(추후)</div>
+            </div>
+            <div class="dim-scrim"></div>
+            <div class="dim-fg">
+              <div class="subcard success"><strong style="color:var(--success)">P0 · 급여·근태 통합 &amp; 336명 보험료 검토</strong><p class="small muted">별도 근태 메뉴 통합, 전체 판정 기준 유지, 정상 330 / 검토 필요 6명 분리</p></div>
+              <div class="subcard success"><strong style="color:var(--success)">P0 · 초기 접근성 × 미완성 숫자 보호</strong><p class="small muted">최근 월 우선 진입, 과거 집계 스켈레톤 및 전체 백업 비활성화</p></div>
+              <div class="subcard warning"><strong style="color:var(--warning)">P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 결측 원장·상쇄 차액 규칙</p></div>
+              <div class="subcard primary"><strong style="color:var(--primary)">향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 구매자 검증</p></div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="no-print" style="display:flex;justify-content:flex-end;margin-top:14px;">
+        <a href="#top" class="small muted">↑ 처음으로</a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const savedTheme = localStorage.getItem('lemonpai_portfolio_theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        root.setAttribute('data-theme', 'dark');
+      }
+      document.getElementById('themeBtn')?.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        localStorage.setItem('lemonpai_portfolio_theme', next);
+      });
+
+      const tabs = document.querySelectorAll('.nav button[data-sec]');
+      const sections = document.querySelectorAll('.sec-block');
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-sec');
+          tabs.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          sections.forEach((sec) => {
+            sec.style.display = target === 'all' || sec.id === target ? '' : 'none';
+          });
+        });
+      });
+
+      const appendices = document.querySelectorAll('.appendix-item');
+      let openStates = [];
+      const openAll = () => {
+        openStates = Array.from(appendices).map((d) => d.open);
+        appendices.forEach((d) => (d.open = true));
+      };
+      const restoreAll = () => {
+        appendices.forEach((d, i) => {
+          if (openStates[i] !== undefined) d.open = openStates[i];
+        });
+      };
+      window.addEventListener('beforeprint', openAll);
+      window.addEventListener('afterprint', restoreAll);
+      document.getElementById('printBtn')?.addEventListener('click', () => {
+        openAll();
+        window.print();
+      });
+    })();
+  </script>
+</body>
+</html>
+`
+
+  fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
+  fs.writeFileSync(OUT_FILE, html, 'utf8')
+  console.log(
+    `[build-portfolio] synced public/portfolio.html (v${version}, ${git.sha}, menus=${totalMenus}, verifications=${verifications.length})`,
+  )
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  buildPortfolio()
+}
