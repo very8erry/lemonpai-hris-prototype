@@ -560,7 +560,7 @@ export function buildPortfolio() {
         <button role="tab" aria-selected="false" data-sec="s3" class="btn">03 사례 2 (취업규칙)</button>
         <button role="tab" aria-selected="false" data-sec="s4" class="btn">04 사례 3 (초기 진입)</button>
         <button role="tab" aria-selected="false" data-sec="s5" class="btn">05 보강·회고·확장</button>
-        <button role="tab" aria-selected="false" data-sec="s6" class="btn">06 기여도·자동 부록</button>
+        <button role="tab" aria-selected="false" data-sec="s6" class="btn">06 기여도·설계 부록</button>
       </nav>
     </header>
 
@@ -596,7 +596,7 @@ export function buildPortfolio() {
       <div style="margin-top: 18px;">
         <div class="row" style="margin-bottom: 8px;">
           <h3>기존 HRIS와 다른 핵심 설계 4축</h3>
-          <span class="small muted">각 항목의 현업 불편함·해결 정책·검증 결론은 아래 사례 1~3 및 보강 사례에서 상세히 다룹니다</span>
+          <span class="small muted">상세 내용은 아래 사례 1~3 참조</span>
         </div>
         <div class="grid-4">
           <div class="subcard">
@@ -620,8 +620,8 @@ export function buildPortfolio() {
 
       <div style="margin-top: 18px;">
         <div class="row" style="margin-bottom: 8px;">
-          <h3>HR 핵심 업무 개념도 (공통 기준 · 원장 · 지급 · 감사 분리)</h3>
-          <span class="small muted">업무 설명용 개념도 (전 단계 자동 실행을 보증하지 않음)</span>
+          <h3>HR 핵심 업무 흐름도</h3>
+          <span class="small muted">공통 기준 · 기준 원장 · 지급 · 감사 분리</span>
         </div>
         <div class="subcard scroll-x">
           <svg viewBox="0 0 1040 355" style="width:100%;min-width:820px;display:block" role="img" aria-label="HR 핵심 업무 인과 흐름도">
@@ -700,7 +700,7 @@ export function buildPortfolio() {
 
             <path d="M 774 272 L 774 298" fill="none" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#wfArrowMuted)" />
             <rect x="208" y="302" width="812" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
-            <text x="226" y="327" fill="var(--fg)" font-size="12" font-weight="700">감사로그(7하원칙) · 예외 검토 → 내부 운영 기준 및 업무 절차 개선 (법령 자체가 아닌 내부 절차 피드백)</text>
+            <text x="226" y="327" fill="var(--fg)" font-size="12" font-weight="700">감사로그(7하원칙) · 예외 검토 → 내부 운영 기준 및 업무 절차 개선 피드백</text>
           </svg>
         </div>
       </div>
@@ -837,7 +837,7 @@ export function buildPortfolio() {
       <div class="scroll-x">
         <table>
           <thead>
-            <tr><th>초기화 대안 (정성 비교)</th><th>초기 접근성</th><th>미완성 숫자 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
+            <tr><th>초기화 대안 비교</th><th>초기 접근성</th><th>미완성 숫자 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
           </thead>
           <tbody>
             <tr><td><strong>안 A · 전체 준비 후 진입</strong></td><td class="muted">낮음</td><td>낮음</td><td class="muted">낮음</td><td class="muted">집계 영역 완결성 철학만 차용</td></tr>
@@ -869,10 +869,9 @@ export function buildPortfolio() {
     <section id="s5" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 검증 이력</div>
+          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 방향 · 검증 이력</div>
           <h2>보수총액 대사 예외 규칙 및 최근 기능 검증 이력</h2>
         </div>
-        <span class="small muted">프로토타입 업데이트 시 자동 갱신</span>
       </div>
 
       <div class="subcard">
@@ -928,7 +927,7 @@ export function buildPortfolio() {
       </div>
 
       <div class="subcard dashed" style="margin-top: 14px;">
-        <h3>향후 B2B 확장 가설 — 교육용 Lab과 기업용 Cloud 구매자 분리 (미검증)</h3>
+        <h3>향후 B2B 확장 방향 — 교육용 Lab vs 기업용 Cloud</h3>
         <div class="scroll-x">
           <table>
             <thead><tr><th>구분</th><th>교육용 Lab (현재)</th><th>기업용 Cloud (확장 가설)</th></tr></thead>
@@ -959,15 +958,15 @@ export function buildPortfolio() {
     <section id="s6" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 설계 부록</div>
-          <h2>의사결정 범위 공개 및 메뉴 구조(IA) · 개념 데이터 모델(ERD)</h2>
+          <div class="eyebrow">06 · 역할 분담 · 설계 부록</div>
+          <h2>역할 분담 및 설계 산출물 (IA · ERD)</h2>
         </div>
         <span class="small muted">PDF 인쇄 시 부록 자동 펼침</span>
       </div>
 
       <div class="grid-2" style="margin-bottom: 16px;">
         <div class="subcard primary">
-          <h3>지원자 직접 의사결정 (확인된 범위)</h3>
+          <h3>직접 수행한 기획·의사결정</h3>
           <ul class="body-sm">
             <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
             <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
@@ -976,19 +975,19 @@ export function buildPortfolio() {
           </ul>
         </div>
         <div class="subcard">
-          <h3>AI 도구 활용 범위</h3>
+          <h3>AI 도구 활용</h3>
           <ul class="body-sm">
-            <li>TypeScript / React 코드 구현 및 CSS 수정</li>
+            <li>TypeScript / React 코드 구현 및 스타일 정리</li>
             <li>자동화 검증 스크립트·브라우저 재현 테스트 실행 보조</li>
-            <li>대안 비교표·개념 ERD·포트폴리오 자동 생성 스크립트 구성</li>
-            <li class="muted small">※ 가상 데이터 기반 개인 기획·검증 프로토타입이며 상용 고객 매출·외부 팀 규모를 포함하지 않습니다.</li>
+            <li>대안 비교표·데이터 모델 시각화·포트폴리오 빌드 자동화</li>
+            <li class="muted small">※ 가상 데이터 기반 개인 프로토타입</li>
           </ul>
         </div>
       </div>
 
       <!-- Appendix A: Live Auto-Parsed IA -->
       <details class="appendix-item">
-        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · 전체 ${totalMenus}개 메뉴)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 A · 메뉴 정보구조 (IA · 전체 ${totalMenus}개 메뉴)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body grid-2">
           <div>
             <span class="tag pri">워크스페이스 (${menus.workspace.length})</span>
@@ -1006,11 +1005,11 @@ export function buildPortfolio() {
 
       <!-- Appendix B: Live Auto-Parsed Conceptual ERD -->
       <details class="appendix-item">
-        <summary><span>부록 B · PM용 개념 데이터 모델 (핵심 엔티티 12종)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 B · 핵심 데이터 모델 (ERD · 12개 엔티티)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body">
-          <p class="small muted" style="margin-bottom: 10px;">프로토타입의 실제 도메인 데이터 구조를 기준으로 정리한 개념 모델입니다. 괄호 안 숫자는 해당 엔티티의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
+          <p class="small muted" style="margin-bottom: 10px;">프로토타입의 주요 엔티티 12종과 관계 흐름을 정리한 개념 데이터 모델입니다. (괄호 숫자는 전체 필드 수)</p>
           <div class="scroll-x" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);">
-            <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="PM용 개념 데이터 모델">
+            <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="핵심 데이터 모델 ERD">
               <defs>
                 <marker id="eArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)" /></marker>
                 <marker id="eArrS" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--success)" /></marker>
@@ -1060,9 +1059,9 @@ export function buildPortfolio() {
         </div>
       </details>
 
-      <!-- Appendix C: Dim-Overlay Improvement Map -->
+      <!-- Appendix C: Improvement Area Summary -->
       <details class="appendix-item">
-        <summary><span>부록 C · 시스템 전체 구조 위 개선 영역 오버레이 맵</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 C · 전체 시스템 대비 개선 영역 요약</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body">
           <div class="dim-stage">
             <div class="dim-bg" aria-hidden="true">
@@ -1073,8 +1072,8 @@ export function buildPortfolio() {
             <div class="dim-fg">
               <div class="subcard primary"><strong>P0 · 급여·근태 통합 &amp; 336명 보험료 검토</strong><p class="small muted">별도 근태 메뉴 통합, 전체 판정 기준 유지, 정상 330 / 검토 필요 6명 분리</p></div>
               <div class="subcard primary"><strong>P0 · 초기 접근성 × 미완성 숫자 보호</strong><p class="small muted">최근 월 우선 진입, 과거 집계 스켈레톤 및 전체 백업 비활성화</p></div>
-              <div class="subcard primary"><strong>P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 결측 원장·상쇄 차액 규칙</p></div>
-              <div class="subcard primary"><strong>향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 구매자 검증</p></div>
+              <div class="subcard primary"><strong>P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 누락 원장·월별 상쇄 검증</p></div>
+              <div class="subcard primary"><strong>향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 도입 검증</p></div>
             </div>
           </div>
         </div>
