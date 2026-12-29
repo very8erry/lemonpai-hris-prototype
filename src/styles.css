@@ -95,7 +95,7 @@ input[type=checkbox],input[type=radio],.formGrid label input[type=checkbox]{widt
 .attendanceTable :is(th,td):nth-child(n+10):nth-child(-n+18):not(.attendanceManage,.attendanceLeave){width:90px;min-width:90px;max-width:90px}
 .attendanceTable :is(th,td).attendanceManage{min-width:122px}
 .attendanceTable :is(th,td).attendanceLeave{min-width:136px}
-.attendanceTable td:is(.attendanceManage,.attendanceLeave) > button{height:30px;min-height:30px;padding:4px 9px;font-size:12px}
+.attendanceTable td:is(.attendanceManage,.attendanceLeave) > button{height:28px;min-height:28px;padding:3px 9px;font-size:11.5px}
 .attendanceTable .attendanceManage > button + button{margin-left:6px}
 .annualTable table,.ledgerTable table{width:100%;min-width:100%}
 .annualTable th,.annualTable td,.ledgerTable th,.ledgerTable td{padding:12px 14px}
