@@ -12,7 +12,10 @@
 .paperScroll{max-width:100%;overflow:auto;background:#eef0f4;padding:16px;margin:12px 0}
 .separationPaper{margin:auto;width:100%;max-width:990px;min-width:724px;position:relative;container-type:inline-size;box-shadow:0 1px 6px #0002}
 .separationPaper img{display:block;width:100%}
-.separationPaper input.paperCell{position:absolute;box-sizing:border-box;display:block;height:1.56%;min-height:0;min-width:0;padding:0 1px;border:0;border-radius:0;box-shadow:none;background:#eef5ff;color:#152c47;line-height:1;text-align:center}
-.separationPaper input.paperCell:read-only{background:white}
-.separationPaper input.paperCell:focus{outline:2px solid #2563eb;z-index:1}
+.separationPaper input.paperCell,
+.separationPaper select.paperCell{position:absolute;box-sizing:border-box;display:block;height:1.58%;min-height:0;min-width:0;padding:0 2px;border:0;border-radius:0;box-shadow:none;background:#eef5ff;color:#152c47;line-height:1;text-align:center}
+.separationPaper select.paperSelect{appearance:auto;cursor:pointer;text-align:center;text-align-last:center;padding:0 1px}
+.separationPaper input.paperCell:read-only{background:#f8fafc;color:#334155}
+.separationPaper input.paperCell:focus,
+.separationPaper select.paperCell:focus{outline:2px solid #2563eb;z-index:2;background:#ffffff}
 .paperScroll p{text-align:center;margin-top:14px}

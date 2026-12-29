@@ -1,28 +1,31 @@
 import {SeparationSheet} from './SeparationSheet'
 import {DepartureReview} from './DepartureReview'
 import type {PayrollService} from './payrollService'
+import type {EmployeeView} from '../../domain/types'
 import {useState} from 'react'
 import {Button} from '../../components/ui/button'
 import {downloadBlob} from '../attendance/attendanceFiles'
-import {average,summarize,type Detail,type Row} from './separation'
+import {average,blankDetail,summarize,type Detail,type Row} from './separation'
 import {checks,calculation,fmt,pdf,printPages,renderSeparation} from './separationPrint'
 
-export function SeparationPreview({rows,change,service}:{service:PayrollService,rows:Row[],change:(r:Row[])=>void}){
-  const [index,select]=useState(0)
+export function SeparationPreview({rows,change,service,employees,filingPeriod,activeIndex,onSelectIndex}:{service:PayrollService,employees?:EmployeeView[],rows:Row[],change:(r:Row[])=>void,filingPeriod?:string,activeIndex?:number,onSelectIndex?:(idx:number)=>void}){
+  const [localIndex,setLocalIndex]=useState(0)
+  const index=activeIndex??localIndex
+  const select=(next:number)=>{setLocalIndex(next);onSelectIndex?.(next)}
   const i=rows[index]?index:0,r=rows[i]
   if(!r)return null
   const edit=(next:Row)=>change(rows.map((x,j)=>i===j?next:x))
-  return <section className="separationReview" style={{marginBlock:24}}>
-    <div className="toolbar"><label>발급 대상<select aria-label="발급 대상" value={i} onChange={e=>select(+e.target.value)}>
-      {rows.map((x,j)=><option key={j} value={j}>{x.name?x.name+' · '+x.employeeNumber:'신규 서식'}</option>)}
-    </select></label></div>
+  const matchedEmp=employees?.find(e=>e.employmentId===r.employeeId)
+  return <section className="separationReview" style={{marginBlock:16}}>
+    {rows.length>1&&<div className="toolbar"><label>발급 대상 ({rows.length}건)<select aria-label="발급 대상" value={i} onChange={e=>select(+e.target.value)}>
+      {rows.map((x,j)=><option key={j} value={j}>{x.name?x.name+(x.employeeNumber?' · '+x.employeeNumber:''):`신규 서식 ${j+1}`}</option>)}
+    </select></label></div>}
     {r.employeeId&&r.terminationDate&&<DepartureReview key={String(r.employeeId)+r.terminationDate} service={service} id={String(r.employeeId)} end={String(r.terminationDate)} approved={(reason,code)=>edit({...r,reason,reasonCode:code})}/>}
-    {r._calc?<Document key={String(r.employeeId)} r={r} update={next=>change(rows.map((x,j)=>i===j?next:x))}/>:
-      <><p>자동으로 불러오기를 눌러 퇴사자와 월별 산정 내역을 연결하세요.</p><SeparationSheet r={r} update={edit}/></>}
+    <Document key={String(r.employeeId||i)} r={r} service={service} employee={matchedEmp} filingPeriod={filingPeriod} update={edit}/>
   </section>
 }
-function Document({r,update}:{r:Row,update:(next:Row)=>void}){
-  const d:Detail=JSON.parse(String(r._calc))
+function Document({r,update,service,employee,filingPeriod}:{r:Row,update:(next:Row)=>void,service:PayrollService,employee?:EmployeeView,filingPeriod?:string}){
+  const d:Detail=r._calc?JSON.parse(String(r._calc)):blankDetail({name:String(r.companyName??''),address:String(r.office??'')})
   const [view,setView]=useState<{source:Row,pages:HTMLCanvasElement[]}>(),[error,setError]=useState('')
   const pages=view?.source===r?view.pages:undefined
   const save=()=>update(summarize(r,d))
@@ -31,30 +34,30 @@ function Document({r,update}:{r:Row,update:(next:Row)=>void}){
       setError('')
       if(action==='preview')setView({source:r,pages:await renderSeparation(r,d)})
       if(action==='print'&&pages)await printPages(pages)
-      if(action==='pdf'&&pages)downloadBlob(pdf(pages),'이직확인서_'+r.employeeNumber+'_'+r.terminationDate+'.pdf')
+      if(action==='pdf'&&pages)downloadBlob(pdf(pages),'이직확인서_'+(r.employeeNumber||'manual')+'_'+(r.terminationDate||filingPeriod||'draft')+'.pdf')
     }catch(e){setError((e as Error).message)}
   }
   return <>
-    <h4>공식 서식 직접 작성</h4><small>파란 칸을 눌러 수정하세요. 서식에서 직접 변경한 값은 해당 신고 초안에만 저장됩니다.</small>
-    <SeparationSheet r={r} d={d} update={update}/>
+    <h4>공식 서식 직접 작성</h4><small>파란 칸은 모두 직접 입력·수정할 수 있으며, ②산정대상기간 드롭박스를 선택하면 ③보수지급기초일수가 자동 계산됩니다.</small>
+    <SeparationSheet r={r} d={d} update={update} service={service} employee={employee} filingPeriod={filingPeriod}/>
     <div style={{background:'#f6f7f9',padding:16,borderRadius:8,marginBlock:12}}>
       <strong>피보험단위기간　{r.insuredDays==null?'산정 보류':r.insuredDays+'일'}　 ·　 1일 평균임금　{average(r)==null?'산정 보류':fmt(average(r))+'원'}</strong>
-      <p>{r.wageStart} ~ {r.wageEnd}　 ·　 {calculation(r)}</p>
-      {checks(r,d).map(n=><div key={n} style={{fontSize:13,color:'#87451d'}}>{n}</div>)}
+      <p>{r.wageStart||'-'} ~ {r.wageEnd||'-'}　 ·　 {calculation(r)}</p>
+      {r._calc&&checks(r,d).map(n=><div key={n} style={{fontSize:13,color:'#87451d'}}>{n}</div>)}
     </div>
     <details><summary>월별 유급일·임금 및 서식 정보 검토</summary>
       <p>직원관리 및 원장은 유지됩니다. 아래 보정은 이 서식에만 저장됩니다.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:18}}>
-        {d.insured.map(p=><label key={p.start}>{p.start} ~ {p.end}
+        {d.insured.filter(p=>p.start||p.end).map((p,idx)=><label key={p.start+'_'+idx}>{p.start} ~ {p.end}
           <input aria-label={p.start+' 유급일'} style={{width:75}} type="number" min={0} max={31} placeholder="미확인" value={p.missing?'':p.days}
             onChange={e=>{const v=+e.target.value;if(!Number.isInteger(v)||v<0||v>1+(Date.parse(p.end)-Date.parse(p.start))/86400000)return
               p.days=v;p.missing=e.target.value?0:1;save()}}/>일</label>)}
       </div>
-      {d.wages.map(p=><div className="toolbar" key={p.start}>{p.start} ~ {p.end}
+      {d.wages.filter(p=>p.start||p.end||p.base!=null||p.other!=null).map((p,idx)=><div className="toolbar" key={(p.start||idx)+'_w'}>{p.start||'-'} ~ {p.end||'-'}
         {(['days','base','other'] as const).map((k,j)=><label key={k}>{['일수','기본급','기타수당'][j]}
           <input style={{width:j?128:72}} type="number" value={p[k]??''} onChange={e=>{
             const v=Number(e.target.value)
-            if(k==='days'){if(!Number.isInteger(v)||v<0||v>1+(Date.parse(p.end)-Date.parse(p.start))/86400000)return;p.days=v}
+            if(k==='days'){if(!Number.isInteger(v)||v<0||v>31)return;p.days=v}
             else p[k]=e.target.value?v:null
             save()
           }}/></label>)}

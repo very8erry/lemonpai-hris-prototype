@@ -18,6 +18,100 @@ export type Detail={
 const dayCount=(a:string,b:string)=>1+(Date.parse(b)-Date.parse(a))/86400000
 const later=(a:string,b:string)=>a>b?a:b
 const earlier=(a:string,b:string)=>a<b?a:b
+const isoDateRe=/^\d{4}-\d{2}-\d{2}$/
+
+export function blankDetail(info?:{address?:string;name?:string}):Detail{
+  return {
+    insured:[],
+    wages:[],
+    address:'',
+    mobile:'',
+    office:info?.address??'',
+    issuer:info?.name??'',
+    date:seoulDate(),
+    notes:[],
+    sources:[],
+    shortDays:'',
+    dailyBasis:'',
+    extension:'',
+  }
+}
+
+export function estimateStandardPaidDays(start:string,end:string):number{
+  if(!isoDateRe.test(start)||!isoDateRe.test(end)||start>end)return 0
+  let count=0
+  for(let t=Date.parse(start),last=Date.parse(end);t<=last;t+=86400000){
+    // Korean 5-day workweek standard: Mon-Fri + paid weekly rest (Sun); exclude Saturday (6)
+    if(new Date(t).getUTCDay()!==6)count++
+  }
+  return count
+}
+
+export function buildInsuredPeriodOptions(anchorDate?:string,existing?:Array<{start:string;end:string}>):Array<{value:string;label:string;start:string;end:string}>{
+  const base=isoDateRe.test(anchorDate??'')?anchorDate!:seoulDate()
+  const out:Array<{value:string;label:string;start:string;end:string}>=[]
+  const seen=new Set<string>()
+  const push=(start:string,end:string)=>{
+    if(!isoDateRe.test(start)||!isoDateRe.test(end)||start>end)return
+    const value=`${start}~${end}`
+    if(seen.has(value))return
+    seen.add(value)
+    out.push({value,label:`${start.slice(2)}~${end.slice(2)}`,start,end})
+  }
+  for(const p of existing??[])push(p.start,p.end)
+  const [y0,m0]=base.slice(0,7).split('-').map(Number)
+  for(let offset=0;offset<24;offset++){
+    const dt=new Date(Date.UTC(y0,m0-1-offset,1))
+    const ym=`${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}`
+    const dates=monthDates(ym)
+    const start=dates[0],end=dates[dates.length-1]
+    if(offset===0&&base>=start&&base<end)push(start,base)
+    push(start,end)
+  }
+  return out
+}
+
+export async function computePeriodPaidDays(service:PayrollService,emp:EmployeeView|undefined,start:string,end:string):Promise<number>{
+  const fallback=estimateStandardPaidDays(start,end)
+  if(!emp||!isoDateRe.test(start)||!isoDateRe.test(end)||start>end)return fallback
+  const employmentId=emp.employmentId
+  try{
+    const [{settings,schedules},ops,daily]=await Promise.all([
+      service.policyContext(),service.operations(),service.dailyAttendance()])
+    const records=daily.filter(v=>v.employmentId===employmentId&&v.workDate>=start&&v.workDate<=end)
+    if(!records.length)return fallback
+    const byDate=new Map(records.map(v=>[v.workDate,v]))
+    const setting=settings.find(s=>s.employmentId===employmentId)
+    const schedule=schedules.find(s=>s.id===setting?.workScheduleId)
+    const rest=new Map<string,number>(),seen=new Set<string>()
+    let paid=0,checked=0
+    for(let t=Date.parse(start),last=Date.parse(end);t<=last;t+=86400000){
+      const date=new Date(t).toISOString().slice(0,10)
+      if(!byDate.has(date))continue
+      const ym=date.slice(0,7)
+      if(!seen.has(ym)){
+        seen.add(ym)
+        for(const w of attendanceBasis(ym,emp,setting,schedule,records,ops.calendarEvents).weeklyRest)
+          rest.set(w.date,w.status==='REVIEW'?-1:w.hours)
+      }
+      const policy=dayPolicy(date,ops.calendarEvents,emp)
+      const scheduled=resolveContract(setting,schedule,date)?.workDays.includes(weekDays[new Date(date).getUTCDay()])
+      const ok=paidDay(byDate.get(date),rest.get(date),!!scheduled&&(policy.statutory||policy.companyOff))
+      if(ok!==null){checked++;if(ok)paid++}
+    }
+    const totalDays=dayCount(start,end)
+    return checked===totalDays?paid:fallback
+  }catch{
+    return fallback
+  }
+}
+
+export async function buildSeparationAutoFill(service:PayrollService,employee:EmployeeView,runs:PayrollRun[],fallbackTerminationDate?:string):Promise<Row|null>{
+  const effectiveEnd=employee.terminationDate||fallbackTerminationDate||seoulDate()
+  const target:EmployeeView=employee.terminationDate?employee:{...employee,terminationDate:effectiveEnd}
+  const built=await buildSeparations(service,[target],runs)
+  return built[0]??null
+}
 function periods(first:string,last:string){
   const list:Period[]=[]
   while(last>=first){
@@ -59,9 +153,13 @@ export function countInsured(first:string,last:string,paid:(date:string)=>boolea
 }
 
 export function summarize(r:Row,d:Detail):Row{
-  const sum=(k:'base'|'other')=>d.wages.some(w=>w[k]==null)?null:d.wages.reduce((n,w)=>n+Number(w[k]),0)
-  return {...r,_calc:JSON.stringify(d),insuredDays:d.insured.some(p=>p.missing)?null:d.insured.reduce((n,w)=>n+w.days,0),
-    wageStart:d.wages.at(-1)?.start??'',wageEnd:d.wages[0]?.end??'',wageDays:d.wages.reduce((n,w)=>n+w.days,0),
+  const activeInsured=d.insured.filter(p=>p.start||p.end||p.days>0)
+  const activeWages=d.wages.filter(w=>w.start||w.end||w.days>0||w.base!=null||w.other!=null)
+  const sum=(k:'base'|'other')=>!activeWages.length||activeWages.some(w=>w[k]==null)?null:activeWages.reduce((n,w)=>n+Number(w[k]),0)
+  return {...r,_calc:JSON.stringify(d),
+    insuredDays:!activeInsured.length||activeInsured.some(p=>p.missing)?null:activeInsured.reduce((n,w)=>n+w.days,0),
+    wageStart:activeWages.at(-1)?.start??'',wageEnd:activeWages[0]?.end??'',
+    wageDays:activeWages.length?activeWages.reduce((n,w)=>n+w.days,0):null,
     basePay:sum('base'),otherPay:sum('other')}
 }
 export function average(r:Row){

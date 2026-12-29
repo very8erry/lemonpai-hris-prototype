@@ -963,7 +963,6 @@ export function NhisWebFormsPanel({
             </div>
           )}
           {visitedSeparation && <div className="nhisEditorCard" style={separation ? undefined : {display:'none'}}>
-            <small>고용보험 · 피보험자 이직확인서 · {selectedPeriod} 퇴사자 기준</small>
             <InsuranceWorksheet key={selectedPeriod} kind="SEPARATION" filingPeriod={selectedPeriod}
               employees={employees} runs={runs} service={service}/>
           </div>}
