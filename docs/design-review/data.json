@@ -1729,19 +1729,16 @@
       "source": "src/modules/simulation/Simulation.tsx",
       "fields": [
         "사번",
-        "귀속월",
-        "연간 차액",
-        "일할 증감",
-        "상여",
-        "수당",
-        "설명액",
-        "잔여 차액",
+        "최초 발생월",
+        "원인",
+        "근거 자료",
+        "최초 월 차이",
         "후속 조치"
       ],
       "steps": [
         "기본 가상 원장 확인과 과제 시작",
-        "Excel 원자료 또는 공단 파일 수령",
-        "대조와 월별 원인 분석",
+        "지급 대상자 전체와 가상 승인·고지 자료 9개 시트 수령",
+        "Excel 대조 또는 실습 전용 월별 자동 비교 후 예외만 등록",
         "공통 결과표 제출",
         "4회 후 채점과 보고서 확인"
       ],
@@ -1751,14 +1748,14 @@
           "id": "F-SIM-01",
           "name": "보수총액 차액 원인 규명",
           "input": "2025년 지급완료 급여와 가상 공단 비교액",
-          "rule": "직원별 최대 월 차액과 증감 원인을 채점하고 연간 미해결 금액을 분리한다.",
+          "rule": "발견율, 정상 오판율과 오류별 최초 월·원인·근거·금액·후속 조치를 평가한다.",
           "output": "제출 대조표 XLSX, 행동 로그 JSON, 비교 보고서",
           "status": "구현",
           "test": "scripts/test-remuneration-simulation.ts",
           "source": "src/modules/simulation/engine.ts",
           "evidence": {
             "path": "scripts/test-remuneration-simulation.ts",
-            "scope": "차액, 허용범위, 시간 비교 제외, 순서",
+            "scope": "정상 변동, 상쇄, 감면 누락, 원천 대조, 원장 불변, 순서",
             "function": "solve / grade / valid"
           },
           "review": "코드·시험 일치",
@@ -6374,19 +6371,19 @@
     },
     {
       "file": "src/modules/simulation/Simulation.tsx",
-      "sha256": "821aeadc3e71d6da6d3c9f14af69126b79de5e684275d72384ef73fee9e4f04e"
+      "sha256": "b4ec97cfa628b60965fe70cfbb3d772254e87272e345daa49bf642ee663f81e6"
     },
     {
       "file": "src/modules/simulation/engine.ts",
-      "sha256": "09ade27f0924bd53bb77f6aa3b848517ea82398560892b49ef77becd8f359e5b"
+      "sha256": "2f4d384136f09f172a1378aa3b7d0f91ecb38e302e000f388cee863a08033773"
     },
     {
       "file": "src/modules/simulation/simulation.css",
-      "sha256": "f5b0772433a8bc05455e339d62f4583cee8df534bfdd53600a3eb7af4b7c804d"
+      "sha256": "42fa2297b92bb6aea1bde7af04b14a792b9413c79bacbd2d036cd091af53fbda"
     },
     {
       "file": "scripts/test-remuneration-simulation.ts",
-      "sha256": "9161b1156918f4240dc46c4b072192fec1e2e590d7204756ed587b61cdfb15b2"
+      "sha256": "f14171fd031a2f666daadf7953e4b0408aab591f91298d754dd42d8a0e253e39"
     }
   ],
   "reviewBranch": "codex/contract-roster-1223"

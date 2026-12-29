@@ -1733,19 +1733,16 @@ const D={
       "source": "src/modules/simulation/Simulation.tsx",
       "fields": [
         "사번",
-        "귀속월",
-        "연간 차액",
-        "일할 증감",
-        "상여",
-        "수당",
-        "설명액",
-        "잔여 차액",
+        "최초 발생월",
+        "원인",
+        "근거 자료",
+        "최초 월 차이",
         "후속 조치"
       ],
       "steps": [
         "기본 가상 원장 확인과 과제 시작",
-        "Excel 원자료 또는 공단 파일 수령",
-        "대조와 월별 원인 분석",
+        "지급 대상자 전체와 가상 승인·고지 자료 9개 시트 수령",
+        "Excel 대조 또는 실습 전용 월별 자동 비교 후 예외만 등록",
         "공통 결과표 제출",
         "4회 후 채점과 보고서 확인"
       ],
@@ -1755,14 +1752,14 @@ const D={
           "id": "F-SIM-01",
           "name": "보수총액 차액 원인 규명",
           "input": "2025년 지급완료 급여와 가상 공단 비교액",
-          "rule": "직원별 최대 월 차액과 증감 원인을 채점하고 연간 미해결 금액을 분리한다.",
+          "rule": "발견율, 정상 오판율과 오류별 최초 월·원인·근거·금액·후속 조치를 평가한다.",
           "output": "제출 대조표 XLSX, 행동 로그 JSON, 비교 보고서",
           "status": "구현",
           "test": "scripts/test-remuneration-simulation.ts",
           "source": "src/modules/simulation/engine.ts",
           "evidence": {
             "path": "scripts/test-remuneration-simulation.ts",
-            "scope": "차액, 허용범위, 시간 비교 제외, 순서",
+            "scope": "정상 변동, 상쇄, 감면 누락, 원천 대조, 원장 불변, 순서",
             "function": "solve / grade / valid"
           },
           "review": "코드·시험 일치",
@@ -5314,7 +5311,7 @@ const D={
   "analysisSources": [
     {
       "file": "src/app/App.tsx",
-      "sha256": "771b343c7f6ff05b6bdac3afc6e48a05db7ba1062a6f8b42bac679b3024eb3ce"
+      "sha256": "1a568b761623805b6ed4ff32459f1c643f5d1090991753093615c4638444086d"
     },
     {
       "file": "src/app/auditDescription.ts",
@@ -5334,7 +5331,7 @@ const D={
     },
     {
       "file": "src/app/DataToolbar.tsx",
-      "sha256": "110339f9ac8563a5aa99187360edc9fed5a35c58431fb5b97a0fb08e09803942"
+      "sha256": "67db57ccdb1099f8fd722464cf51fe764591c9f986cc0b58ef144e386d70c84d"
     },
     {
       "file": "src/app/EmployeeIssueBoard.tsx",
@@ -5350,7 +5347,7 @@ const D={
     },
     {
       "file": "src/app/OperationsDashboard.tsx",
-      "sha256": "41533ec9aae223f35e09b6cf3d2bc2a43a798f6853c4c3edede36da79483c033"
+      "sha256": "ccf549bf16c077d6dbfeeab4bffda23182ada762646f17a9d49a0602ad316b62"
     },
     {
       "file": "src/app/ResetScopeDialog.tsx",
@@ -5382,7 +5379,7 @@ const D={
     },
     {
       "file": "src/components/TableControls.tsx",
-      "sha256": "e0947f6b81dd2cddafbc79cdd6d43648ca7c0c1d4607f0e7d3673687de800fc6"
+      "sha256": "3e7a28675e698e49e50c95709507dee2d548cc7f0540fc524d94b86605ca05b4"
     },
     {
       "file": "src/components/tableFreeze.ts",
@@ -5462,7 +5459,7 @@ const D={
     },
     {
       "file": "src/fixtures/seed.ts",
-      "sha256": "48f9feb7dca92ad69678d7065ed182198d23120ea03943ebaeae80cb4b910e3d"
+      "sha256": "11a9fd44d9e9143e525beb3618271aff4005cd6cc8af4e13c82784c495241a84"
     },
     {
       "file": "src/fixtures/staffNotices.json",
@@ -5490,7 +5487,7 @@ const D={
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "0a01dcd88c72ef41b4834ebd9dfa43fa74e807a659bfe3b5d88c0e93121fd786"
+      "sha256": "7fa578dc4119061a8f3ea6b047e07300addffe418433b917387eed0102d5f416"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5574,7 +5571,7 @@ const D={
     },
     {
       "file": "src/modules/attendance/AttendancePage.tsx",
-      "sha256": "6f07d91e901c7ebf8a1d3485fedb910f1608e76a2f346704a2a282d353973fae"
+      "sha256": "4103bbc55e2c6b9d2ed4fe4a4b273951b9c64308c4bd97cd7ab30a2d15b095f1"
     },
     {
       "file": "src/modules/attendance/AttendanceTools.tsx",
@@ -5634,7 +5631,7 @@ const D={
     },
     {
       "file": "src/modules/contracts/ContractsPage.tsx",
-      "sha256": "bd7de895caaaa76acba386eab03cff623bd1c36156a82d754fd8d4802699e571"
+      "sha256": "c9d67421898fa9d937d6d75098eaca76a4fcb778cd0ed63a3c6e2ade01ece343"
     },
     {
       "file": "src/modules/contracts/contractSync.ts",
@@ -5686,7 +5683,7 @@ const D={
     },
     {
       "file": "src/modules/contracts/RulesWizard.tsx",
-      "sha256": "e3c04a97873891c99f65ce5b493b6659aaa1485cbbbceb2ba2e7c8a12be8acca"
+      "sha256": "4fa47ee3824464bd05cf43bd7e8a08080b58e3c6dcbfe0c6ca81472de63938d7"
     },
     {
       "file": "src/modules/contracts/Shared.tsx",
@@ -5738,7 +5735,7 @@ const D={
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "3a7929a65a03c0729106a9ea1838ef2deecc29e396a3ea775f9fb18ed95fd1a6"
+      "sha256": "10c3c0cd7e9cfffa08562fc36b1aa6c0df00cb538ed6a17e6e56c2f2c11d9a81"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -5754,7 +5751,7 @@ const D={
     },
     {
       "file": "src/modules/operations/CalendarPanel.tsx",
-      "sha256": "b33ad182fa4032311fa4b44785f0f64cb2a4efb6dcd78e58542c0f9ac0653b82"
+      "sha256": "a364c63b1657d48433ddc143c5cf05e9435fcc424a140003cabb1efb232e34ff"
     },
     {
       "file": "src/modules/operations/comwelCodes.ts",
@@ -5770,7 +5767,7 @@ const D={
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "bb47d1658367830490634d7309cd935f24dde3c2e51f79b2f6a7a556a6471092"
+      "sha256": "e76a0897d19b50751b31fed2b119d70f977b9be33ec3b1071774f3224e27e9ef"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5802,7 +5799,7 @@ const D={
     },
     {
       "file": "src/modules/operations/planningReview.ts",
-      "sha256": "f763b0ec2e163552cee8a50e612fe1689b9af3b4cc1f8385bf1b3e8f7e9f1241"
+      "sha256": "33338404f687aac514cf591589c8122c72c06021d8429a6fc351e22e244e7130"
     },
     {
       "file": "src/modules/operations/PlanningReviewPanel.tsx",
@@ -5886,11 +5883,11 @@ const D={
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "302fff11da61a0dbc211cba1757d11ce6f34f1da31b2c2f60c5b39d59de6df6f"
+      "sha256": "21bc8521cff5364845719dcff1011e8642b9cf6068d0bfa2dbf792d5fa7dbca6"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "a30c9f490c677d93a25b04b0137a32f94605c786051e5c6fce8e829872239114"
+      "sha256": "037b6c767abd88ce87dca3af6d9e3ccdf0b9a4b9c4d42af722716bf2961f819e"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
@@ -6058,7 +6055,7 @@ const D={
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "1c246e17ad053ad564bff6604fd6607da6d15127064fce06699336a6f5120a50"
+      "sha256": "3a71f85776f02b77f7f071d8e89e1b4fc9f108ee4e6a0b6d6789b70bf42dc0a7"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -6066,7 +6063,7 @@ const D={
     },
     {
       "file": "src/modules/payroll/payrollRepository.ts",
-      "sha256": "b5d0ee487b1c0330c513b919b95a4a98029e06ff7a3b565b1d957f8a1a3a7d97"
+      "sha256": "aa81f42ede9aeb202943a19ce080523ea567af74d6143d0fa7cb04b7a8840f7c"
     },
     {
       "file": "src/modules/payroll/payrollRules.ts",
@@ -6074,7 +6071,7 @@ const D={
     },
     {
       "file": "src/modules/payroll/payrollService.ts",
-      "sha256": "b3f63b39dfe94d1892d9a987cd519ef324440e571c77bdc7469d2c43acbbada2"
+      "sha256": "2fac896e7041d16ecbefca70343d07c10397c2e4b2e8781b33c09ad2314439e4"
     },
     {
       "file": "src/modules/payroll/payrollSettingsFiles.ts",
@@ -6094,7 +6091,7 @@ const D={
     },
     {
       "file": "src/modules/payroll/PolicyRegistryPanel.tsx",
-      "sha256": "a4f4b5ff0fafc2070f2b81c3b8ce99f747b4bddb5df45cbcca62108c539aaff7"
+      "sha256": "9b9fc538753045452d7830ea0dba2bdfc68ba92259e504fdc73f7ca60b98372b"
     },
     {
       "file": "src/modules/payroll/remunerationReconciliation.ts",
@@ -6378,19 +6375,19 @@ const D={
     },
     {
       "file": "src/modules/simulation/Simulation.tsx",
-      "sha256": "f6c4f93570b4d2c6e407b831cd648771161d724ce2d4c3c2f56dd794c02bb143"
+      "sha256": "b4ec97cfa628b60965fe70cfbb3d772254e87272e345daa49bf642ee663f81e6"
     },
     {
       "file": "src/modules/simulation/engine.ts",
-      "sha256": "09ade27f0924bd53bb77f6aa3b848517ea82398560892b49ef77becd8f359e5b"
+      "sha256": "2f4d384136f09f172a1378aa3b7d0f91ecb38e302e000f388cee863a08033773"
     },
     {
       "file": "src/modules/simulation/simulation.css",
-      "sha256": "f5b0772433a8bc05455e339d62f4583cee8df534bfdd53600a3eb7af4b7c804d"
+      "sha256": "42fa2297b92bb6aea1bde7af04b14a792b9413c79bacbd2d036cd091af53fbda"
     },
     {
       "file": "scripts/test-remuneration-simulation.ts",
-      "sha256": "9161b1156918f4240dc46c4b072192fec1e2e590d7204756ed587b61cdfb15b2"
+      "sha256": "f14171fd031a2f666daadf7953e4b0408aab591f91298d754dd42d8a0e253e39"
     }
   ],
   "reviewBranch": "codex/contract-roster-1223"

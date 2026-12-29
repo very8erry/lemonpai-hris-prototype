@@ -1,88 +1,80 @@
 import assert from 'node:assert/strict'
-import { readCases, solve, grade, plans, valid, parse, type Case, type Run } from '../src/modules/simulation/engine'
-const row: Case = {
-  id: 'SAMPLE',
-  agency: 2240,
-  months: [
-    {
-      id: 'SAMPLE',
-      month: '2025-02',
-      gross: 710,
-      exempt: 10,
-      base: 1000,
-      paid: 600,
-      reported: 1000,
-      bonus: 0,
-      allow: 100,
-    },
-    {
-      id: 'SAMPLE',
-      month: '2025-03',
-      gross: 1220,
-      exempt: 20,
-      base: 1000,
-      paid: 1000,
-      reported: 1000,
-      bonus: 150,
-      allow: 50,
-    },
-  ],
-}
-const answer = [-340, 2, -300, -400, 0, 100, -100, -240, '기신고 이력 확인']
-assert.deepEqual(solve(row), answer)
-assert.equal(solve({ ...row, agency: 2000 })[8], '대조 완료')
-assert.equal(solve({ ...row, agency: 2010 })[8], '대조 완료')
-assert.equal(solve({ ...row, agency: 2011 })[8], '기신고 이력 확인')
+import {
+  grade,
+  plans,
+  valid,
+  parse,
+  readCases,
+  solve,
+  evidence,
+  summary,
+  fields,
+  type Run,
+} from '../src/modules/simulation/engine'
 assert.equal(parse('−1,234'), -1234)
-assert.ok(Number.isNaN(parse('')))
 assert.ok(Number.isNaN(parse('1,2')))
-const run: Run = {
-  rows: [row],
-  answers: [answer.map(String)],
-  day: 0,
-  start: 1000,
-  end: 3000,
-  issue: '',
-  events: [],
-}
-assert(valid(run))
-assert(!valid({ ...run, issue: '방해' }))
-assert(!valid({ ...run, aborted: true }))
-run.answers[0][8] = '대조 완료'
-assert(!valid(run))
-assert.equal(grade(run)[0].filter(Boolean).length, 8)
+assert.ok(Number.isNaN(parse('')))
 assert.deepEqual(
-  plans.map((x) => x.mode),
+  plans.map((p) => p.mode),
   ['Excel', 'LemonpAI', 'LemonpAI', 'Excel'],
 )
-assert.equal(new Set(plans.flatMap((p) => p.codes)).size, 8)
-console.log(
-  'PASS simulation signed gap, peak, residual, tolerance, numeric formats, interruption, ABBA and scoring',
-)
-
-for (const [day, plan] of plans.entries()) {
-  const runs = Array.from({ length: 12 }, (_, i) => ({
-    id: i, status: 'PAID', period: '2025-' + String(i + 1).padStart(2, '0'),
-  }))
-  const ids = (i: number) => plan.codes.slice(0, i < 6 ? 1 : 2)
-  const service = {
-    runs: async () => runs,
-    entries: async (i: number) => ids(i).map(id => ({
-      employeeNumberSnapshot: id, employmentId: id, monthlyBasePay: 1000,
-      prorationRate: 1, bonus: 100, taxableAllowance: 20, employmentInsuranceBaseMonthly: 1000,
+const runs = Array.from({ length: 12 }, (_, i) => ({
+  id: i,
+  status: 'PAID',
+  period: '2025-' + String(i + 1).padStart(2, '0'),
+}))
+const ids = Array.from({ length: 336 }, (_, i) => 'E' + String(i + 1).padStart(5, '0'))
+const results = ids.map((employmentId) => ({
+  employmentId,
+  basePay: 3000000,
+  grossPay: 3120000,
+  nonTaxableEarnings: 0,
+  longTermCareInsurance: 12000,
+}))
+const before = JSON.stringify(results)
+const service = {
+  runs: async () => runs,
+  entries: async () =>
+    ids.map((id) => ({
+      employeeNumberSnapshot: id,
+      employmentId: id,
+      monthlyBasePay: 3000000,
+      bonus: 100000,
+      taxableAllowance: 20000,
     })),
-    results: async (i: number) => ids(i).map(employmentId => ({
-      employmentId, basePay: 1000, grossPay: 1120, nonTaxableEarnings: 0,
-      appliedItemAmounts: i ? { P101: 1000, P130: 100, P138: 20 } : undefined,
-    })),
-  } as unknown as Parameters<typeof readCases>[0]
-  const cases = await readCases(service, day)
-  assert.deepEqual(cases.map(c => c.months.length), [12, 6])
-  assert.equal(solve(cases[0])[7], -plan.offset[0] || 0)
-  cases[0].months[0].reported += 1
-  assert.equal(solve(cases[0])[8], '기신고 이력 확인')
-  cases[0].months[0].gross += 100
-  cases[0].months[1].gross -= 100
-  assert.equal(solve(cases[0])[8], '급여 원장 재검토')
+  results: async (i: number) =>
+    i
+      ? results.map((r) => ({ ...r, appliedItemAmounts: { P101: 3000000, P130: 100000, P138: 20000 } }))
+      : results,
+} as unknown as Parameters<typeof readCases>[0]
+for (const day of plans.keys()) {
+  const rows = await readCases(service, day)
+  assert.equal(rows.length, 336)
+  assert.deepEqual(await readCases(service, day), rows)
+  const samples = rows.filter((c) => c.event !== undefined).sort((a, b) => a.event! - b.event!)
+  assert.deepEqual(
+    samples.map((c) => summary(c).annual),
+    [1500000, 30000, 750000, 100000, 150000, 0, 0, 0, 0, 0, 750000],
+  )
+  assert.deepEqual(
+    samples.map((c) => Number(solve(c)[3])),
+    [1500000, 30000, 750000, -100000, -150000, 3600, 50000, 0, 0, 0, 0],
+  )
+  assert.equal(solve(samples[5])[1], '감면 적용 누락')
+  assert.equal(solve(samples[6])[0], String(samples[6].when))
+  assert.equal(summary(samples[6]).flagged.length, 2)
+  assert.equal(evidence(samples[9]).find((m) => m.reduction)!.deduction, 8400)
+  assert.equal(rows.filter((c) => solve(c)[0]).length, 7)
+  const run: Run = { rows, answers: rows.map(solve), day, start: 1, end: 2, events: [], issue: '' }
+  assert(valid(run))
+  assert(!valid({ ...run, aborted: true }))
+  assert(!valid({ ...run, issue: '방해' }))
+  run.answers[rows.indexOf(samples[0])] = fields.map(() => '')
+  run.answers[rows.indexOf(samples[9])] = solve(samples[5])
+  assert.equal(grade(run).filter((g) => !g.every(Boolean)).length, 2)
+  assert(!valid(run))
 }
-console.log('PASS four mixed historical ledgers and offsetting monthly differences')
+assert.equal(JSON.stringify(results), before)
+console.log(
+  'PASS simulation ABBA, 336 people, legacy, 7 faults, 4 controls, monthly offsets, reduction, missed and false positives, original preservation',
+)
