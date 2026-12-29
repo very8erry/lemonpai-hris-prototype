@@ -92,7 +92,11 @@ input[type=checkbox],input[type=radio],.formGrid label input[type=checkbox]{widt
 .filters select,.filters input{height:44px;min-height:44px;min-width:0}
 .filters.six select{flex:1}.filters.six input[type=month]{flex:.8}
 .attendanceTable table{min-width:100%;width:max-content}
-.attendanceTable th:nth-child(n+10):nth-child(-n+18),.attendanceTable td:nth-child(n+10):nth-child(-n+18){width:90px;min-width:90px;max-width:90px}
+.attendanceTable :is(th,td):nth-child(n+10):nth-child(-n+18):not(.attendanceManage,.attendanceLeave){width:90px;min-width:90px;max-width:90px}
+.attendanceTable :is(th,td).attendanceManage{min-width:122px}
+.attendanceTable :is(th,td).attendanceLeave{min-width:136px}
+.attendanceTable td:is(.attendanceManage,.attendanceLeave) > button{height:30px;min-height:30px;padding:4px 9px;font-size:12px}
+.attendanceTable .attendanceManage > button + button{margin-left:6px}
 .annualTable table,.ledgerTable table{width:100%;min-width:100%}
 .annualTable th,.annualTable td,.ledgerTable th,.ledgerTable td{padding:12px 14px}
 .payrollActions{gap:8px;align-items:center;margin:12px 0}
