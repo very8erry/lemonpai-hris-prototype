@@ -6,40 +6,46 @@
   <title>lemonpAI HRIS · B2B SaaS PM 포트폴리오 (v0.7.9)</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f7f7f5;
       --surface: #ffffff;
-      --fg: #0f172a;
-      --muted: #475569;
-      --border: #cbd5e1;
-      --soft: #e2e8f0;
-      --primary: #2563eb;
+      --recessed: #f4f4f5;
+      --fg: #18181b;
+      --fg-sub: #3f3f46;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --soft: #f4f4f5;
+      --ink: #18181b;
+      --ink-fg: #ffffff;
+      --primary: #3b5bdb;
       --primary-fg: #ffffff;
-      --primary-soft: #eff6ff;
-      --success: #059669;
-      --success-soft: #ecfdf5;
-      --warning: #d97706;
-      --warning-soft: #fffbeb;
-      --error: #dc2626;
-      --error-soft: #fef2f2;
-      --link: #1d4ed8;
+      --primary-soft: rgba(59, 91, 219, 0.06);
+      --success: #2f7d57;
+      --warning: #9a6700;
+      --error: #a63a3a;
+      --link: #3b5bdb;
+      --shadow-sm: 0 1px 2px rgba(24, 24, 27, 0.04);
     }
     [data-theme="dark"] {
-      --bg: #0b1120;
-      --surface: #111827;
-      --fg: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #334155;
-      --soft: #1e293b;
-      --primary: #3b82f6;
-      --primary-fg: #ffffff;
-      --primary-soft: rgba(59, 130, 246, 0.14);
-      --success: #10b981;
-      --success-soft: rgba(16, 185, 129, 0.14);
-      --warning: #f59e0b;
-      --warning-soft: rgba(245, 158, 11, 0.14);
-      --error: #ef4444;
-      --error-soft: rgba(239, 68, 68, 0.14);
-      --link: #60a5fa;
+      --bg: #09090b;
+      --surface: #111113;
+      --recessed: #18181b;
+      --fg: #f4f4f5;
+      --fg-sub: #d4d4d8;
+      --muted: #a1a1aa;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --soft: #1f1f23;
+      --ink: #f4f4f5;
+      --ink-fg: #09090b;
+      --primary: #818cf8;
+      --primary-fg: #09090b;
+      --primary-soft: rgba(129, 140, 248, 0.1);
+      --success: #6ee7b7;
+      --warning: #fcd34d;
+      --error: #fca5a5;
+      --link: #818cf8;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
     }
     * { box-sizing: border-box; }
     body {
@@ -47,108 +53,159 @@
       padding: 0;
       background: var(--bg);
       color: var(--fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       font-size: 14px;
       line-height: 1.65;
       word-break: keep-all;
       overflow-wrap: break-word;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 22px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
-    .subcard { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
-    .subcard.primary { border: 2px solid var(--primary); }
-    .subcard.success { border: 1.8px solid var(--success); }
-    .subcard.warning { border: 1.8px solid var(--warning); }
-    .subcard.dashed { border-style: dashed; }
-    h1 { margin: 8px 0; font-size: 23px; line-height: 1.35; letter-spacing: -0.02em; }
-    h2 { margin: 4px 0 0; font-size: 18px; line-height: 1.35; }
-    h3 { margin: 0 0 8px; font-size: 14px; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 36px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px 30px; box-shadow: var(--shadow-sm);
+    }
+    .subcard {
+      background: var(--recessed); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 18px;
+    }
+    .subcard.primary, .subcard.success, .subcard.warning {
+      background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm);
+    }
+    .subcard.dashed { background: transparent; border-style: dashed; border-color: var(--border-strong); }
+    h1 { margin: 10px 0 8px; font-size: 25px; font-weight: 700; line-height: 1.35; letter-spacing: -0.028em; }
+    h2 { margin: 4px 0 0; font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: -0.022em; }
+    h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); }
     p { margin: 6px 0; }
     ul { margin: 6px 0; padding-left: 18px; }
-    li { margin: 5px 0; }
-    code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+    li { margin: 6px 0; }
+    code {
+      background: var(--soft); border: 1px solid var(--border); color: var(--fg);
+      padding: 1px 6px; border-radius: 5px; font-size: 12px; white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
     .muted { color: var(--muted); }
     .small { font-size: 12.5px; }
-    .body-sm { font-size: 13px; color: var(--fg); line-height: 1.6; }
+    .body-sm { font-size: 13.5px; color: var(--fg-sub); line-height: 1.65; }
     .nowrap { white-space: nowrap; }
     .tldr {
-      display: flex; align-items: baseline; gap: 10px;
-      background: var(--primary-soft); border-left: 4px solid var(--primary);
-      border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;
-      font-size: 13.5px; font-weight: 600; color: var(--fg);
+      display: flex; align-items: baseline; gap: 12px;
+      background: var(--recessed); border-left: 3px solid var(--ink);
+      border-radius: 8px; padding: 13px 16px; margin-bottom: 18px;
+      font-size: 14px; font-weight: 600; color: var(--fg); letter-spacing: -0.01em;
     }
     .tldr-badge {
-      flex: none; font-size: 11px; font-weight: 700; padding: 2px 7px;
-      border-radius: 4px; background: var(--primary); color: #fff;
+      flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+      padding: 2px 7px; border-radius: 4px; background: var(--ink); color: var(--ink-fg);
     }
-    .ba-list { display: flex; flex-direction: column; gap: 8px; }
+    .ba-list { display: flex; flex-direction: column; gap: 10px; }
     .ba-row {
-      display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 8px; align-items: stretch;
+      display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 10px; align-items: stretch;
     }
     .ba-cell {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; font-size: 13px; line-height: 1.55;
+      border-radius: 10px; padding: 13px 16px; font-size: 13.5px; line-height: 1.6;
     }
-    .ba-cell.before { border-left: 3px solid var(--error); background: var(--error-soft); }
-    .ba-cell.after { border-left: 3px solid var(--primary); background: var(--primary-soft); }
-    .ba-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700; font-size: 15px; }
-    .ba-label { display: inline-block; font-size: 11px; font-weight: 700; margin-bottom: 3px; }
-    .ba-cell.before .ba-label { color: var(--error); }
+    .ba-cell.before {
+      background: var(--recessed); border: 1px solid var(--border); color: var(--fg-sub);
+    }
+    .ba-cell.after {
+      background: var(--surface); border: 1px solid var(--border-strong); color: var(--fg);
+      box-shadow: var(--shadow-sm);
+    }
+    .ba-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 500; font-size: 15px; }
+    .ba-label {
+      display: inline-block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;
+      letter-spacing: -0.01em;
+    }
+    .ba-cell.before .ba-label { color: var(--muted); }
     .ba-cell.after .ba-label { color: var(--primary); }
-    .chip-title { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .chip-sub { font-size: 12.5px; color: var(--muted); margin: 0; }
+    .chip-num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; color: var(--muted); }
+    .chip-title { font-size: 13.5px; font-weight: 700; margin: 3px 0 4px; color: var(--fg); }
+    .chip-sub { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.55; }
     .mini-note {
-      display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
-      font-size: 12.5px; color: var(--muted); background: var(--bg);
-      border: 1px solid var(--soft); border-radius: 8px; padding: 9px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+      font-size: 12.5px; color: var(--muted); background: var(--recessed);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
     }
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-    .row-start { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .row-start { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
     .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
-    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-weight: 600; font-size: 12px; }
-    .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--soft); color: var(--fg); font-size: 11px; font-weight: 600; margin-left: 4px; }
-    .tag.ok { background: var(--success); color: #fff; }
-    .tag.pri { background: var(--primary); color: #fff; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px;
+      border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface);
+      font-weight: 600; font-size: 11.5px; color: var(--fg); letter-spacing: 0.01em;
+    }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 5px;
+      background: var(--soft); border: 1px solid var(--border); color: var(--fg-sub);
+      font-size: 11px; font-weight: 600; margin-left: 4px;
+    }
+    .tag.ok { background: var(--surface); border-color: var(--border-strong); color: var(--fg); }
+    .tag.pri { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
     .btn {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-size: 12px;
-      font-weight: 600; cursor: pointer; text-decoration: none;
+      border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-size: 12.5px;
+      font-weight: 600; cursor: pointer; text-decoration: none; transition: background 0.15s, border-color 0.15s;
     }
-    .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
-    .btn:hover { opacity: 0.9; }
-    .nav { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 14px; border-top: 1px solid var(--soft); margin-top: 14px; }
-    .nav button[aria-selected="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
-    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--soft); margin-bottom: 16px; }
-    .eyebrow { font-size: 12px; font-weight: 700; color: var(--primary); }
-    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center; margin: 10px 0; }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-    .kpi strong { display: block; font-size: 18px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
-    th { background: var(--bg); font-weight: 700; }
+    .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+    .btn:hover { border-color: var(--border-strong); background: var(--recessed); }
+    .btn.primary:hover { opacity: 0.88; background: var(--ink); }
+    .nav {
+      display: flex; flex-wrap: wrap; gap: 6px; padding-top: 16px;
+      border-top: 1px solid var(--border); margin-top: 18px;
+    }
+    .nav button { border-color: transparent; background: transparent; color: var(--muted); padding: 7px 12px; }
+    .nav button:hover { background: var(--recessed); color: var(--fg); border-color: transparent; }
+    .nav button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+    .sec-head {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .eyebrow {
+      font-size: 11.5px; font-weight: 700; color: var(--primary);
+      letter-spacing: 0.02em; text-transform: uppercase;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; margin: 12px 0; }
+    .kpi {
+      background: var(--recessed); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi strong {
+      display: block; font-size: 22px; font-weight: 700; color: var(--fg);
+      font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.2; margin-bottom: 2px;
+    }
+    .kpi.accent strong { color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 11px 12px; text-align: left; vertical-align: top; }
+    th {
+      background: var(--recessed); font-weight: 600; font-size: 12px; color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+    tbody tr:last-child td { border-bottom: none; }
     .scroll-x { overflow-x: auto; }
     svg text { font-family: inherit; }
-    details { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 14px 16px; }
+    details { border: 1px solid var(--border); border-radius: 12px; background: var(--recessed); padding: 15px 18px; }
     details + details { margin-top: 12px; }
-    summary { font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+    summary { font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
     summary::-webkit-details-marker { display: none; }
-    .details-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--soft); }
-    .ia-body { position: relative; padding-left: 18px; margin-left: 12px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-    .ia-node { position: relative; background: var(--surface); border: 1px solid var(--soft); border-radius: 7px; padding: 7px 10px; font-size: 12px; }
-    .ia-node::before { content: ""; position: absolute; left: -18px; top: 15px; width: 18px; height: 2px; background: var(--border); }
-    .ia-node:last-child::after { content: ""; position: absolute; left: -20px; top: 17px; bottom: -4px; width: 6px; background: var(--bg); }
-    .dim-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: var(--surface); }
-    .dim-bg { position: absolute; inset: 0; padding: 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; opacity: 0.25; pointer-events: none; }
-    .dim-bg > div { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 700; }
-    .dim-scrim { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.56); pointer-events: none; }
+    .details-body { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .ia-body { position: relative; padding-left: 18px; margin-left: 12px; border-left: 1.5px solid var(--border-strong); display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .ia-node { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; }
+    .ia-node::before { content: ""; position: absolute; left: -18px; top: 16px; width: 18px; height: 1.5px; background: var(--border-strong); }
+    .ia-node:last-child::after { content: ""; position: absolute; left: -20px; top: 18px; bottom: -4px; width: 6px; background: var(--recessed); }
+    .dim-stage { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: var(--surface); }
+    .dim-bg { position: absolute; inset: 0; padding: 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; opacity: 0.2; pointer-events: none; }
+    .dim-bg > div { border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 600; }
+    .dim-scrim { position: absolute; inset: 0; background: rgba(24, 24, 27, 0.5); pointer-events: none; }
     .dim-fg { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .sync-bar { font-size: 12px; color: var(--muted); background: var(--bg); border: 1px solid var(--soft); border-radius: 8px; padding: 8px 12px; }
-    a.url { color: var(--link); word-break: break-all; }
+    a.url { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
+    a.url:hover { color: var(--fg); }
     @media (max-width: 680px) {
+      .wrap { padding: 20px 14px 48px; }
+      .card { padding: 20px 18px; }
       .grid-2, .grid-3, .grid-4, .dim-fg { grid-template-columns: 1fr; }
       .ba-row { grid-template-columns: 1fr; }
       .ba-arrow { transform: rotate(90deg); height: 18px; }
@@ -156,8 +213,8 @@
     }
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff; color: #0f172a; }
-      .card { break-inside: avoid; border-color: #cbd5e1; }
+      body { background: #fff; color: #18181b; }
+      .card { break-inside: avoid; border-color: #d4d4d8; box-shadow: none; }
       .sec-block { display: block !important; }
     }
   </style>
@@ -376,18 +433,18 @@
         </div>
       </div>
 
-      <div class="grid-2" style="margin-top: 14px;">
+      <div class="grid-2" style="margin-top: 16px;">
         <div class="subcard success">
-          <div class="row"><strong style="color: var(--success)">검증 결과 (2026-12 실습 급여 · 가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
+          <div class="row"><strong>검증 결과 · 2026-12 실습 급여 (가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
           <div class="kpis">
             <div class="kpi"><strong>336명</strong><span class="small muted">1차 자동 점검</span></div>
-            <div class="kpi"><strong style="color: var(--success)">330명</strong><span class="small muted">정상 자동 통과</span></div>
-            <div class="kpi"><strong style="color: var(--warning)">6명</strong><span class="small muted">예외 검토 선별</span></div>
+            <div class="kpi"><strong>330명</strong><span class="small muted">정상 자동 통과</span></div>
+            <div class="kpi accent"><strong>6명</strong><span class="small muted">예외 검토 선별</span></div>
           </div>
-          <p class="small muted">O → X → O·화살표 정렬 336셀 순서 대조 통과 · 필터 인원 손실 없음</p>
+          <p class="small muted" style="margin-bottom:0;">O → X → O·화살표 정렬 336셀 순서 대조 통과 · 필터 인원 손실 없음</p>
         </div>
         <div class="subcard primary">
-          <h3 style="color: var(--primary)">결론 (시스템 vs 담당자 역할 분리)</h3>
+          <h3>결론 · 시스템과 담당자의 역할 분리</h3>
           <ul class="body-sm">
             <li><strong>시스템 역할:</strong> 336명 중 정상 330명을 걸러내고 <strong>이상 징후 6명 + 사유</strong>만 선별</li>
             <li><strong>담당자 역할:</strong> 선별된 <strong>6명만 실제 공단 고지서와 최종 대조·확정</strong></li>
@@ -453,19 +510,19 @@
         <span>300인+·21개월 실전 원장을 최근 월부터 즉시 열되, 계산 전 과거 합계는 스켈레톤·백업 차단으로 ‘0원 오인’ 방지</span>
       </div>
 
-      <div class="grid-3" style="margin-bottom: 14px;">
-        <div class="ba-cell before">
-          <span class="ba-label">한계 ① 기존 데모</span>
+      <div class="grid-3" style="margin-bottom: 16px;">
+        <div class="subcard">
+          <span class="chip-num">01 · 기존 데모 한계</span>
           <div class="chip-title">5~10명 가벼운 더미</div>
           <p class="chip-sub">300인+ 기업의 입퇴사·휴직·연간 정산 복잡도를 체험 불가</p>
         </div>
-        <div class="ba-cell before">
-          <span class="ba-label">딜레마 ② 일괄 생성</span>
+        <div class="subcard">
+          <span class="chip-num">02 · 일괄 생성 딜레마</span>
           <div class="chip-title">21개월 전체 대기</div>
           <p class="chip-sub">첫 화면 진입이 장시간 막혀 체험 전 이탈 유발</p>
         </div>
-        <div class="ba-cell before">
-          <span class="ba-label">위험 ③ 무제한 선표시</span>
+        <div class="subcard">
+          <span class="chip-num">03 · 무제한 선표시 위험</span>
           <div class="chip-title">미집계 ‘0원’ 오인</div>
           <p class="chip-sub">계산 전 화면을 열면 급여에서 가장 치명적인 숫자 신뢰 훼손</p>
         </div>
@@ -477,9 +534,9 @@
             <tr><th>초기화 대안 (정성 비교)</th><th>초기 접근성</th><th>미완성 숫자 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>안 A · 전체 준비 후 진입</strong></td><td style="color:var(--error)">낮음</td><td style="color:var(--success)">낮음</td><td>낮음</td><td class="muted">집계 영역 완결성 철학만 차용</td></tr>
-            <tr><td><strong>안 B · 전체 화면 선표시</strong></td><td style="color:var(--success)">높음</td><td style="color:var(--error)">높음 (미집계 0원 오인)</td><td>중간</td><td class="muted">최근 월 선진입 뼈대만 차용</td></tr>
-            <tr><td><strong style="color:var(--primary)">안 C · 최근 월 우선 + 미완성 영역 제한</strong></td><td style="color:var(--success)"><strong>높음</strong></td><td style="color:var(--success)"><strong>낮음 (스켈레톤·백업 차단)</strong></td><td>높음</td><td><strong style="color:var(--primary)">채택</strong></td></tr>
+            <tr><td><strong>안 A · 전체 준비 후 진입</strong></td><td class="muted">낮음</td><td>낮음</td><td class="muted">낮음</td><td class="muted">집계 영역 완결성 철학만 차용</td></tr>
+            <tr><td><strong>안 B · 전체 화면 선표시</strong></td><td>높음</td><td class="muted">높음 (미집계 0원 오인)</td><td class="muted">중간</td><td class="muted">최근 월 선진입 뼈대만 차용</td></tr>
+            <tr><td><strong>안 C · 최근 월 우선 + 미완성 영역 제한</strong></td><td><strong>높음</strong></td><td><strong>낮음 (스켈레톤·백업 차단)</strong></td><td class="muted">높음</td><td><span class="tag pri" style="margin-left:0;">채택</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -523,22 +580,22 @@
         </div>
         <div class="grid-3">
           <div class="ba-cell before">
-            <span class="ba-label">① 현업 불편함</span>
-            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+            <span class="chip-num">01 · 현업 불편함</span>
+            <ul class="small" style="margin:6px 0 0;padding-left:16px;">
               <li>1월 +100원·2월 −100원 오류가 상쇄돼 연간 합계 0원으로 누락</li>
               <li>세부 기록 없는 과거 월을 임의 수정 시 감사 증빙 훼손</li>
             </ul>
           </div>
           <div class="ba-cell after">
-            <span class="ba-label">② 투명 설계 원칙</span>
-            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+            <span class="chip-num" style="color:var(--primary);">02 · 투명 설계 원칙</span>
+            <ul class="small" style="margin:6px 0 0;padding-left:16px;">
               <li>항목별 산출식·적용 값 공개 + 월별 상쇄 시 재검토 경고 우선 표기</li>
               <li>누락 월은 원장 덮어쓰기 없이 당시 지급 결과·입력에서 안전 조회</li>
             </ul>
           </div>
-          <div class="ba-cell" style="border-left: 3px solid var(--success); background: var(--success-soft);">
-            <span class="ba-label" style="color: var(--success);">③ 확인 내용 &amp; 결론</span>
-            <ul class="small" style="margin:4px 0 0;padding-left:16px;">
+          <div class="ba-cell after">
+            <span class="chip-num" style="color:var(--fg);">03 · 확인 내용 &amp; 결론</span>
+            <ul class="small" style="margin:6px 0 0;padding-left:16px;">
               <li>336명×12개월 계산·Chrome(327명·3,408건) 검증 통과, 원장 불변</li>
               <li>신고 전 숨은 오류만 선별 조치 (최종 공단 신고·정정은 담당자 확정)</li>
             </ul>
@@ -546,18 +603,18 @@
         </div>
       </div>
 
-      <div class="grid-2" style="margin-top: 14px;">
+      <div class="grid-2" style="margin-top: 16px;">
         <div class="subcard">
           <h3>업무 위험 기반 우선순위 (P0 / P1 / P2)</h3>
-          <ul class="small muted">
-            <li><strong style="color:var(--error)">P0 위험 차단:</strong> 미완성 급여 숫자 오인 방지 · 진입 차단 해소 · 수기 데이터 보호</li>
-            <li><strong style="color:var(--warning)">P1 운영 혼선:</strong> 취업규칙 중복 표시 정리 · 실습 기준월 오판 지연 정정 · 빈 상태 보강</li>
-            <li><strong style="color:var(--primary)">P2 시각 정합:</strong> 간트 1일 기호 통일 · 달력/기간 버튼 간격 정렬</li>
+          <ul class="body-sm">
+            <li><strong>P0 위험 차단:</strong> 미완성 급여 숫자 오인 방지 · 진입 차단 해소 · 수기 데이터 보호</li>
+            <li><strong>P1 운영 혼선:</strong> 취업규칙 중복 표시 정리 · 실습 기준월 오판 지연 정정 · 빈 상태 보강</li>
+            <li><strong>P2 시각 정합:</strong> 간트 1일 기호 통일 · 달력/기간 버튼 간격 정렬</li>
           </ul>
         </div>
         <div class="subcard warning">
-          <h3 style="color:var(--warning)">검증 중 발견한 잔여 과제 (회고)</h3>
-          <ul class="small muted">
+          <h3>검증 중 발견한 잔여 과제 (회고)</h3>
+          <ul class="body-sm">
             <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 화면이 새로고침되며 <code>급여 입력</code>으로 복귀 → 데이터 갱신과 선택 탭 상태를 분리 예정.</li>
             <li><strong>비동기 조회 0명 일시 노출:</strong> <code>4대보험 신고</code> 화면의 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 중 / 실제 0건 / 오류 상태 분리 예정.</li>
           </ul>
@@ -633,8 +690,8 @@
 
       <div class="grid-2" style="margin-bottom: 16px;">
         <div class="subcard primary">
-          <h3 style="color:var(--primary)">지원자 직접 의사결정 (확인된 범위)</h3>
-          <ul class="small muted">
+          <h3>지원자 직접 의사결정 (확인된 범위)</h3>
+          <ul class="body-sm">
             <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
             <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
             <li><strong>프로세스 개편:</strong> 취업규칙 4단계 역할 분리, <code>급여설정 &gt; 제도</code> 삭제·연간 중복 제거 지시</li>
@@ -643,11 +700,11 @@
         </div>
         <div class="subcard">
           <h3>AI 도구 활용 범위</h3>
-          <ul class="small muted">
+          <ul class="body-sm">
             <li>TypeScript / React 코드 구현 및 CSS 수정</li>
             <li>자동화 검증 스크립트·브라우저 재현 테스트 실행 보조</li>
             <li>대안 비교표·개념 ERD·포트폴리오 자동 생성 스크립트 구성</li>
-            <li><em>※ 가상 데이터 기반 개인 기획·검증 프로토타입이며 상용 고객 매출·외부 팀 규모를 포함하지 않습니다.</em></li>
+            <li class="muted small">※ 가상 데이터 기반 개인 기획·검증 프로토타입이며 상용 고객 매출·외부 팀 규모를 포함하지 않습니다.</li>
           </ul>
         </div>
       </div>
@@ -824,10 +881,10 @@
             </div>
             <div class="dim-scrim"></div>
             <div class="dim-fg">
-              <div class="subcard success"><strong style="color:var(--success)">P0 · 급여·근태 통합 &amp; 336명 보험료 검토</strong><p class="small muted">별도 근태 메뉴 통합, 전체 판정 기준 유지, 정상 330 / 검토 필요 6명 분리</p></div>
-              <div class="subcard success"><strong style="color:var(--success)">P0 · 초기 접근성 × 미완성 숫자 보호</strong><p class="small muted">최근 월 우선 진입, 과거 집계 스켈레톤 및 전체 백업 비활성화</p></div>
-              <div class="subcard warning"><strong style="color:var(--warning)">P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 결측 원장·상쇄 차액 규칙</p></div>
-              <div class="subcard primary"><strong style="color:var(--primary)">향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 구매자 검증</p></div>
+              <div class="subcard primary"><strong>P0 · 급여·근태 통합 &amp; 336명 보험료 검토</strong><p class="small muted">별도 근태 메뉴 통합, 전체 판정 기준 유지, 정상 330 / 검토 필요 6명 분리</p></div>
+              <div class="subcard primary"><strong>P0 · 초기 접근성 × 미완성 숫자 보호</strong><p class="small muted">최근 월 우선 진입, 과거 집계 스켈레톤 및 전체 백업 비활성화</p></div>
+              <div class="subcard primary"><strong>P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 결측 원장·상쇄 차액 규칙</p></div>
+              <div class="subcard primary"><strong>향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 구매자 검증</p></div>
             </div>
           </div>
         </div>
