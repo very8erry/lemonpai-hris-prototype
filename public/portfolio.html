@@ -126,9 +126,9 @@
         <div style="max-width: 760px;">
           <div class="badges">
             <span class="pill">HR SaaS PM Portfolio</span>
-            <span class="muted">lemonpAI · Build v0.7.9</span>
+            <span class="muted">lemonpAI · v0.7.9</span>
             <span class="muted">·</span>
-            <span class="muted">자동 동기화: 2026-12-30 (3ea219a)</span>
+            <span class="muted">최근 업데이트: 2026-12-30</span>
           </div>
           <h1>인사 실무의 규정 대조·급여 검토를 가상 원장으로 검증한<br/>HRIS 프로토타입 기획 및 정합성 개선 사례</h1>
           <p class="muted">
@@ -180,7 +180,7 @@
         </div>
         <div class="subcard dashed">
           <div class="row"><strong class="muted">구상 · 기업용 Cloud</strong><span class="tag">미검증 가설</span></div>
-          <p class="small muted">대상: 인사책임자·경영진 (Buyer)</p>
+          <p class="small muted">대상: 인사책임자·경영진 (도입 의사결정자)</p>
           <p class="small muted">다중 테넌트·권한·보안·외부 연동 및 승인형 검토 보조로 운영 리스크 절감 탐색</p>
         </div>
       </div>
@@ -240,7 +240,7 @@
 
             <g transform="translate(208, 100)">
               <rect width="186" height="84" rx="8" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.8" />
-              <text x="93" y="28" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">직원·고용 원장 (SSOT)</text>
+              <text x="93" y="28" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">직원·고용 기준 원장</text>
               <text x="93" y="50" text-anchor="middle" fill="var(--fg)" font-size="12">인적·발령·비자·계약</text>
               <text x="93" y="69" text-anchor="middle" fill="var(--muted)" font-size="12">개인/고용 이력 분리</text>
             </g>
@@ -306,7 +306,7 @@
           <div class="eyebrow">02 · 대표 사례 1 (HR 도메인 · 데이터 정합성)</div>
           <h2>급여 내 근태 통합 및 336명 개인별 4대보험 예외 검토 정비</h2>
         </div>
-        <span class="small muted">2026-12-28 · 3006d1a · 급여 → 근태 / 4대보험 신고</span>
+        <span class="small muted">2026-12-28 · 급여 → 근태 / 4대보험 신고</span>
       </div>
       <div class="grid-2">
         <div class="subcard">
@@ -354,7 +354,7 @@
           <div class="eyebrow">03 · 대표 사례 2 (업무 흐름 &amp; 수기 예외 보호)</div>
           <h2>취업규칙 역할 분리 · 단일 문서 연결 및 연간 중복 표시 해소</h2>
         </div>
-        <span class="small muted">2026-12-29 · ab4b6a1 · 서류작성·회사정보·급여설정·연간업무관리</span>
+        <span class="small muted">2026-12-29 · 서류작성·회사정보·급여설정·연간업무관리</span>
       </div>
       <div class="grid-4">
         <div class="subcard primary"><strong>1. 서류작성 &gt; 취업규칙</strong><p class="small muted">초안·개정안 작성 마법사 (활성 반영됨)</p></div>
@@ -374,8 +374,8 @@
         <div class="subcard">
           <h3>설계 의도 · 해결 정책 &amp; 수기 보호 규칙</h3>
           <ul class="small muted">
-            <li><strong>역할 분리 + 단일 원천 연결:</strong> 4개 메뉴의 업무 맥락은 유지하되 단일 문서(<code>PolicyDocument</code>)로 연결하고, 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다.</li>
-            <li><strong>수기 데이터 보호 예외:</strong> 같은 연도 그룹에 문서 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 기본 <code>RULES</code> 일정만</strong> 표시 제외합니다(원장 삭제 아님).</li>
+            <li><strong>역할 분리 + 단일 원천 연결:</strong> 4개 메뉴의 업무 맥락은 유지하되 하나의 <strong>취업규칙 원문</strong>으로 연결하고, 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다.</li>
+            <li><strong>수기 데이터 보호 예외:</strong> 같은 연도 그룹에 취업규칙 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 자동 생성 취업규칙 기본 일정만</strong> 표시 제외합니다(원장 삭제 아님).</li>
             <li><strong>검증 범위:</strong> 4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) 통과 · 다회 개정 영속성은 추가 과제.</li>
           </ul>
         </div>
@@ -392,7 +392,7 @@
           <div class="eyebrow">04 · 대표 사례 3 (초기 접근성 × 데이터 정합성 트레이드오프)</div>
           <h2>최근 월 선진입 + 미완성 집계 보호(스켈레톤·백업 제한)</h2>
         </div>
-        <span class="small muted">2026-12-29 · 2b5a357 · 초기화·대시보드·급여·과거 집계</span>
+        <span class="small muted">2026-12-29 · 초기화·대시보드·급여·과거 집계</span>
       </div>
       <div class="subcard" style="margin-bottom: 14px;">
         <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마</h3>
@@ -433,14 +433,14 @@
     <section id="s5" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 자동 검증 이력</div>
-          <h2>보수총액 대사 예외 규칙 및 코드 동기화 검증 로그</h2>
+          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 검증 이력</div>
+          <h2>보수총액 대사 예외 규칙 및 최근 기능 검증 이력</h2>
         </div>
-        <span class="small muted">docs/verification/ 최신 기록 자동 반영</span>
+        <span class="small muted">프로토타입 업데이트 시 자동 갱신</span>
       </div>
 
       <div class="subcard">
-        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션 (PR #55~#56)</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
+        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
         <ul class="small muted" style="margin-top: 8px;">
           <li><strong>현업 불편함:</strong> 연 1회 4대보험 보수총액 신고 때 연간 합계만 비교하면, 예를 들어 1월 +100원 과다 지급·2월 −100원 과소 지급 같은 월별 오류가 서로 상쇄돼 연간 합계가 0원으로 묻히기 쉽습니다. 또한 세부 기록이 빠진 과거 월을 맞추려고 기지급 급여대장을 임의로 수정하면 감사 증빙이 깨집니다.</li>
           <li><strong>설계 원칙:</strong> ① 항목별 계산 근거(산출식·적용 값)를 화면에 공개해 담당자가 직접 역산할 수 있게 했습니다. ② 연간 합계 차액이 0원이어도 월별 과부족이 상쇄된 경우 ‘급여 원장 재검토 필요’ 경고를 먼저 띄웁니다. ③ 세부 내역이 빠진 과거 월은 원장을 덮어쓰지 않고 당시 지급 결과(기본급)·입력 기록(상여·과세수당)에서 안전하게 불러옵니다.</li>
@@ -460,8 +460,8 @@
         <div class="subcard warning">
           <h3 style="color:var(--warning)">검증 중 발견한 잔여 과제 (회고)</h3>
           <ul class="small muted">
-            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 <code>dataRevision</code> 리마운트로 <code>급여 입력</code>으로 복귀 → 리마운트 키와 탭 상태 분리 예정.</li>
-            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>FilingPanel</code> 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 전/실제 0건/오류 상태 분리 예정.</li>
+            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 화면이 새로고침되며 <code>급여 입력</code>으로 복귀 → 데이터 갱신과 선택 탭 상태를 분리 예정.</li>
+            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>4대보험 신고</code> 화면의 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 중 / 실제 0건 / 오류 상태 분리 예정.</li>
           </ul>
         </div>
       </div>
@@ -482,41 +482,41 @@
 
       <div style="margin-top: 16px;">
         <div class="row" style="margin-bottom: 8px;">
-          <h3>최신 검증 기록 (<code>docs/verification/</code> 자동 동기화)</h3>
-          <span class="small muted">빌드 시 최신 6건 자동 추출</span>
+          <h3>최근 기능 검증·개선 이력</h3>
+          <span class="small muted">최신 검증 6건 요약</span>
         </div>
         <div class="scroll-x">
           <table>
-            <thead><tr><th>기준일</th><th>검증 문서 제목 &amp; 요약</th><th>파일</th></tr></thead>
+            <thead><tr><th>기준일</th><th>영역</th><th>검증 주제 및 주요 개선 내용</th></tr></thead>
             <tbody><tr>
         <td class="nowrap">2026-12-30</td>
-        <td><strong>2026-12-30 보수총액 시뮬레이션 · 보험료 검토</strong><div class="muted small">사용자는 급여 → 4대보험 신고 → 감면·면제 요율표를 기준으로 장기요양 외 사례와 감면 사유가 없는 오류도 양쪽에서 비교하도록 요청했다. 기존 실습은 장기요양만 생성해 다른 보험료의 승인·고지 증빙을 검토할 수 없었다.</div></td>
-        <td class="nowrap muted small">insurance-practice-20261230.md</td>
+        <td class="nowrap"><span class="tag">급여·4대보험</span></td>
+        <td><strong>보수총액 시뮬레이션 · 보험료 검토</strong><div class="muted small">사용자는 급여 → 4대보험 신고 → 감면·면제 요율표를 기준으로 장기요양 외 사례와 감면 사유가 없는 오류도 양쪽에서 비교하도록 요청했다. 기존 실습은 장기요양만 생성해 다른 보험료의 승인·고지 증빙을 검토할 수 없었다.</div></td>
       </tr>
 <tr>
         <td class="nowrap">2026-12-29</td>
-        <td><strong>2026-12-29 확장 모듈 · 보수총액 실습</strong><div class="muted small">사용자가 차액 계산만으로는 검토 목적을 달성할 수 없다고 지적하고 감면 대조표를 요청했다. 기존에는 두 명의 연간 비교액에 임의 차액을 넣고 최대 월 금액을 채점했다. 이제 지급 완료된 2025년 전 직원 사본에서 예외를 선별하고 최초 월·원인·증빙·차액·조치를 제출한다.</div></td>
-        <td class="nowrap muted small">simulation-review-20261229.md</td>
+        <td class="nowrap"><span class="tag">급여·4대보험</span></td>
+        <td><strong>확장 모듈 · 보수총액 실습</strong><div class="muted small">사용자가 차액 계산만으로는 검토 목적을 달성할 수 없다고 지적하고 감면 대조표를 요청했다. 기존에는 두 명의 연간 비교액에 임의 차액을 넣고 최대 월 금액을 채점했다.</div></td>
       </tr>
 <tr>
         <td class="nowrap">2026-12-29</td>
-        <td><strong>2026-12-29 시뮬레이션 원장 호환 검증</strong><div class="muted small">사용자가 제보한 Day 1 시작 오류를 바탕으로 가상 자료에서 재현했다. 개인 브라우저의 어떤 행 때문인지는 확인하지 않았다.</div></td>
-        <td class="nowrap muted small">simulation-ledger.md</td>
+        <td class="nowrap"><span class="tag">보수총액 실습</span></td>
+        <td><strong>시뮬레이션 원장 호환 검증</strong><div class="muted small">사용자가 제보한 1회차(첫날) 시작 오류를 바탕으로 가상 자료에서 재현했다. 개인 브라우저의 어떤 행 때문인지는 확인하지 않았다.</div></td>
       </tr>
 <tr>
         <td class="nowrap">2026-12-29</td>
-        <td><strong>사직원 날짜와 업무일정 필터 검증</strong><div class="muted small">2026-12-27 · PR #44 병합본 cafbf95 기준 · 서류작성, 직원관리, 근태, 급여, 퇴직정산, 업무일정</div></td>
-        <td class="nowrap muted small">resignation-dates.md</td>
+        <td class="nowrap"><span class="tag">퇴직·서류</span></td>
+        <td><strong>사직원 날짜와 업무일정 필터 검증</strong><div class="muted small">사용자는 질병관리청 서식 적용과 날짜 구분, 서식 검색 순서 및 관련성이 높은 항목의 간격 원칙을 요청했다. 질병관리청과 그 소속기관 공무직 등 근로자 관리 규정 별지 제4호서식에서 사직원 원문을 확인했다. 이전 사직서에는 마지막 근무일이 사직일로 들어갔다.</div></td>
       </tr>
 <tr>
         <td class="nowrap">2026-12-28</td>
-        <td><strong>2026-12-28 업무일정 자동 분장 및 등록자 검토</strong><div class="muted small">업무 등록 때 담당자를 추천하고 등록자에게 검토받도록 요청했다. 기존에는 일정 등록 시 공통 인사 담당으로 저장하고 이후 상세에서 담당자를 수정했다. 이제 일반·긴급·반복 등록 양식에서 검토를 거쳐 한 번에 저장한다.</div></td>
-        <td class="nowrap muted small">work-assignment.md</td>
+        <td class="nowrap"><span class="tag">일용직·급여</span></td>
+        <td><strong>일용직 명세서 검색</strong><div class="muted small">일용직과 급여 → 일용직 급여에서 행마다 표시하던 명세서 보기 버튼을 사용자 요청에 따라 일용직 목록 업로드 오른쪽에 통합했다. 팝업의 성명·조직·직무를 조합해 조회한다. 일용직 번호 검색과 Enter도 지원한다.</div></td>
       </tr>
 <tr>
         <td class="nowrap">2026-12-28</td>
-        <td><strong>2026-12-28 업무일정 분야와 정산 선행 확인</strong><div class="muted small">사용자가 요청한 당월 급여, 신년 준비, 연말정산 분리와 선행 서류 확인을 적용했다. 기존 제목 키워드 분류는 문서 공지, 다음 해 설정과 신고를 급여에 포함했고 공지의 세 단계가 모두 1~28일이었다. 2026년 12월 Chrome 실습본에서 11건 43단계를 재현했다. 1월에 최초 </div></td>
-        <td class="nowrap muted small">schedule-purpose.md</td>
+        <td class="nowrap"><span class="tag">일용직·급여</span></td>
+        <td><strong>일용직 급여명세서 조회 및 다운로드</strong><div class="muted small">일용직과 급여 → 일용직 급여의 명세서 보기에서 기존에는 지급일을 검색할 수 없고 한 건씩 내려받아야 했다. 사용자 요청에 따라 지급일 필터와 전체·개별 선택을 추가했다.</div></td>
       </tr></tbody>
           </table>
         </div>
@@ -527,8 +527,8 @@
     <section id="s6" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 자동 동기화 설계 부록</div>
-          <h2>의사결정 범위 공개 및 실시간 코드 추출 IA · 개념 ERD</h2>
+          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 설계 부록</div>
+          <h2>의사결정 범위 공개 및 메뉴 구조(IA) · 개념 데이터 모델(ERD)</h2>
         </div>
         <span class="small muted">PDF 인쇄 시 부록 자동 펼침</span>
       </div>
@@ -540,7 +540,7 @@
             <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
             <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
             <li><strong>프로세스 개편:</strong> 취업규칙 4단계 역할 분리, <code>급여설정 &gt; 제도</code> 삭제·연간 중복 제거 지시</li>
-            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 Day 1 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
+            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 실습 첫날(1회차) 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
           </ul>
         </div>
         <div class="subcard">
@@ -556,7 +556,7 @@
 
       <!-- Appendix A: Live Auto-Parsed IA -->
       <details class="appendix-item">
-        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · 18개 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · 전체 18개 메뉴)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body grid-2">
           <div>
             <span class="tag pri">워크스페이스 (12)</span>
@@ -589,9 +589,9 @@
 
       <!-- Appendix B: Live Auto-Parsed Conceptual ERD -->
       <details class="appendix-item">
-        <summary><span>부록 B · PM용 개념 데이터 모델 (<code>schema.json</code> 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 B · PM용 개념 데이터 모델 (핵심 엔티티 12종)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body">
-          <p class="small muted" style="margin-bottom: 10px;"><code>docs/design-review/schema.json</code>의 실제 TypeScript 도메인 타입을 빌드 시점에 자동 추출한 개념 모델입니다. 괄호 안 숫자는 해당 타입의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
+          <p class="small muted" style="margin-bottom: 10px;">프로토타입의 실제 도메인 데이터 구조를 기준으로 정리한 개념 모델입니다. 괄호 안 숫자는 해당 엔티티의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
           <div class="scroll-x" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);">
             <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="PM용 개념 데이터 모델">
               <defs>

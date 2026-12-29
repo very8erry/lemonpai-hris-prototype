@@ -189,6 +189,30 @@ function parseSchemaErd() {
   return out
 }
 
+function inferArea(title, content) {
+  const hay = `${title} ${content}`
+  if (/일용직/.test(hay)) return '일용직·급여'
+  if (/보험료|4대보험|감면/.test(hay)) return '급여·4대보험'
+  if (/보수총액|시뮬레이션|원장/.test(hay)) return '보수총액 실습'
+  if (/사직|퇴직/.test(hay)) return '퇴직·서류'
+  if (/업무일정|분장|일정/.test(hay)) return '업무일정'
+  if (/취업규칙|규정/.test(hay)) return '규정·노무'
+  return '인사·운영'
+}
+
+function cleanSummary(text) {
+  const plain = text
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\bDay\s*1\b/g, '1회차(첫날)')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (plain.length <= 145) return plain
+  const cut = plain.slice(0, 145)
+  const lastPeriod = cut.lastIndexOf('.')
+  return lastPeriod > 60 ? cut.slice(0, lastPeriod + 1) : `${cut.trimEnd()}…`
+}
+
 function parseVerifications() {
   const dir = path.join(ROOT, 'docs', 'verification')
   if (!fs.existsSync(dir)) return []
@@ -199,17 +223,28 @@ function parseVerifications() {
       const full = path.join(dir, file)
       const content = fs.readFileSync(full, 'utf8')
       const lines = content.split('\n').map((l) => l.trim())
-      const title = (lines.find((l) => l.startsWith('# ')) ?? `# ${file}`).replace(/^#\s+/, '')
-      const summary =
-        lines.find((l) => l && !l.startsWith('#') && !l.startsWith('|') && !l.startsWith('-') && !l.startsWith('>')) ??
-        ''
+      const rawTitle = (lines.find((l) => l.startsWith('# ')) ?? `# ${file}`).replace(/^#\s+/, '')
       const dateFromName = file.match(/(20\d{2}-?\d{2}-?\d{2})/)?.[1]?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
-      const dateFromTitle = title.match(/(20\d{2}-\d{2}-\d{2})/)?.[1]
+      const dateFromTitle = rawTitle.match(/(20\d{2}-\d{2}-\d{2})/)?.[1]
       const stat = fs.statSync(full)
       const date = dateFromName || dateFromTitle || stat.mtime.toISOString().slice(0, 10)
-      return { file, date, title, summary: summary.slice(0, 160) }
+      const title = rawTitle.replace(/^20\d{2}-\d{2}-\d{2}\s*/, '').trim()
+      const rawSummary =
+        lines.find(
+          (l) =>
+            l &&
+            !l.startsWith('#') &&
+            !l.startsWith('|') &&
+            !l.startsWith('-') &&
+            !l.startsWith('>') &&
+            !/^20\d{2}-\d{2}-\d{2}\s*·/.test(l) &&
+            !/PR\s*#\d+/.test(l),
+        ) ?? ''
+      const summary = cleanSummary(rawSummary)
+      const area = inferArea(title, summary)
+      return { date, title, summary, area }
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || b.file.localeCompare(a.file))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.title.localeCompare(a.title))
   return files.slice(0, 6)
 }
 
@@ -263,8 +298,8 @@ export function buildPortfolio() {
     .map(
       (v) => `<tr>
         <td class="nowrap">${escapeHtml(v.date)}</td>
+        <td class="nowrap"><span class="tag">${escapeHtml(v.area)}</span></td>
         <td><strong>${escapeHtml(v.title)}</strong><div class="muted small">${escapeHtml(v.summary)}</div></td>
-        <td class="nowrap muted small">${escapeHtml(v.file)}</td>
       </tr>`,
     )
     .join('\n')
@@ -397,9 +432,9 @@ export function buildPortfolio() {
         <div style="max-width: 760px;">
           <div class="badges">
             <span class="pill">HR SaaS PM Portfolio</span>
-            <span class="muted">lemonpAI · Build v${escapeHtml(version)}</span>
+            <span class="muted">lemonpAI · v${escapeHtml(version)}</span>
             <span class="muted">·</span>
-            <span class="muted">자동 동기화: ${escapeHtml(git.date)} (${escapeHtml(git.sha)})</span>
+            <span class="muted">최근 업데이트: ${escapeHtml(git.date)}</span>
           </div>
           <h1>인사 실무의 규정 대조·급여 검토를 가상 원장으로 검증한<br/>HRIS 프로토타입 기획 및 정합성 개선 사례</h1>
           <p class="muted">
@@ -451,7 +486,7 @@ export function buildPortfolio() {
         </div>
         <div class="subcard dashed">
           <div class="row"><strong class="muted">구상 · 기업용 Cloud</strong><span class="tag">미검증 가설</span></div>
-          <p class="small muted">대상: 인사책임자·경영진 (Buyer)</p>
+          <p class="small muted">대상: 인사책임자·경영진 (도입 의사결정자)</p>
           <p class="small muted">다중 테넌트·권한·보안·외부 연동 및 승인형 검토 보조로 운영 리스크 절감 탐색</p>
         </div>
       </div>
@@ -511,7 +546,7 @@ export function buildPortfolio() {
 
             <g transform="translate(208, 100)">
               <rect width="186" height="84" rx="8" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.8" />
-              <text x="93" y="28" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">직원·고용 원장 (SSOT)</text>
+              <text x="93" y="28" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">직원·고용 기준 원장</text>
               <text x="93" y="50" text-anchor="middle" fill="var(--fg)" font-size="12">인적·발령·비자·계약</text>
               <text x="93" y="69" text-anchor="middle" fill="var(--muted)" font-size="12">개인/고용 이력 분리</text>
             </g>
@@ -577,7 +612,7 @@ export function buildPortfolio() {
           <div class="eyebrow">02 · 대표 사례 1 (HR 도메인 · 데이터 정합성)</div>
           <h2>급여 내 근태 통합 및 336명 개인별 4대보험 예외 검토 정비</h2>
         </div>
-        <span class="small muted">2026-12-28 · 3006d1a · 급여 → 근태 / 4대보험 신고</span>
+        <span class="small muted">2026-12-28 · 급여 → 근태 / 4대보험 신고</span>
       </div>
       <div class="grid-2">
         <div class="subcard">
@@ -625,7 +660,7 @@ export function buildPortfolio() {
           <div class="eyebrow">03 · 대표 사례 2 (업무 흐름 &amp; 수기 예외 보호)</div>
           <h2>취업규칙 역할 분리 · 단일 문서 연결 및 연간 중복 표시 해소</h2>
         </div>
-        <span class="small muted">2026-12-29 · ab4b6a1 · 서류작성·회사정보·급여설정·연간업무관리</span>
+        <span class="small muted">2026-12-29 · 서류작성·회사정보·급여설정·연간업무관리</span>
       </div>
       <div class="grid-4">
         <div class="subcard primary"><strong>1. 서류작성 &gt; 취업규칙</strong><p class="small muted">초안·개정안 작성 마법사 (${menus.hasWorkRulesInContracts ? '활성 반영됨' : '확인 필요'})</p></div>
@@ -645,8 +680,8 @@ export function buildPortfolio() {
         <div class="subcard">
           <h3>설계 의도 · 해결 정책 &amp; 수기 보호 규칙</h3>
           <ul class="small muted">
-            <li><strong>역할 분리 + 단일 원천 연결:</strong> 4개 메뉴의 업무 맥락은 유지하되 단일 문서(<code>PolicyDocument</code>)로 연결하고, 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다.</li>
-            <li><strong>수기 데이터 보호 예외:</strong> 같은 연도 그룹에 문서 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 기본 <code>RULES</code> 일정만</strong> 표시 제외합니다(원장 삭제 아님).</li>
+            <li><strong>역할 분리 + 단일 원천 연결:</strong> 4개 메뉴의 업무 맥락은 유지하되 하나의 <strong>취업규칙 원문</strong>으로 연결하고, 중복되던 <code>급여설정 &gt; 제도</code> 탭을 제거했습니다.</li>
+            <li><strong>수기 데이터 보호 예외:</strong> 같은 연도 그룹에 취업규칙 연결 일정이 있으면 <strong>업무·단계 모두 수기 수정 없는 자동 생성 취업규칙 기본 일정만</strong> 표시 제외합니다(원장 삭제 아님).</li>
             <li><strong>검증 범위:</strong> 4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) 통과 · 다회 개정 영속성은 추가 과제.</li>
           </ul>
         </div>
@@ -663,7 +698,7 @@ export function buildPortfolio() {
           <div class="eyebrow">04 · 대표 사례 3 (초기 접근성 × 데이터 정합성 트레이드오프)</div>
           <h2>최근 월 선진입 + 미완성 집계 보호(스켈레톤·백업 제한)</h2>
         </div>
-        <span class="small muted">2026-12-29 · 2b5a357 · 초기화·대시보드·급여·과거 집계</span>
+        <span class="small muted">2026-12-29 · 초기화·대시보드·급여·과거 집계</span>
       </div>
       <div class="subcard" style="margin-bottom: 14px;">
         <h3>기존 HRIS 데모의 한계와 실전 시뮬레이터의 딜레마</h3>
@@ -704,14 +739,14 @@ export function buildPortfolio() {
     <section id="s5" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 자동 검증 이력</div>
-          <h2>보수총액 대사 예외 규칙 및 코드 동기화 검증 로그</h2>
+          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 가설 · 검증 이력</div>
+          <h2>보수총액 대사 예외 규칙 및 최근 기능 검증 이력</h2>
         </div>
-        <span class="small muted">docs/verification/ 최신 기록 자동 반영</span>
+        <span class="small muted">프로토타입 업데이트 시 자동 갱신</span>
       </div>
 
       <div class="subcard">
-        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션 (PR #55~#56)</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
+        <div class="row"><h3>보강 사례 · 보수총액 대사 시뮬레이션</h3><span class="tag ok">계산·브라우저 검증 통과</span></div>
         <ul class="small muted" style="margin-top: 8px;">
           <li><strong>현업 불편함:</strong> 연 1회 4대보험 보수총액 신고 때 연간 합계만 비교하면, 예를 들어 1월 +100원 과다 지급·2월 −100원 과소 지급 같은 월별 오류가 서로 상쇄돼 연간 합계가 0원으로 묻히기 쉽습니다. 또한 세부 기록이 빠진 과거 월을 맞추려고 기지급 급여대장을 임의로 수정하면 감사 증빙이 깨집니다.</li>
           <li><strong>설계 원칙:</strong> ① 항목별 계산 근거(산출식·적용 값)를 화면에 공개해 담당자가 직접 역산할 수 있게 했습니다. ② 연간 합계 차액이 0원이어도 월별 과부족이 상쇄된 경우 ‘급여 원장 재검토 필요’ 경고를 먼저 띄웁니다. ③ 세부 내역이 빠진 과거 월은 원장을 덮어쓰지 않고 당시 지급 결과(기본급)·입력 기록(상여·과세수당)에서 안전하게 불러옵니다.</li>
@@ -731,8 +766,8 @@ export function buildPortfolio() {
         <div class="subcard warning">
           <h3 style="color:var(--warning)">검증 중 발견한 잔여 과제 (회고)</h3>
           <ul class="small muted">
-            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 <code>dataRevision</code> 리마운트로 <code>급여 입력</code>으로 복귀 → 리마운트 키와 탭 상태 분리 예정.</li>
-            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>FilingPanel</code> 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 전/실제 0건/오류 상태 분리 예정.</li>
+            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 화면이 새로고침되며 <code>급여 입력</code>으로 복귀 → 데이터 갱신과 선택 탭 상태를 분리 예정.</li>
+            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>4대보험 신고</code> 화면의 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 중 / 실제 0건 / 오류 상태 분리 예정.</li>
           </ul>
         </div>
       </div>
@@ -753,12 +788,12 @@ export function buildPortfolio() {
 
       <div style="margin-top: 16px;">
         <div class="row" style="margin-bottom: 8px;">
-          <h3>최신 검증 기록 (<code>docs/verification/</code> 자동 동기화)</h3>
-          <span class="small muted">빌드 시 최신 6건 자동 추출</span>
+          <h3>최근 기능 검증·개선 이력</h3>
+          <span class="small muted">최신 검증 6건 요약</span>
         </div>
         <div class="scroll-x">
           <table>
-            <thead><tr><th>기준일</th><th>검증 문서 제목 &amp; 요약</th><th>파일</th></tr></thead>
+            <thead><tr><th>기준일</th><th>영역</th><th>검증 주제 및 주요 개선 내용</th></tr></thead>
             <tbody>${verificationRows}</tbody>
           </table>
         </div>
@@ -769,8 +804,8 @@ export function buildPortfolio() {
     <section id="s6" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 자동 동기화 설계 부록</div>
-          <h2>의사결정 범위 공개 및 실시간 코드 추출 IA · 개념 ERD</h2>
+          <div class="eyebrow">06 · 본인 기여와 AI 활용 구분 · 설계 부록</div>
+          <h2>의사결정 범위 공개 및 메뉴 구조(IA) · 개념 데이터 모델(ERD)</h2>
         </div>
         <span class="small muted">PDF 인쇄 시 부록 자동 펼침</span>
       </div>
@@ -782,7 +817,7 @@ export function buildPortfolio() {
             <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
             <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
             <li><strong>프로세스 개편:</strong> 취업규칙 4단계 역할 분리, <code>급여설정 &gt; 제도</code> 삭제·연간 중복 제거 지시</li>
-            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 Day 1 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
+            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 실습 첫날(1회차) 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
           </ul>
         </div>
         <div class="subcard">
@@ -798,7 +833,7 @@ export function buildPortfolio() {
 
       <!-- Appendix A: Live Auto-Parsed IA -->
       <details class="appendix-item">
-        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · ${totalMenus}개 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 A · 메뉴 정보구조 (IA 직선 가계도 · 전체 ${totalMenus}개 메뉴)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body grid-2">
           <div>
             <span class="tag pri">워크스페이스 (${menus.workspace.length})</span>
@@ -816,9 +851,9 @@ export function buildPortfolio() {
 
       <!-- Appendix B: Live Auto-Parsed Conceptual ERD -->
       <details class="appendix-item">
-        <summary><span>부록 B · PM용 개념 데이터 모델 (<code>schema.json</code> 실시간 추출)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
+        <summary><span>부록 B · PM용 개념 데이터 모델 (핵심 엔티티 12종)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body">
-          <p class="small muted" style="margin-bottom: 10px;"><code>docs/design-review/schema.json</code>의 실제 TypeScript 도메인 타입을 빌드 시점에 자동 추출한 개념 모델입니다. 괄호 안 숫자는 해당 타입의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
+          <p class="small muted" style="margin-bottom: 10px;">프로토타입의 실제 도메인 데이터 구조를 기준으로 정리한 개념 모델입니다. 괄호 안 숫자는 해당 엔티티의 전체 필드 수이며, 물리 DB 외래키 강제 제약과는 구분됩니다.</p>
           <div class="scroll-x" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);">
             <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="PM용 개념 데이터 모델">
               <defs>
