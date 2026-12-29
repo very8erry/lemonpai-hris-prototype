@@ -1158,6 +1158,23 @@ export class IndexedDbHrRepository implements HrRepository, PayrollRepository {
       }
       if(old?.work?.approval){
         const w=old.work
+        // Refresh untouched legacy auto-generated wide windows (DOC-*, MONTH-4, COVERAGE-*) and 5-stage RULES.
+        const untouched=!w.manual&&!old.note&&!w.stages.some(s=>s.manual||s.files.length||s.receiptDate||s.externalHours||s.waitingHours||s.employeeHours)
+        const legacyDocNotice=untouched&&w.templateId.startsWith('DOC-')&&!w.workflowDocumentId&&w.stages.length===3&&w.stages.every(s=>s.startDate.endsWith('-01')&&s.endDate.endsWith('-28'))
+        const legacyWorkRulesDoc=untouched&&!!w.workflowDocumentId&&w.stages.length===c.work!.stages.length&&old.startDate.endsWith('-01')&&old.endDate.endsWith('-28')
+        const legacyWideReview=untouched&&(w.templateId==='MONTH-4'||w.templateId.startsWith('COVERAGE-'))&&old.startDate.endsWith('-05')&&old.endDate.endsWith('-20')
+        const legacyFiveStageRules=untouched&&w.templateId==='RULES'&&w.stages.length===5&&c.work!.stages.length===7&&w.status==='예정'&&w.stages.every(s=>s.status==='예정')
+        if(legacyDocNotice||legacyWorkRulesDoc||legacyWideReview||legacyFiveStageRules){
+          const next=structuredClone(c)
+          next.work!.approval=w.approval
+          next.work!.revision=(w.revision??0)+1
+          next.work!.history=[...w.history,{at:now,reason:legacyFiveStageRules?'취업규칙 7단계 절차 표준화':'자동 생성 업무 기간 현실화'}]
+          next.updatedAt=now
+          const finalEvent=(demo&&!w.workflowDocumentId&&next.startDate<=DEMO_WORK_CUTOFF)?completeWorkEventThroughCutoff(next,DEMO_WORK_CUTOFF).event:next
+          store.put(stripWorkflowState(finalEvent))
+          updated++
+          continue
+        }
         if(w.templateId!=='PAYROLL' && w.templateId!=='MONTH-0')continue
         const currentRun=liveRuns.find(r=>r.period===w.period)
         const sourceRun=sources.runs.find(r=>r.period===w.period)

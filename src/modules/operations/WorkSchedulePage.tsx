@@ -16,6 +16,7 @@ import {useWorkSchedule} from './useWorkSchedule'
 import {WorkSettingsPanel} from './WorkSettings'
 import {activeSchedules,isGanttWorkflow,isUrgentSchedule,schedulesForDay,scheduleTopic} from './schedulePresentation'
 import {overdue} from './workSchedule'
+import {DEMO_WORK_CUTOFF} from './demoWorkCompletion'
 import {exportSchedules} from './ScheduleExports'
 import type {CalendarEvent} from './operations'
 const views={steps:'업무 단계',calendar:'달력',list:'목록'} as const
@@ -23,6 +24,7 @@ type View=keyof typeof views
 export function WorkSchedulePage({service}:{service:PayrollService}){
  const today=seoulDate()
  const [month,setMonth]=useState(today.slice(0,7))
+ const referenceDate=month===DEMO_WORK_CUTOFF.slice(0,7)?DEMO_WORK_CUTOFF:today
  const [selectedDay,setSelectedDay]=useState('')
  const [manual,setManual]=useState<{date:string;urgent:boolean}|null>(null)
  const [query,setQuery]=useState('')
@@ -52,7 +54,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
  const tableRows=(scopeMode==='MONTH'?rows:schedulesForDay(rows,selected)).slice().sort((a,b)=>Number(isUrgentSchedule(b))-Number(isUrgentSchedule(a))||Number(isGanttWorkflow(b))-Number(isGanttWorkflow(a))||a.startDate.localeCompare(b.startDate)||a.title.localeCompare(b.title))
  const pickDay=(date:string)=>{if(date.slice(0,7)!==month)setMonth(date.slice(0,7));setSelectedDay(date.slice(8,10))}
  const select=(id:string,stageId?:string)=>{const event=events.find(e=>e.id===id);if(event?.work)setEdit({event,stageId});else if(event){pickDay(event.startDate)}}
- const statusClass=(e:CalendarEvent)=>{if(!e.work)return '';if(overdue(e.work))return 'late';if(e.work.status==='완료')return 'done';if(e.work.status==='진행중')return 'working';if(e.work.status==='외부 회신 대기')return 'waiting';return 'planned'}
+ const statusClass=(e:CalendarEvent)=>{if(!e.work)return '';if(overdue(e.work,referenceDate))return 'late';if(e.work.status==='완료')return 'done';if(e.work.status==='진행중')return 'working';if(e.work.status==='외부 회신 대기')return 'waiting';return 'planned'}
  const stageSummary=(e:CalendarEvent)=>{
   if(!e.work)return '일정'
   if(scopeMode==='DAY'){
@@ -123,7 +125,7 @@ export function WorkSchedulePage({service}:{service:PayrollService}){
      </div>}
      {calendar}
     </>:
-    <ScrollTable><table><thead><tr>{['중요','업무','진행 단계','기간','담당자','상태'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{tableRows.map(e=>{const steps=e.work?.stages.filter(s=>scopeMode==='MONTH'||(s.startDate<=selected&&s.endDate>=selected))??[];const late=e.work?overdue(e.work):false;return <tr key={e.id}><td><input type="checkbox" aria-label={e.title+" 중요"} checked={!!e.important} onChange={x=>void service.setScheduleImportance(e.id,x.target.checked).then(()=>data.reload()).catch(x=>setError(x.message))}/></td><td>
+    <ScrollTable><table><thead><tr>{['중요','업무','진행 단계','기간','담당자','상태'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{tableRows.map(e=>{const steps=e.work?.stages.filter(s=>scopeMode==='MONTH'||(s.startDate<=selected&&s.endDate>=selected))??[];const late=e.work?overdue(e.work,referenceDate):false;return <tr key={e.id}><td><input type="checkbox" aria-label={e.title+" 중요"} checked={!!e.important} onChange={x=>void service.setScheduleImportance(e.id,x.target.checked).then(()=>data.reload()).catch(x=>setError(x.message))}/></td><td>
        {isUrgentSchedule(e)&&<span className="urgentBadge">긴급</span>}
        {e.work?<button className="scheduleLink" type="button" onClick={()=>select(e.id)}>{e.title}</button>:e.title}
        {!category&&<small>{scheduleTopic(e)}</small>}

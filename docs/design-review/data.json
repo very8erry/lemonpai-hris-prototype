@@ -5346,7 +5346,7 @@
     },
     {
       "file": "src/app/OperationsDashboard.tsx",
-      "sha256": "79ad2f87d4b482b09358e76f05f94a0d9c611217a92cf8d6e8e23c13ed493b08"
+      "sha256": "ccf549bf16c077d6dbfeeab4bffda23182ada762646f17a9d49a0602ad316b62"
     },
     {
       "file": "src/app/ResetScopeDialog.tsx",
@@ -5486,7 +5486,7 @@
     },
     {
       "file": "src/infrastructure/db/indexedDb.ts",
-      "sha256": "519a8df5a444dcb97e774164ab5599f547845f76f519ae1e8076130ba82c066a"
+      "sha256": "7fa578dc4119061a8f3ea6b047e07300addffe418433b917387eed0102d5f416"
     },
     {
       "file": "src/infrastructure/db/insuranceRepository.ts",
@@ -5570,7 +5570,7 @@
     },
     {
       "file": "src/modules/attendance/AttendancePage.tsx",
-      "sha256": "c380feabddf7fe11a4d327d32b6be45a59dca2c059e9717a643c8a735a7597eb"
+      "sha256": "4103bbc55e2c6b9d2ed4fe4a4b273951b9c64308c4bd97cd7ab30a2d15b095f1"
     },
     {
       "file": "src/modules/attendance/AttendanceTools.tsx",
@@ -5630,7 +5630,7 @@
     },
     {
       "file": "src/modules/contracts/ContractsPage.tsx",
-      "sha256": "bd7de895caaaa76acba386eab03cff623bd1c36156a82d754fd8d4802699e571"
+      "sha256": "c9d67421898fa9d937d6d75098eaca76a4fcb778cd0ed63a3c6e2ade01ece343"
     },
     {
       "file": "src/modules/contracts/contractSync.ts",
@@ -5682,7 +5682,7 @@
     },
     {
       "file": "src/modules/contracts/RulesWizard.tsx",
-      "sha256": "e3c04a97873891c99f65ce5b493b6659aaa1485cbbbceb2ba2e7c8a12be8acca"
+      "sha256": "4fa47ee3824464bd05cf43bd7e8a08080b58e3c6dcbfe0c6ca81472de63938d7"
     },
     {
       "file": "src/modules/contracts/Shared.tsx",
@@ -5734,7 +5734,7 @@
     },
     {
       "file": "src/modules/entitlements/AnnualBoard.tsx",
-      "sha256": "019ef53d6fb3fbb102b359867604a5505d582a4517e9e22ee85e700d2dce68ca"
+      "sha256": "10c3c0cd7e9cfffa08562fc36b1aa6c0df00cb538ed6a17e6e56c2f2c11d9a81"
     },
     {
       "file": "src/modules/entitlements/ledger.ts",
@@ -5750,7 +5750,7 @@
     },
     {
       "file": "src/modules/operations/CalendarPanel.tsx",
-      "sha256": "b33ad182fa4032311fa4b44785f0f64cb2a4efb6dcd78e58542c0f9ac0653b82"
+      "sha256": "a364c63b1657d48433ddc143c5cf05e9435fcc424a140003cabb1efb232e34ff"
     },
     {
       "file": "src/modules/operations/comwelCodes.ts",
@@ -5766,7 +5766,7 @@
     },
     {
       "file": "src/modules/operations/GanttTimeline.tsx",
-      "sha256": "bb47d1658367830490634d7309cd935f24dde3c2e51f79b2f6a7a556a6471092"
+      "sha256": "e76a0897d19b50751b31fed2b119d70f977b9be33ec3b1071774f3224e27e9ef"
     },
     {
       "file": "src/modules/operations/manualSchedule.ts",
@@ -5798,7 +5798,7 @@
     },
     {
       "file": "src/modules/operations/planningReview.ts",
-      "sha256": "f763b0ec2e163552cee8a50e612fe1689b9af3b4cc1f8385bf1b3e8f7e9f1241"
+      "sha256": "33338404f687aac514cf591589c8122c72c06021d8429a6fc351e22e244e7130"
     },
     {
       "file": "src/modules/operations/PlanningReviewPanel.tsx",
@@ -5882,11 +5882,11 @@
     },
     {
       "file": "src/modules/operations/workSchedule.ts",
-      "sha256": "302fff11da61a0dbc211cba1757d11ce6f34f1da31b2c2f60c5b39d59de6df6f"
+      "sha256": "21bc8521cff5364845719dcff1011e8642b9cf6068d0bfa2dbf792d5fa7dbca6"
     },
     {
       "file": "src/modules/operations/WorkSchedulePage.tsx",
-      "sha256": "a30c9f490c677d93a25b04b0137a32f94605c786051e5c6fce8e829872239114"
+      "sha256": "037b6c767abd88ce87dca3af6d9e3ccdf0b9a4b9c4d42af722716bf2961f819e"
     },
     {
       "file": "src/modules/operations/WorkSettings.tsx",
@@ -6054,7 +6054,7 @@
     },
     {
       "file": "src/modules/payroll/PayrollPage.tsx",
-      "sha256": "4e8bbb4c9b0ab7c30ac4788da68ef14aefe7bb7ad7e09975db790cb2ebcf465f"
+      "sha256": "3a71f85776f02b77f7f071d8e89e1b4fc9f108ee4e6a0b6d6789b70bf42dc0a7"
     },
     {
       "file": "src/modules/payroll/payrollParameters.ts",
@@ -6090,7 +6090,7 @@
     },
     {
       "file": "src/modules/payroll/PolicyRegistryPanel.tsx",
-      "sha256": "a4f4b5ff0fafc2070f2b81c3b8ce99f747b4bddb5df45cbcca62108c539aaff7"
+      "sha256": "9b9fc538753045452d7830ea0dba2bdfc68ba92259e504fdc73f7ca60b98372b"
     },
     {
       "file": "src/modules/payroll/remunerationReconciliation.ts",

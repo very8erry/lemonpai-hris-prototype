@@ -43,7 +43,9 @@ const cycles: Record<string, string> = {
   'ANNUAL-10-0': '연차 사용촉진',
   'ANNUAL-12-3': '신년도 기초자료',
   'ANNUAL-1-3': '신년도 기초자료',
+  RULES: '취업규칙',
 }
+const isGroupedCycle = (e: CalendarEvent) => !!cycles[e.work!.templateId] || !!e.work!.workflowDocumentId
 const annualIds = new Set(workTemplates.filter((t) => t.repeat === '연간').map((t) => t.id))
 export function annualGroup(e: CalendarEvent) {
   const w = e.work!
@@ -58,6 +60,9 @@ export function annualGroup(e: CalendarEvent) {
   }
   if (cycle === '연차 사용촉진') {
     return `${year}년 연차 사용촉진`
+  }
+  if (cycle === '취업규칙' || w.workflowDocumentId) {
+    return `${year}년 취업규칙 제·개정 절차`
   }
   return e.title
 }
@@ -449,19 +454,28 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
   )
   const grouped = new Map<string, CalendarEvent[]>()
   for (const e of filtered.sort((a, b) => a.startDate.localeCompare(b.startDate))) {
-    const id = cycles[e.work!.templateId] ? annualGroup(e) : e.id
+    const id = isGroupedCycle(e) ? annualGroup(e) : e.id
     if (!grouped.has(id)) grouped.set(id, [])
     grouped.get(id)!.push(e)
   }
   if (!month && !category && !status && !owner)
     for (const [k, g] of grouped) {
-      if (!cycles[g[0].work!.templateId]) continue
-      const cycle = events.filter((e) => e.work && cycles[e.work.templateId] && annualGroup(e) === k)
+      if (!isGroupedCycle(g[0])) continue
+      const cycle = events.filter((e) => e.work && isGroupedCycle(e) && annualGroup(e) === k)
       grouped.set(
         k,
         cycle.sort((a, b) => a.startDate.localeCompare(b.startDate)),
       )
     }
+  // Avoid duplicate Work Rules card when a live document-linked workflow already exists for the same year.
+  for (const [k, g] of grouped) {
+    if (g.length > 1 && g.some((e) => !!e.work?.workflowDocumentId) && g.some((e) => e.work?.templateId === 'RULES')) {
+      grouped.set(
+        k,
+        g.filter((e) => !(e.work?.templateId === 'RULES' && !e.work.manual && !e.work.stages.some((s) => s.manual))),
+      )
+    }
+  }
   const save = async (e: CalendarEvent) => {
     try {
       await service.saveWorkEvents([e])
@@ -545,7 +559,7 @@ export function AnnualBoard({ service }: { service: PayrollService }) {
       {data.error && <p role="alert">{data.error}</p>}
       {[...sortAnnualGroups([...grouped.entries()])].map(([key, group]) => (
         <article className="timeBox panel" key={key}>
-          <h3>{cycles[group[0].work!.templateId] ? key : group[0].title}</h3>
+          <h3>{isGroupedCycle(group[0]) ? key : group[0].title}</h3>
           {group.map((e) => {
             const w = e.work!
             return (

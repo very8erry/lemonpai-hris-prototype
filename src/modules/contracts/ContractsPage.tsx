@@ -1,6 +1,7 @@
 import {ResignationPage} from './ResignationPage'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FilePlus2, Files, Save, Upload, UserRound } from 'lucide-react'
+import type { PolicyDocument } from '../operations/operations'
 import type { EmployeeView } from '../../domain/types'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
@@ -32,6 +33,7 @@ function ReferencePhotos({ files }: { files: File[] }) {
     </div>
   )
 }
+const RulesWizard = lazy(() => import('./RulesWizard').then(m => ({ default: m.RulesWizard })))
 const steps = ['직원·양식 선택', '계약 내용 확인', '검토결과 확인', '계약서 미리보기']
 const keywords = ['임금', '계산', '지급', '근로시간', '휴게', '휴일', '연차', '근무장소', '업무', '교부']
 function comparison(text: string) {
@@ -58,6 +60,9 @@ export function ContractsPage({ payroll,companyName,
   onMasterSynced?: (message: string) => Promise<void> | void
 }) {
   const [resigning,setResigning]=useState(false)
+  const [rulesMode,setRulesMode]=useState(false)
+  const [rulesWizard,setRulesWizard]=useState<PolicyDocument|'new'|null>(null)
+  const [workRulesDocs,setWorkRulesDocs]=useState<PolicyDocument[]>([])
   const [docs, list] = useState<Letter[]>([]),
     [pending, busy] = useState(false),
     [error, fail] = useState(''),
@@ -189,8 +194,18 @@ export function ContractsPage({ payroll,companyName,
     }
     go(0)
   }
+  const loadWorkRules = async () => {
+    const ops = await payroll.operations()
+    setWorkRulesDocs(ops.policyDocuments.filter((d) => d.purpose === 'WORK_RULES'))
+  }
+  useEffect(() => {
+    if (!rulesMode) return
+    void loadWorkRules().catch((e) => fail((e as Error).message))
+  }, [rulesMode, payroll])
   function changeView(next: boolean) {
     if (pending || (!locked && letter && !confirm('저장하지 않은 편집을 닫고 목록으로 갈까요?'))) return
+    setRulesMode(false)
+    setRulesWizard(null)
     reset()
     go(-1)
     ledger(next)
@@ -366,7 +381,18 @@ export function ContractsPage({ payroll,companyName,
     <section className="contractsPage">
       <div className="studioHeading">
         <h2>서류작성</h2>
-        {step === -1 ? (
+        {rulesMode ? (
+          rulesWizard ? (
+            <Button variant="outline" onClick={() => setRulesWizard(null)}>
+              <Files />
+              취업규칙 목록
+            </Button>
+          ) : (
+            <Button className="studioPrimary" onClick={() => setRulesWizard('new')}>
+              <FilePlus2 />새 취업규칙 / 개정안 작성
+            </Button>
+          )
+        ) : step === -1 ? (
           <Button className="studioPrimary" onClick={() => begin()}>
             <FilePlus2 />새 근로계약서
           </Button>
@@ -386,22 +412,89 @@ export function ContractsPage({ payroll,companyName,
       </div>
       <div className="moduleTabs">
         <Button
-          className={!delivery || step >= 0 ? 'active' : ''}
-          aria-pressed={!delivery || step >= 0}
+          className={!rulesMode && (!delivery || step >= 0) ? 'active' : ''}
+          aria-pressed={!rulesMode && (!delivery || step >= 0)}
           onClick={() => changeView(false)}
         >
           근로계약서
         </Button>
         <Button
-          className={delivery && step < 0 ? 'active' : ''}
-          aria-pressed={delivery && step < 0}
+          className={!rulesMode && delivery && step < 0 ? 'active' : ''}
+          aria-pressed={!rulesMode && delivery && step < 0}
           onClick={() => changeView(true)}
         >
           교부 현황
         </Button>
-        <Button disabled={step>=0||pending} onClick={()=>setResigning(true)}>사직서</Button>
+        <Button disabled={step>=0||pending} onClick={()=>{setRulesMode(false);setRulesWizard(null);setResigning(true)}}>사직서</Button>
+        <Button
+          className={rulesMode ? 'active' : ''}
+          aria-pressed={rulesMode}
+          disabled={step >= 0 || pending}
+          onClick={() => {
+            reset()
+            setRulesMode(true)
+            setRulesWizard(null)
+          }}
+        >
+          취업규칙
+        </Button>
       </div>
-      {step === -1 && (
+      {rulesMode && (
+        <section className="panel" aria-label="취업규칙 작성">
+          <div className="studioNote" style={{ marginBottom: 16 }}>
+            서류작성에서 작성·저장 → 회사정보 &gt; 취업규칙 보관 → 급여설정 &gt; 취업규칙 기준 대조 → 연간업무관리 7단계 절차 추적
+          </div>
+          {messages}
+          {rulesWizard ? (
+            <Suspense fallback={<p>취업규칙 작성 마법사를 불러오는 중…</p>}>
+              <RulesWizard
+                doc={rulesWizard === 'new' ? undefined : rulesWizard}
+                service={payroll}
+                onClose={() => setRulesWizard(null)}
+                onSaved={async () => {
+                  setRulesWizard(null)
+                  await loadWorkRules()
+                  say('취업규칙을 회사정보 > 취업규칙에 저장했습니다. 급여설정 > 취업규칙에서 기준값을 대조하고 연간업무관리에서 7단계 절차를 추적하세요.')
+                }}
+              />
+            </Suspense>
+          ) : (
+            <div style={{ display: 'grid', gap: 12 }}>
+              {workRulesDocs.length === 0 ? (
+                <p>저장된 취업규칙 문서가 없습니다. 상단의 &apos;새 취업규칙 / 개정안 작성&apos;으로 시작하세요.</p>
+              ) : (
+                workRulesDocs.map((d) => (
+                  <article
+                    key={d.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                      flexWrap: 'wrap',
+                      padding: '14px 16px',
+                      border: '1px solid var(--border)',
+                      borderRadius: 8,
+                      background: '#fff',
+                    }}
+                  >
+                    <div>
+                      <strong>{d.title}</strong>
+                      <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                        v{d.version} · {d.status === 'Draft' ? '초안' : d.status} · 시행 {d.effectiveDate || '미정'}
+                      </div>
+                    </div>
+                    <Button variant="outline" onClick={() => setRulesWizard(d)}>
+                      이 문서 기반 개정안 작성
+                    </Button>
+                  </article>
+                ))
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {!rulesMode && step === -1 && (
         <Registry
           key={String(delivery) + scope}
           employees={employees}
@@ -424,7 +517,7 @@ export function ContractsPage({ payroll,companyName,
           {messages}
         </Registry>
       )}
-      {step >= 0 && (
+      {!rulesMode && step >= 0 && (
         <Studio
           title={locked ? letter.terms.title : '근로계약서 작성'}
           steps={batch && !letter ? [steps[0], '대상·내용 검토', '초안 저장'] : steps}

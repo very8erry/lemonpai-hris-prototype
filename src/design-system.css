@@ -190,8 +190,14 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .annualCharts>div { background:#fff;padding:0 4px; }
 .chartLegend { gap:14px;font-size:10px;color:#71717a;margin:8px 0 20px; }
 .policy-MOEL_STANDARD, .policy-COMPANY_OPERATION, .policy-TECH_OPERATION, .policy-BYLAW { padding:3px 7px;border-radius:5px;font-size:10px; }
-.monthPicker { gap:6px;min-width:158px; }
-.monthPicker [data-slot=native-select] { width:auto; }
+.monthPicker { display:inline-flex;align-items:center;gap:6px;min-width:0!important;width:auto; }
+.monthPicker [data-slot=native-select] { width:auto;min-width:0; }
+.calendarNavGroup { display:inline-flex;align-items:center;gap:6px; }
+.calendarNavGroup [data-slot=button],.calendarNavGroup [data-slot=native-select],.calendarActionGroup [data-slot=button] { height:36px;min-height:36px; }
+.calendarActionGroup { display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding-left:14px;border-left:1px solid var(--border); }
+.dateRangeGroup { display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:0 0 auto; }
+.dateRangeGroup .rangeMark { display:inline-block!important;margin:0 2px;color:#64748b;font-size:13px;flex:0 0 auto; }
+.inlineFields .excludeOffLabel { display:inline-flex;align-items:center;gap:6px;margin-left:10px; }
 .calendarGrid { gap:8px; }
 .calendarGrid>div { border-color:var(--border);border-radius:7px; }
 .calendarGrid .weekendMarker { background:#eff6ff;color:#2563eb; }
@@ -691,6 +697,7 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
   padding-inline: 16px;
 }
 .filters,
+.filters.six,
 .filters.coreFilters,
 .filters.attendanceFilters,
 .filters.dailyFilters {
@@ -757,4 +764,46 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
     flex: 1 1 calc(50% - 4px);
     max-width: none;
   }
+  .calendarActionGroup {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Gantt single-day symbol clarity & legend badge alignment */
+.ganttDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+}
+.ganttDot.planned {
+  color: #1e3a8a;
+}
+.ganttDot.waiting {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #78350f;
+}
+.ganttDot.late {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #fff;
+}
+.ganttBar.singleDay {
+  padding: 0 2px;
+  font-size: 11px;
+}
+.workToolbar > [data-slot='input'],
+.workToolbar > [data-slot='native-select'],
+.workToolbar .workDateGroup [data-slot='native-select'] {
+  min-height: 38px;
+  height: 38px;
 }

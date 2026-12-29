@@ -49,6 +49,7 @@ export function GanttTimeline({
   const monthStart = `${month}-01`
   const monthEnd = `${month}-${String(daysInMonth).padStart(2, '0')}`
   const cutoffDay = month === DEMO_WORK_CUTOFF.slice(0, 7) ? Number(DEMO_WORK_CUTOFF.slice(8)) : null
+  const referenceDate = cutoffDay ? DEMO_WORK_CUTOFF : today
 
   const days = useMemo(
     () =>
@@ -97,7 +98,7 @@ export function GanttTimeline({
           !!e.work && e.work.applicability !== '적용 제외' &&
           !['완료', '취소'].includes(e.work.status) &&
           !['완료', '취소'].includes(s.status) &&
-          s.endDate < today
+          s.endDate < referenceDate
         out.push({
           id: `${e.id}-${s.id}`,
           eventId: e.id,
@@ -121,7 +122,7 @@ export function GanttTimeline({
       }
     }
     return out
-  }, [events, monthStart, monthEnd, today, filterByDay, selectedDate])
+  }, [events, monthStart, monthEnd, referenceDate, filterByDay, selectedDate])
 
   const doneCount = rows.filter((r) => r.status === '완료').length
   const heading =
@@ -151,19 +152,23 @@ export function GanttTimeline({
         </div>
         <div className="ganttLegend">
           <span>
-            <i className="ganttDot done" />
+            <i className="ganttDot done">✓</i>
             완료
           </span>
           <span>
-            <i className="ganttDot working" />
+            <i className="ganttDot working">▶</i>
             진행중
           </span>
           <span>
-            <i className="ganttDot planned" />
+            <i className="ganttDot waiting">◷</i>
+            대기
+          </span>
+          <span>
+            <i className="ganttDot planned">○</i>
             예정
           </span>
           <span>
-            <i className="ganttDot late" />
+            <i className="ganttDot late">!</i>
             지연
           </span>
         </div>
@@ -212,6 +217,14 @@ export function GanttTimeline({
                       ? 'working'
                       : 'planned'
             const spanDays = r.endCol - r.startCol + 1
+            const singleDaySymbol: Record<string, string> = {
+              done: '✓',
+              working: '▶',
+              waiting: '◷',
+              planned: '○',
+              cancelled: '×',
+            }
+            const daySymbol = r.late ? '!' : singleDaySymbol[barState] ?? '○'
             return (
               <Fragment key={r.id}>
               {(grouped || !payroll) && rows[index-1]?.eventId!==r.eventId &&
@@ -248,14 +261,14 @@ export function GanttTimeline({
                   ))}
                   <button
                     type="button"
-                    className={`ganttBar ${barState} ${r.late ? 'late' : ''} ${r.continuesBefore ? 'contBefore' : ''} ${r.continuesAfter ? 'contAfter' : ''}`}
+                    className={`ganttBar ${barState} ${r.late ? 'late' : ''} ${spanDays < 2 ? 'singleDay' : ''} ${r.continuesBefore ? 'contBefore' : ''} ${r.continuesAfter ? 'contAfter' : ''}`}
                     style={{ gridColumn: `${r.startCol} / ${r.endCol + 1}`, gridRow: 1 }}
                     onClick={() => onSelectStage(r.eventId, r.stageId)}
                     title={`${r.eventTitle} · ${r.stageTitle}\n${r.startDate} ~ ${r.endDate}\n${r.status}${r.late ? ' · 지연' : ''}${r.owner ? ` · ${r.owner}` : ''}`}
                     aria-label={`${r.stageTitle} ${r.startDate} ~ ${r.endDate} ${r.status}`}
                   >
                     <span>
-                      {spanDays >= 2 ? r.groupLabel : r.status === '완료' ? '✓' : '·'}
+                      {spanDays >= 2 ? r.groupLabel : daySymbol}
                     </span>
                   </button>
                 </div>

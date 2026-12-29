@@ -359,8 +359,7 @@ export function RulesWizard({
             </label>
           </div>
           <div className="studioNote">
-            원본 보존 · 급여 설정의 제도 메뉴에 새 검토 건으로 저장됩니다. 의견청취·불이익 변경 동의와
-            신고·게시 절차는 별도로 진행하세요.
+            원본 보존 · 회사정보 &gt; 취업규칙에 새 검토 건으로 저장되며, 급여설정 &gt; 취업규칙에서 기준값을 대조하고 연간업무관리에서 7단계 절차를 추적합니다. 의견청취·불이익 변경 동의와 신고·게시 절차는 별도로 진행하세요.
           </div>
           <details>
             <summary>개정안 전체 편집 · {after.length.toLocaleString()}자</summary>
