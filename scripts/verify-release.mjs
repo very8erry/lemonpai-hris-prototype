@@ -37,7 +37,7 @@ const checks=[
   ['브라우저 title 버전 일치', index.includes(`HR Training Lab v${version}`), 'index.html title'],
   ['급여 안 근태 관리', !app.includes('>근태</Nav>') && !app.includes('<AttendancePage') && payroll.includes("['attendance','근태']") && payroll.includes("{view==='attendance'&&<AttendancePage service={service} employees={employees}/>") && app.includes("attendance={view==='attendance'}"), '급여 하위 근태 편집 및 업로드 경로'],
   ['급여 활성 메뉴', app.includes("active={view==='payroll'||view==='attendance'}") && app.includes(">급여</Nav>") && app.includes("{(view==='payroll'||view==='attendance')&&<PayrollPage"), 'App.tsx payroll and attendance route/nav'],
-  ['일용직 활성 메뉴', /<Nav[^>]*view==='daily'[\s\S]*?>일용직/.test(app) && app.includes("{view==='daily'&&<DailyWorkerPage"), 'App.tsx daily route/nav'],
+  ['급여 안 일용직 관리', !app.includes('>일용직</Nav>') && !app.includes('<DailyWorkerPage') && payroll.includes("['daily','일용직 급여']") && payroll.includes("{view==='daily'&&<DailyWorkerPage"), '급여 하위 일용직 명부·근무·수당·신고 경로'],
   ['근태/급여 disabled 잔존 없음', !/근태[^\n]{0,120}disabled/.test(app) && !/급여[^\n]{0,120}disabled/.test(app), 'active modules must not be disabled'],
   ['Payroll 필수 탭', ['급여 입력','급여 조회','근태','연차','일용직 급여','퇴직정산','연말정산','원천세 신고'].every(x=>payroll.includes(x)), 'PayrollPage required tabs'],
   ['WFM 필수 탭', ['근태 조회','>연차</Button>'].every(x=>attendance.includes(x)), 'AttendancePage required tabs'],

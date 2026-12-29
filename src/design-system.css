@@ -126,7 +126,12 @@ tfoot td { background:#fafafa;border-top:1px solid var(--border);font-size:12px;
 .tableColumnToolbar { margin:12px 0 4px; }
 .tableColumnToolbar>button { min-height:30px;padding:5px 10px;font-size:11px;color:#71717a; }
 .tableColumnToolbar>button::before { content:'≡';font-size:14px;line-height:1; }
-[data-slot=button].columnSort, button.columnSort { min-height:0;height:auto;border:0;background:transparent;box-shadow:none;font-size:10px;color:#a1a1aa;padding:0 3px!important; }
+[data-slot=button].columnSort, button.columnSort { min-height:0;height:auto;border:0;background:transparent;box-shadow:none;font-size:13px;line-height:1;color:#71717a;padding:1px 4px!important;vertical-align:middle;border-radius:4px; }
+[data-slot=button].columnSort:hover, button.columnSort:hover { background:#f4f4f5;color:#18181b; }
+[data-slot=button].issueOrder, button.issueOrder { display:inline-flex;align-items:center;justify-content:center;min-height:0;height:auto;width:auto;border:0;background:transparent;box-shadow:none;font-size:12px;font-weight:700;line-height:1;color:#71717a;margin-left:4px;padding:2px 4px!important;vertical-align:middle;border-radius:4px;cursor:pointer; }
+[data-slot=button].issueOrder:hover, button.issueOrder:hover { background:#f4f4f5;color:#18181b; }
+table td [data-slot=button]:not([data-variant=link]):not(.linkButton):not(.memoReference):not([data-variant=ghost]):not(.columnSort):not(.issueOrder),
+table td button.smallButton { min-height:28px;height:28px;padding:3px 9px;font-size:11.5px;border-radius:6px;gap:4px; }
 .confirmedRow, .confirmedRow:hover { background:#f0fdf4; }
 .confirmedRow .frozenColumn { background:#f0fdf4; }
 .confirmedMark { color:#15803d;font-size:11px;font-weight:500; }

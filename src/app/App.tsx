@@ -11,7 +11,7 @@ import {AnnualBoard} from '../modules/entitlements/AnnualBoard'
 import {WorkSchedulePage} from '../modules/operations/WorkSchedulePage'
 import {describeAudit} from './auditDescription'
 import {NoticeBoard} from '../modules/operations/WorkRulesPanel'
-import { LayoutDashboard, Users, CalendarDays, Wallet, HardHat, Building2, ScrollText, BriefcaseBusiness, HeartHandshake, PanelLeft, FlaskConical, CircleUserRound, ChevronRight, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, Users, CalendarDays, Wallet, Building2, ScrollText, BriefcaseBusiness, HeartHandshake, PanelLeft, FlaskConical, CircleUserRound, ChevronRight, type LucideIcon } from 'lucide-react'
 import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { NativeSelect } from '../components/ui/native-select'
@@ -27,7 +27,6 @@ import { IndexedDbHrRepository } from '../infrastructure/db/indexedDb'
 import { EmployeeDetail } from '../modules/core-hr/EmployeeDetail'
 import { statusLabel } from '../modules/core-hr/labels'
 import { HrService } from '../modules/core-hr/hrService'
-import { DailyWorkerPage } from '../modules/payroll/DailyWorkerPage'
 import { PayrollPage } from '../modules/payroll/PayrollPage'
 import { PayrollService } from '../modules/payroll/payrollService'
 import type { LeaveCase } from '../domain/types'
@@ -45,7 +44,7 @@ const repository = new IndexedDbHrRepository()
 const service = new HrService(repository)
 const payrollService = new PayrollService(repository)
 
-type View = 'simulation' | 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'daily' | 'company' | 'regulatoryTracker' | 'recruiting' | 'recruitingLocal' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
+type View = 'simulation' | 'contracts' | 'performance' | 'dashboard' | 'employees' | 'audit' | 'attendance' | 'payroll' | 'company' | 'regulatoryTracker' | 'recruiting' | 'recruitingLocal' | 'welfare' | 'notices' | 'workSchedule' | 'annualBoard' | 'issues'
 
 export default function App() {
   const [leaveCases,setLeaveCases]=useState<LeaveCase[]>([])
@@ -146,8 +145,7 @@ export default function App() {
         <Nav active={view==='issues'} onClick={()=>setView('issues')}>수시업무관리</Nav>
         <Nav active={view==='employees'} onClick={()=>{setView('employees');setSelectedId(null)}}>직원 관리</Nav>
         <Nav active={view==='contracts'} onClick={()=>{setContractEmployee('');setContractDoc('');setView('contracts')}}>서류작성</Nav>
-        <Nav active={view==='payroll'||view==='attendance'} onClick={()=>setView('payroll')}>급여</Nav>
-        <Nav active={view==='daily'} onClick={()=>setView('daily')}>일용직</Nav>
+        <Nav active={view==='payroll'||view==='attendance'} onClick={()=>setView('attendance')}>급여</Nav>
         <Nav active={view==='company'} onClick={()=>setView('company')}>회사정보</Nav>
         <Nav active={view==='regulatoryTracker'} onClick={()=>setView('regulatoryTracker')} badge={trackerUnread>0?String(trackerUnread):undefined}>업무 변동 추적</Nav>
         <Nav active={view==='audit'} onClick={()=>{setView('audit');void refresh()}}>로그</Nav>
@@ -175,7 +173,6 @@ export default function App() {
       {showRegister&&<EmployeeRegistrationModal loadPolicies={async()=>(await payrollService.operations()).policyDocuments} organizations={organizations} onClose={()=>setShowRegister(false)} onSave={async data=>{await service.registerEmployee(data);setShowRegister(false);await refresh()}}/>}
       {view==='employees'&&selected&&<EmployeeDetail payroll={payrollService} letterRepo={repository.letters()} companyId={company?.id??''} openLetters={doc=>{setContractDoc(doc??'');setContractEmployee(selected.employmentId);setView('contracts')}} service={service} employee={selected} employees={employees} organizations={organizations} onBack={()=>setSelectedId(null)} onChanged={async(message)=>{await refresh();setDataRevision(v=>v+1);setNotice(message)}}/>}
       {(view==='payroll'||view==='attendance')&&<PayrollPage attendanceOpen={view==='attendance'} onAttendance={open=>setView(open?'attendance':'payroll')} key={dataRevision} service={payrollService} onNotice={setNotice} employees={employees} organizations={organizations}/>}
-      {view==='daily'&&<DailyWorkerPage key={dataRevision} service={payrollService} organizations={organizations} onNotice={setNotice}/>} 
       {view==='company'&&<CompanyInfoPage employees={employees} service={payrollService} onNotice={m=>{void refresh();setNotice(m)}}/>}
       {view==='recruiting'&&<EnterpriseAtsPage key={dataRevision}/>}
       {view==='recruitingLocal'&&<RecruitingPage key={dataRevision} service={payrollService} organizations={organizations} onChanged={refresh} heading="채용 (로컬)"/>}
@@ -184,7 +181,7 @@ export default function App() {
   </div></HistorySyncContext.Provider>
 }
 
-const navIcons:Record<string,LucideIcon>={'시뮬레이션':FlaskConical,'서류작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'급여':Wallet,'일용직':HardHat,'회사정보':Building2,'업무 변동 추적':Radar,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'채용 (로컬)':BriefcaseBusiness,'복지':HeartHandshake}
+const navIcons:Record<string,LucideIcon>={'시뮬레이션':FlaskConical,'서류작성':FileSignature,'인사평가':ClipboardCheck,'업무일정':CalendarDays,'대시보드':LayoutDashboard,'직원 관리':Users,'급여':Wallet,'회사정보':Building2,'업무 변동 추적':Radar,'공지게시판':ScrollText,'로그':ScrollText,'채용':BriefcaseBusiness,'채용 (로컬)':BriefcaseBusiness,'복지':HeartHandshake}
 function Nav({active,onClick,children,badge}:{active:boolean;onClick:()=>void;children:string;badge?:string}) {
   const Icon=navIcons[children]??LayoutDashboard
   return <Button variant="ghost" className={`nav ${active?'active':''}`} aria-current={active?'page':undefined} onClick={onClick}>
