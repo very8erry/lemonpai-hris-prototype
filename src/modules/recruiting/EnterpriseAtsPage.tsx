@@ -1,3 +1,4 @@
+import { CertificatePanel } from "./CertificatePanel"
 import { useMemo, useState } from 'react'
 import {
   BarChart3,
@@ -712,6 +713,15 @@ export function EnterpriseAtsPage() {
                 블라인드 잠금 {selectedCandidate.blindLocked ? '해제' : '설정'}
               </Button>
             </div>
+            <CertificatePanel key={selectedCandidate.id} entries={selectedCandidate.certificates ?? []}
+              locked={selectedCandidate.blindLocked || selectedCandidate.retentionDaysLeft <= 0}
+              save={(certificates) => {
+                const next = { ...state, candidates: state.candidates.map(c =>
+                  c.id === selectedCandidate.id ? { ...c, certificates } : c) }
+                if (!saveEnterpriseAtsState(next)) return false
+                setState(next)
+                return true
+              }} />
           </div>
         </Modal>
       )}
