@@ -62,6 +62,7 @@ export interface AtsScorecard {
 }
 
 export interface AtsCandidate {
+  certificates?: import('./certificate').Certificate[]
   id: string
   name: string
   jobId: string
@@ -178,12 +179,13 @@ export function loadEnterpriseAtsState(): EnterpriseAtsState {
   }
 }
 
-export function saveEnterpriseAtsState(state: EnterpriseAtsState): void {
-  if (typeof window === 'undefined' || !window.localStorage) return
+export function saveEnterpriseAtsState(state: EnterpriseAtsState): boolean {
+  if (typeof window === 'undefined') return false
   try {
     window.localStorage.setItem(ATS_STORAGE_KEY, JSON.stringify(state))
+    return true
   } catch {
-    // Ignore storage quota errors
+    return false
   }
 }
 
