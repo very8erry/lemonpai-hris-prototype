@@ -507,21 +507,93 @@ export function buildPortfolio() {
     .dim-bg > div { border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px; font-size: 12px; font-weight: 600; }
     .dim-scrim { position: absolute; inset: 0; background: rgba(24, 24, 27, 0.5); pointer-events: none; }
     .dim-fg { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+      margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .hero-stat {
+      background: var(--recessed); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px;
+    }
+    .hero-stat strong {
+      display: block; font-size: 16px; font-weight: 700; color: var(--fg);
+      letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+    }
+    .hero-stat span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .svg-wrap { width: 100%; }
     a.url { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
     a.url:hover { color: var(--fg); }
     @media (max-width: 680px) {
       .wrap { padding: 20px 14px 48px; }
       .card { padding: 20px 18px; }
-      .grid-2, .grid-3, .grid-4, .dim-fg { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .hero-stats, .dim-fg { grid-template-columns: 1fr; }
       .ba-row { grid-template-columns: 1fr; }
       .ba-arrow { transform: rotate(90deg); height: 18px; }
       .dim-bg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @page { size: A4 portrait; margin: 11mm 12mm; }
     @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      :root, [data-theme="dark"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --recessed: #f5f5f4;
+        --fg: #18181b;
+        --fg-sub: #3f3f46;
+        --muted: #52525b;
+        --border: #d4d4d8;
+        --border-strong: #a1a1aa;
+        --soft: #f4f4f5;
+        --ink: #18181b;
+        --ink-fg: #ffffff;
+        --primary: #3b5bdb;
+        --shadow-sm: none;
+      }
       .no-print { display: none !important; }
-      body { background: #fff; color: #18181b; }
-      .card { break-inside: avoid; border-color: #d4d4d8; box-shadow: none; }
+      body { background: #fff !important; color: #18181b !important; font-size: 11px; line-height: 1.5; }
+      .wrap { max-width: 100%; padding: 0; gap: 12px; }
+      .card {
+        padding: 15px 17px; border-radius: 10px; border: 1px solid #d4d4d8;
+        box-shadow: none; break-inside: auto;
+      }
       .sec-block { display: block !important; }
+      .sec-head { padding-bottom: 8px; margin-bottom: 11px; break-after: avoid; }
+      h1 { font-size: 18.5px; margin: 6px 0 5px; }
+      h2 { font-size: 14.5px; break-after: avoid; }
+      h3 { font-size: 12px; margin-bottom: 5px; break-after: avoid; }
+      p, li { font-size: 11px; line-height: 1.48; }
+      .body-sm { font-size: 11px; line-height: 1.48; }
+      .small { font-size: 10.5px; }
+      code { font-size: 10px; padding: 0.5px 4px; }
+      .hero-stats { margin-top: 11px; padding-top: 10px; gap: 8px; break-inside: avoid; }
+      .hero-stat { padding: 8px 10px; }
+      .hero-stat strong { font-size: 13px; }
+      .hero-stat span { font-size: 10px; }
+      .tldr { padding: 9px 12px; margin-bottom: 11px; font-size: 11.5px; break-inside: avoid; break-after: avoid; }
+      .ba-list { gap: 7px; }
+      .ba-row { gap: 7px; break-inside: avoid; }
+      .ba-cell { padding: 8px 10px; font-size: 11px; line-height: 1.45; }
+      .subcard { padding: 10px 12px; break-inside: avoid; }
+      .grid-2 { gap: 10px; }
+      .grid-3 { gap: 8px; break-inside: avoid; }
+      .grid-4 { gap: 8px; break-inside: avoid; }
+      .kpis { gap: 8px; margin: 8px 0; break-inside: avoid; }
+      .kpi { padding: 8px 10px; }
+      .kpi strong { font-size: 16px; }
+      table { font-size: 10.5px; }
+      th, td { padding: 6px 8px; }
+      tr { break-inside: avoid; }
+      .mini-note { padding: 7px 10px; font-size: 10.5px; break-inside: avoid; }
+      .scroll-x { overflow: visible !important; }
+      svg { min-width: 0 !important; width: 100% !important; height: auto !important; }
+      .svg-wrap { break-inside: avoid; }
+      details.appendix-item { padding: 10px 12px; }
+      details.appendix-item:not([open]) { display: none !important; }
+      details.appendix-item > summary > span:last-child { display: none !important; }
+      body.print-summary-only details.appendix-item { display: none !important; }
+      body.print-with-appendix details.appendix-item:first-of-type { break-before: page; }
+      .ia-node { padding: 5px 8px; font-size: 10.5px; break-inside: avoid; }
+      .dim-stage { break-inside: avoid; }
     }
   </style>
 </head>
@@ -549,7 +621,27 @@ export function buildPortfolio() {
         </div>
         <div class="no-print badges">
           <button id="themeBtn" type="button" class="btn">테마 전환</button>
-          <button id="printBtn" type="button" class="btn">PDF 인쇄 / 저장</button>
+          <button id="printSummaryBtn" type="button" class="btn">PDF 저장 (핵심 본문)</button>
+          <button id="printFullBtn" type="button" class="btn">PDF 저장 (부록 포함)</button>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>336명 · 21개월</strong>
+          <span>가상 원장 규모 (입퇴사·휴직·정산)</span>
+        </div>
+        <div class="hero-stat">
+          <strong>${totalActive} / ${totalMenus}개 메뉴</strong>
+          <span>워크스페이스·확장 모듈 설계</span>
+        </div>
+        <div class="hero-stat">
+          <strong>4건 핵심 사례</strong>
+          <span>정합성 · 업무흐름 · 진입 · 대사</span>
+        </div>
+        <div class="hero-stat">
+          <strong>실시간 체험 가능</strong>
+          <span>설치 없이 브라우저에서 직접 검증</span>
         </div>
       </div>
 
@@ -618,7 +710,7 @@ export function buildPortfolio() {
         </div>
       </div>
 
-      <div style="margin-top: 18px;">
+      <div class="svg-wrap" style="margin-top: 16px;">
         <div class="row" style="margin-bottom: 8px;">
           <h3>HR 핵심 업무 흐름도</h3>
           <span class="small muted">공통 기준 · 기준 원장 · 지급 · 감사 분리</span>
@@ -961,7 +1053,7 @@ export function buildPortfolio() {
           <div class="eyebrow">06 · 역할 분담 · 설계 부록</div>
           <h2>역할 분담 및 설계 산출물 (IA · ERD)</h2>
         </div>
-        <span class="small muted">PDF 인쇄 시 부록 자동 펼침</span>
+        <span class="small muted no-print">부록 포함 인쇄는 상단 [PDF 저장 (부록 포함)] 이용</span>
       </div>
 
       <div class="grid-2" style="margin-bottom: 16px;">
@@ -1112,19 +1204,29 @@ export function buildPortfolio() {
 
       const appendices = document.querySelectorAll('.appendix-item');
       let openStates = [];
-      const openAll = () => {
+      const preparePrint = (includeAppendices) => {
         openStates = Array.from(appendices).map((d) => d.open);
-        appendices.forEach((d) => (d.open = true));
+        document.body.classList.remove('print-summary-only', 'print-with-appendix');
+        if (includeAppendices) {
+          document.body.classList.add('print-with-appendix');
+          appendices.forEach((d) => (d.open = true));
+        } else {
+          document.body.classList.add('print-summary-only');
+        }
       };
-      const restoreAll = () => {
+      const restoreAfterPrint = () => {
+        document.body.classList.remove('print-summary-only', 'print-with-appendix');
         appendices.forEach((d, i) => {
           if (openStates[i] !== undefined) d.open = openStates[i];
         });
       };
-      window.addEventListener('beforeprint', openAll);
-      window.addEventListener('afterprint', restoreAll);
-      document.getElementById('printBtn')?.addEventListener('click', () => {
-        openAll();
+      window.addEventListener('afterprint', restoreAfterPrint);
+      document.getElementById('printSummaryBtn')?.addEventListener('click', () => {
+        preparePrint(false);
+        window.print();
+      });
+      document.getElementById('printFullBtn')?.addEventListener('click', () => {
+        preparePrint(true);
         window.print();
       });
     })();
