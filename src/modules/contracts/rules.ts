@@ -2,7 +2,7 @@ import type { PolicyDocument } from '../operations/operations'
 import { workRuleSteps } from '../../infrastructure/db/workRulesSeed'
 
 export const practices = [
-  ['교대근로', '2주 단위 탄력적 근로시간제', '선택적 근로시간제', '해당 없음', '잘 모르겠음'],
+  ['교대근로', '2주 단위 탄력적 근로시간제', '선택적 근로시간제', '일반·통상근무 (해당 없음)'],
   [
     '승급(호봉)',
     '가족수당',
@@ -14,7 +14,7 @@ export const practices = [
   ],
 ]
 export function toggleChoice(chosen: string[], item: string) {
-  const exclusive = (s: string) => ['해당 없음', '잘 모르겠음'].includes(s)
+  const exclusive = (s: string) => s.includes('해당 없음')
   if (chosen.includes(item)) return chosen.filter((v) => v !== item)
   return exclusive(item) ? [item] : [...chosen.filter((v) => !exclusive(v)), item]
 }
@@ -155,14 +155,6 @@ export function reviewRules(text: string, selected: string[], day: number): Chec
       evidence: hit ? [hit.here, hit.line.slice(0, 156)].join(' · ') : '',
     })
   }
-  if (selected.includes('잘 모르겠음'))
-    checks.push({
-      label: '근무형태 미정',
-      law: '사업장 선택',
-      ok: false,
-      note: '교대·탄력·선택근무의 실제 운영 여부를 확인하세요.',
-      evidence: '',
-    })
   const pay = /지급일.{0,22}매월\s*(\d{1,2})일/
   const payday = body.match(pay)
   checks.push({

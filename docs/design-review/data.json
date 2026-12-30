@@ -5687,7 +5687,7 @@
     },
     {
       "file": "src/modules/contracts/rules.ts",
-      "sha256": "6c132c4062a1cf5e5c9f9cf2a38f298229d8c4248c9a612214cc054bfc0273dd"
+      "sha256": "64af30808ed5e1687121fe57f540d85f1671e58df88f1479cfddaabf399337ac"
     },
     {
       "file": "src/modules/contracts/RulesWizard.tsx",

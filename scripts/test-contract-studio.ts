@@ -31,7 +31,7 @@ const before = await repo.exportDatabase()
 const existing = before.data.policyDocuments.find((d) => d.id === 'WORK-RULES-202610')!
 const text = existing.contents
 assert.equal((text.match(/^\s*(법정·기본|회사보호|300인\+ IT)\s+제\d+조\(/gm) ?? []).length, 95)
-assert.deepEqual(toggleChoice(['교대근로'], '잘 모르겠음'), ['잘 모르겠음'])
+assert.deepEqual(toggleChoice(['교대근로'], '일반·통상근무 (해당 없음)'), ['일반·통상근무 (해당 없음)'])
 assert.deepEqual(toggleChoice(['해당 없음'], '승급(호봉)'), ['승급(호봉)'])
 const checks = reviewRules(
   text,
