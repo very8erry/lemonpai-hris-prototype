@@ -441,7 +441,7 @@ export function buildPortfolioDeck() {
     <section class="slide current" data-slide="1">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">B2B SaaS · HRIS Product Manager Portfolio</div>
+          <div class="eyebrow">B2B SaaS · HRIS PM 포트폴리오</div>
           <h2>lemonpAI HRIS — 가상 원장 기반 인사·급여 정합성 설계</h2>
         </div>
         <span class="slide-meta">01 / ${totalSlides} · v${escapeHtml(version)} · ${escapeHtml(updated)}</span>
@@ -465,33 +465,33 @@ export function buildPortfolioDeck() {
             </div>
           </div>
 
-          <!-- 3-Circle Venn Intersection (mathematically centered inside each crescent) -->
+          <!-- 3-Circle Venn Intersection (mathematically centered inside each open crescent) -->
           <svg viewBox="0 0 520 400" role="img" aria-label="규정 기준, 단일 인사원장, 급여 검증 핵심 교집합">
             <rect x="6" y="6" width="508" height="388" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-            <text x="260" y="32" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.06em">CORE DESIGN INTERSECTION</text>
+            <text x="260" y="32" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.04em">핵심 설계 교집합</text>
 
-            <!-- Top Circle (center 260,144 r=98; visible crescent y=46..176 -> mid y=111) -->
+            <!-- Top Circle (center 260,144 r=98; visible y=46..176 -> midpoint 111) -->
             <circle cx="260" cy="144" r="98" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
             ${icon('scale', 260, 88, 'var(--amber)', 1.0)}
             <text x="260" y="119" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
             <text x="260" y="137" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
 
-            <!-- Bottom Left Circle (center 180,264 r=98; visible crescent x=82..218 -> mid 150, y=198..362 -> mid 280) -->
+            <!-- Bottom Left Circle (center 180,264 r=98; open zone x=82..242 -> mid 162, y=176..352 -> mid 264) -->
             <circle cx="180" cy="264" r="98" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
-            ${icon('users', 150, 256, 'var(--accent)', 1.0)}
-            <text x="150" y="287" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
-            <text x="150" y="305" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
+            ${icon('users', 162, 240, 'var(--accent)', 1.0)}
+            <text x="162" y="271" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
+            <text x="162" y="289" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
 
-            <!-- Bottom Right Circle (center 340,264 r=98; mirror x=370, mid y=280) -->
+            <!-- Bottom Right Circle (center 340,264 r=98; mirror open zone mid 358, mid y=264) -->
             <circle cx="340" cy="264" r="98" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
-            ${icon('shield', 370, 256, 'var(--teal)', 1.0)}
-            <text x="370" y="287" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
-            <text x="370" y="305" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
+            ${icon('shield', 358, 240, 'var(--teal)', 1.0)}
+            <text x="358" y="271" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
+            <text x="358" y="289" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
 
             <!-- Center Core Intersection Badge (center 260,222 r=46) -->
             <circle cx="260" cy="222" r="46" fill="var(--navy)" stroke="var(--surface)" stroke-width="3.5"/>
-            <text x="260" y="218" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
-            <text x="260" y="236" text-anchor="middle" fill="var(--navy-fg)" opacity="0.84" font-size="10.5" font-weight="600">정합성 코어</text>
+            <text x="260" y="217" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
+            <text x="260" y="234" text-anchor="middle" fill="var(--navy-fg)" opacity="0.84" font-size="10.5" font-weight="600">정합성 코어</text>
           </svg>
         </div>
       </div>
@@ -506,10 +506,10 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="2">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">01 · Problem Definition &amp; Differentiation</div>
+          <div class="eyebrow">01 · 문제 정의 및 차별화</div>
           <h2>기존 HRIS의 한계와 lemonpAI 핵심 차별 설계</h2>
         </div>
-        <span class="slide-meta">02 / ${totalSlides} · AS-IS → TO-BE</span>
+        <span class="slide-meta">02 / ${totalSlides} · 기존 한계 → 개선</span>
       </div>
 
       <div class="slide-visual">
@@ -556,8 +556,8 @@ export function buildPortfolioDeck() {
           <rect x="612" y="160" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.5"/>
           <circle cx="648" cy="195" r="18" fill="var(--teal-soft)"/>
           ${icon('sync', 648, 195, 'var(--teal)', 0.8)}
-          <text x="680" y="188" fill="var(--teal)" font-size="13" font-weight="800">취업규칙 자동 작성 + 원문 키워드 시스템 대조</text>
-          <text x="680" y="208" fill="var(--fg-sub)" font-size="11">4개 메뉴 단일 원문 공유 · 불일치 바로 알림 · 개정 7단계 일정 연동</text>
+          <text x="680" y="188" fill="var(--teal)" font-size="13" font-weight="800">법령 기반 취업규칙 자동 작성 · 시스템 설정 반영</text>
+          <text x="680" y="208" fill="var(--fg-sub)" font-size="11">법령 테두리 안에서 안전하게 자동 생성하고 핵심 키워드를 회사 설정에 연계</text>
 
           <!-- Row 3 -->
           <rect x="40" y="242" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
@@ -603,10 +603,10 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="3">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">02 · System Integration Map</div>
+          <div class="eyebrow">02 · 전체 시스템 연계</div>
           <h2>인사·고용 원장 중심 6대 업무 연계 구조</h2>
         </div>
-        <span class="slide-meta">03 / ${totalSlides} · System Overview</span>
+        <span class="slide-meta">03 / ${totalSlides} · 전체 구조</span>
       </div>
 
       <div class="slide-visual">
@@ -720,7 +720,7 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="4">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">03 · Feature Data Lineage</div>
+          <div class="eyebrow">03 · 기능별 데이터 흐름</div>
           <h2>대표 기능별 업무·데이터 연계 흐름</h2>
         </div>
         <span class="slide-meta">04 / ${totalSlides} · 기능별 분기·합류</span>
@@ -822,7 +822,7 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="5">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">04 · Case 1 · Attendance–Payroll Cross-Check</div>
+          <div class="eyebrow">04 · 대표 사례 1 · 근태·급여 크로스체크</div>
           <h2>근태 마감 크로스체크 및 4대보험 재검토 대상 선별</h2>
         </div>
         <span class="slide-meta">05 / ${totalSlides} · 대표 사례 1</span>
@@ -907,8 +907,8 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="6">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">05 · Case 2 · Policy-to-System Governance</div>
-          <h2>취업규칙 자동 작성 및 원문 기준값 시스템 대조</h2>
+          <div class="eyebrow">05 · 대표 사례 2 · 법령 기반 규정 효율화</div>
+          <h2>법령 기준 취업규칙 자동 작성 및 회사 시스템 설정 반영</h2>
         </div>
         <span class="slide-meta">06 / ${totalSlides} · 대표 사례 2</span>
       </div>
@@ -962,7 +962,7 @@ export function buildPortfolioDeck() {
 
           <!-- RIGHT: Keyword-to-System Sync Bridge -->
           <rect x="564" y="10" width="542" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="588" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 원문 기준값(키워드) → 회사 시스템 설정 대조</text>
+          <text x="588" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 법령 기반 키워드 추출 → 회사 시스템 설정 대조·반영</text>
 
           <rect x="588" y="62" width="194" height="232" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
           <rect x="588" y="62" width="194" height="36" rx="14" fill="var(--navy)"/>
@@ -1016,7 +1016,7 @@ export function buildPortfolioDeck() {
       </div>
 
       <div class="slide-caption">
-        <span><strong>해결한 목적:</strong> 취업규칙 자동 작성과 원문 키워드 추출·대조로 사내 규정과 급여·근로시간 설정의 괴리를 줄이고, 겹치는 기본 일정만 자동 정리했습니다.</span>
+        <span><strong>해결한 목적:</strong> 수기 작성·대조의 법적 리스크와 반복 업무를 줄이기 위해, 법령 테두리 안에서 취업규칙을 안전하게 자동 작성하고 핵심 키워드를 추출해 회사 설정에 대조·반영합니다.</span>
         <span class="cap-note">4개 메뉴 공유 · 다회 개정 연결은 추가 과제</span>
       </div>
     </section>
@@ -1025,7 +1025,7 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="7">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">06 · Case 3 · Bootstrapping &amp; Integrity Trade-off</div>
+          <div class="eyebrow">06 · 대표 사례 3 · 진입 속도 × 숫자 신뢰</div>
           <h2>초기 진입 속도 × 집계 숫자 신뢰도 트레이드오프</h2>
         </div>
         <span class="slide-meta">07 / ${totalSlides} · 대표 사례 3</span>
@@ -1071,7 +1071,7 @@ export function buildPortfolioDeck() {
           <text x="398" y="341" text-anchor="middle" fill="var(--rose)" font-size="10.5">기각 · 0원 오인</text>
 
           <circle cx="398" cy="144" r="48" fill="var(--navy)" stroke="var(--teal)" stroke-width="3.5"/>
-          <text x="398" y="133" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="800">ADOPTED</text>
+          <text x="398" y="133" text-anchor="middle" fill="#6ee7b7" font-size="10.5" font-weight="800">최종 채택</text>
           <text x="398" y="152" text-anchor="middle" fill="var(--navy-fg)" font-size="15" font-weight="800">안 C 채택</text>
           <text x="398" y="169" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">선진입 + 보호</text>
 
@@ -1132,7 +1132,7 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="8">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">07 · Bonus Case · Remuneration Reconciliation</div>
+          <div class="eyebrow">07 · 보강 사례 · 보수총액 대사</div>
           <h2>보수총액 월별 상쇄 오류 감지 및 기지급 원장 보호</h2>
         </div>
         <span class="slide-meta">08 / ${totalSlides} · 보강 사례</span>
@@ -1228,10 +1228,10 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="9">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">08 · Data Architecture</div>
+          <div class="eyebrow">08 · 데이터 구조</div>
           <h2>ERD — 핵심 데이터 구조 (12개 엔티티)</h2>
         </div>
-        <span class="slide-meta">09 / ${totalSlides} · TypeScript Schema Summary</span>
+        <span class="slide-meta">09 / ${totalSlides} · 핵심 엔티티 12종</span>
       </div>
 
       <div class="slide-visual">
@@ -1289,7 +1289,7 @@ export function buildPortfolioDeck() {
       </div>
 
       <div class="slide-caption">
-        <span><strong>데이터 설계 요점:</strong> TypeScript 모델을 단순화한 개념 표기(JSON = 객체·배열)이며, 근태 스냅샷(<code>attendanceBasisSnapshot</code>)과 계산 근거(<code>calculationEvidence</code>)를 원장에 보존합니다.</span>
+        <span><strong>데이터 설계 요점:</strong> 시스템 데이터 모델을 단순화한 개념 표기이며, 근태 스냅샷과 급여 계산 근거를 원장에 함께 보존합니다.</span>
         <span class="cap-note">PK 기본키 · FK 외래키 · NN 필수</span>
       </div>
     </section>
@@ -1298,7 +1298,7 @@ export function buildPortfolioDeck() {
     <section class="slide" data-slide="10">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">09 · Summary &amp; Closing</div>
+          <div class="eyebrow">09 · 요약 및 마무리</div>
           <h2>메뉴 구조 (${totalMenus}개) · 역할 분담 · 우선순위</h2>
         </div>
         <span class="slide-meta">10 / ${totalSlides} · 마무리</span>
@@ -1345,17 +1345,17 @@ export function buildPortfolioDeck() {
 
           <!-- Top Circle: center (636, 150), r=86; visible y=64..208 -> exact midpoint 136 -->
           <circle cx="636" cy="150" r="86" fill="var(--accent-soft)" fill-opacity="0.88" stroke="var(--accent)" stroke-width="1.8"/>
-          <text x="636" y="110" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">직접 기획 · 의사결정</text>
-          <text x="636" y="132" text-anchor="middle" fill="var(--fg)" font-size="11">급여·근태·일용직 통합</text>
-          <text x="636" y="150" text-anchor="middle" fill="var(--fg)" font-size="11">취업규칙 키워드 대조 지시</text>
-          <text x="636" y="168" text-anchor="middle" fill="var(--fg)" font-size="11">안 C 채택 · 결함 직접 제보</text>
+          <text x="636" y="112" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">직접 기획 · 의사결정</text>
+          <text x="636" y="134" text-anchor="middle" fill="var(--fg)" font-size="11">급여·근태·일용직 통합</text>
+          <text x="636" y="152" text-anchor="middle" fill="var(--fg)" font-size="11">취업규칙 키워드 대조 지시</text>
+          <text x="636" y="170" text-anchor="middle" fill="var(--fg)" font-size="11">안 C 채택 · 결함 직접 제보</text>
 
           <!-- Bottom Circle: center (636, 298), r=86; visible y=240..384 -> exact midpoint 312 -->
           <circle cx="636" cy="298" r="86" fill="var(--recessed)" fill-opacity="0.9" stroke="var(--navy)" stroke-width="1.6"/>
-          <text x="636" y="286" text-anchor="middle" fill="var(--navy)" font-size="13" font-weight="800">AI 도구 활용</text>
-          <text x="636" y="308" text-anchor="middle" fill="var(--fg-sub)" font-size="11">TypeScript / React 구현</text>
-          <text x="636" y="326" text-anchor="middle" fill="var(--fg-sub)" font-size="11">자동 테스트 · 빌드 자동화</text>
-          <text x="636" y="344" text-anchor="middle" fill="var(--fg-sub)" font-size="11">포트폴리오 문서 동기화</text>
+          <text x="636" y="288" text-anchor="middle" fill="var(--navy)" font-size="13" font-weight="800">AI 도구 활용</text>
+          <text x="636" y="310" text-anchor="middle" fill="var(--fg-sub)" font-size="11">화면·로직 코드 구현</text>
+          <text x="636" y="328" text-anchor="middle" fill="var(--fg-sub)" font-size="11">자동 테스트 · 빌드 자동화</text>
+          <text x="636" y="346" text-anchor="middle" fill="var(--fg-sub)" font-size="11">포트폴리오 문서 동기화</text>
 
           <!-- Center Overlap Pill: y=208..240 (center 224) -->
           <rect x="576" y="208" width="120" height="32" rx="16" fill="var(--navy)" stroke="var(--surface)" stroke-width="3"/>
@@ -1456,9 +1456,25 @@ export function buildPortfolioDeck() {
 </html>
 `
 
+function verifyDeckHtml(html, expectedSlides) {
+  const slides = (html.match(/data-slide="\d+"/g) || []).length
+  if (slides !== expectedSlides) throw new Error(`[deck-harness] expected ${expectedSlides} slides, got ${slides}`)
+  const svgs = [...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => m[0])
+  if (svgs.length !== expectedSlides) throw new Error(`[deck-harness] expected ${expectedSlides} SVGs, got ${svgs.length}`)
+  for (const [i, svg] of svgs.entries()) {
+    const badTag = svg.match(/<(strong|div|span|p|em|b|code)\b/i)
+    if (badTag) throw new Error(`[deck-harness] invalid HTML tag <${badTag[1]}> inside slide ${i + 1} SVG`)
+  }
+  if (/github\.com\/very8erry/i.test(html)) throw new Error('[deck-harness] GitHub repo URL must not appear in portfolio deck')
+  if (/calculationEvidence|attendanceBasisSnapshot/.test((html.match(/<div class="slide-caption">[\s\S]*?<\/div>/g) || []).join('\n'))) {
+    throw new Error('[deck-harness] raw code identifier leaked into slide caption')
+  }
+}
+
+  verifyDeckHtml(html, totalSlides)
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
   fs.writeFileSync(OUT_FILE, html, 'utf8')
-  console.log(`[build-portfolio-deck] synced public/portfolio-deck.html (v${version}, menus=${totalMenus}, slides=${totalSlides})`)
+  console.log(`[build-portfolio-deck] synced & verified public/portfolio-deck.html (v${version}, menus=${totalMenus}, slides=${totalSlides})`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
