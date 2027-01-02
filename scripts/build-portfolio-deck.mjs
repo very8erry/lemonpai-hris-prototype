@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
-const OUT_FILE = path.join(ROOT, 'public', 'portfolio-deck.html')
+const OUT_FILE = path.join(ROOT, 'public', 'portfolio2.html')
 
 function readText(relPath) {
   const full = path.join(ROOT, relPath)
@@ -1677,7 +1677,7 @@ function verifyDeckHtml(html, expectedSlides) {
   verifyDeckHtml(html, totalSlides)
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
   fs.writeFileSync(OUT_FILE, html, 'utf8')
-  console.log(`[build-portfolio-deck] synced & verified public/portfolio-deck.html (v${version}, menus=${totalMenus}, slides=${totalSlides})`)
+  console.log(`[build-portfolio-deck] synced & verified public/portfolio2.html (v${version}, menus=${totalMenus}, slides=${totalSlides})`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
