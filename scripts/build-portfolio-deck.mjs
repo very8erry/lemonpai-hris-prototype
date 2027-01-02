@@ -35,6 +35,11 @@ function parseVersion() {
   return txt.match(/BUILD_VERSION\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? '0.7.9'
 }
 
+function parseDataCutoff() {
+  const txt = readText('src/modules/operations/demoWorkCompletion.ts')
+  return txt.match(/DEMO_WORK_CUTOFF\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? '2026-12-18'
+}
+
 function parseMenus() {
   const app = readText('src/app/App.tsx')
   const navBlock = app.match(/<nav aria-label="주요 메뉴">([\s\S]*?)<\/nav>/)?.[1] ?? ''
@@ -212,12 +217,12 @@ function treeNode(x, y, w, h, title, sub, tone = 'default') {
 
 export function buildPortfolioDeck() {
   const version = parseVersion()
-  const updated = gitDate()
+  const dataCutoff = parseDataCutoff()
   const menus = parseMenus()
   const erd = parseSchemaErd()
   const totalActive = menus.workspace.length + menus.extensionActive.length
   const totalMenus = totalActive + menus.extensionPlanned.length
-  const totalSlides = 10
+  const totalSlides = 12
 
   const html = `<!DOCTYPE html>
 <html lang="ko">
@@ -444,13 +449,13 @@ export function buildPortfolioDeck() {
           <div class="eyebrow">B2B SaaS · HRIS PM 포트폴리오</div>
           <h2>lemonpAI HRIS — 가상 원장 기반 인사·급여 정합성 설계</h2>
         </div>
-        <span class="slide-meta">01 / ${totalSlides} · v${escapeHtml(version)} · ${escapeHtml(updated)}</span>
+        <span class="slide-meta">01 / ${totalSlides} · v${escapeHtml(version)} · 실습 데이터 기준 ${escapeHtml(dataCutoff)}</span>
       </div>
 
       <div class="slide-visual">
         <div class="cover-grid">
           <div class="cover-left">
-            <span style="display:inline-block;padding:4px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;">HR Training Lab · 정합성 검증 프로토타입</span>
+            <span style="display:inline-block;padding:4px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;">실습 데이터 기준 ${escapeHtml(dataCutoff)} (2025-01 ~ 2026-12 원장)</span>
             <h1>규정·원장·근태·급여를<br/>하나의 구조로 연결한<br/>HRIS 정합성 설계 사례</h1>
             <p>사내 규정 불일치와 반복적인 급여·4대보험 수기 대조를 실전 규모 가상 원장으로 검증하고, 예외 중심의 업무 흐름으로 재설계했습니다.</p>
             <div class="cover-links">
@@ -465,33 +470,33 @@ export function buildPortfolioDeck() {
             </div>
           </div>
 
-          <!-- 3-Circle Venn Intersection (mathematically centered inside each open crescent) -->
+          <!-- 3-Circle Venn Intersection (re-centered inward toward true circle centers) -->
           <svg viewBox="0 0 520 400" role="img" aria-label="규정 기준, 단일 인사원장, 급여 검증 핵심 교집합">
             <rect x="6" y="6" width="508" height="388" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-            <text x="260" y="32" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.04em">핵심 설계 교집합</text>
+            <text x="260" y="30" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.04em">핵심 설계 교집합</text>
 
-            <!-- Top Circle (center 260,144 r=98; visible y=46..176 -> midpoint 111) -->
-            <circle cx="260" cy="144" r="98" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
-            ${icon('scale', 260, 88, 'var(--amber)', 1.0)}
-            <text x="260" y="119" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
-            <text x="260" y="137" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
+            <!-- Top Circle (cx=260, cy=140, r=96; content shifted down closer to circle center) -->
+            <circle data-venn="top" cx="260" cy="140" r="96" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
+            ${icon('scale', 260, 100, 'var(--amber)', 1.0)}
+            <text data-venn-label="top" x="260" y="131" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
+            <text x="260" y="149" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
 
-            <!-- Bottom Left Circle (center 180,264 r=98; open zone x=82..242 -> mid 162, y=176..352 -> mid 264) -->
-            <circle cx="180" cy="264" r="98" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
-            ${icon('users', 162, 240, 'var(--accent)', 1.0)}
-            <text x="162" y="271" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
-            <text x="162" y="289" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
+            <!-- Bottom Left Circle (cx=176, cy=266, r=96; content shifted right to x=170, near cx=176) -->
+            <circle data-venn="left" cx="176" cy="266" r="96" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
+            ${icon('users', 170, 248, 'var(--accent)', 1.0)}
+            <text data-venn-label="left" x="170" y="279" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
+            <text x="170" y="297" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
 
-            <!-- Bottom Right Circle (center 340,264 r=98; mirror open zone mid 358, mid y=264) -->
-            <circle cx="340" cy="264" r="98" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
-            ${icon('shield', 358, 240, 'var(--teal)', 1.0)}
-            <text x="358" y="271" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
-            <text x="358" y="289" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
+            <!-- Bottom Right Circle (cx=344, cy=266, r=96; mirror content shifted left to x=350, near cx=344) -->
+            <circle data-venn="right" cx="344" cy="266" r="96" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
+            ${icon('shield', 350, 248, 'var(--teal)', 1.0)}
+            <text data-venn-label="right" x="350" y="279" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
+            <text x="350" y="297" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
 
-            <!-- Center Core Intersection Badge (center 260,222 r=46) -->
-            <circle cx="260" cy="222" r="46" fill="var(--navy)" stroke="var(--surface)" stroke-width="3.5"/>
-            <text x="260" y="217" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
-            <text x="260" y="234" text-anchor="middle" fill="var(--navy-fg)" opacity="0.84" font-size="10.5" font-weight="600">정합성 코어</text>
+            <!-- Center Core Intersection Badge (cx=260, cy=224, r=42) -->
+            <circle data-venn="core" cx="260" cy="224" r="42" fill="var(--navy)" stroke="var(--surface)" stroke-width="3.5"/>
+            <text data-venn-label="core" x="260" y="219" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
+            <text x="260" y="236" text-anchor="middle" fill="var(--navy-fg)" opacity="0.84" font-size="10.5" font-weight="600">정합성 코어</text>
           </svg>
         </div>
       </div>
@@ -1294,14 +1299,190 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 10: MENU STRUCTURE, OWNERSHIP & PRIORITY ==================== -->
+    <!-- ==================== SLIDE 10: STAKEHOLDER, GUARDRAILS & PIVOTS (NEW!) ==================== -->
     <section class="slide" data-slide="10">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">09 · 요약 및 마무리</div>
+          <div class="eyebrow">09 · 이해관계자 조율 · 의도적 제약 · 가설 수정</div>
+          <h2>이해관계자 욕구 균형 · 안 만든 기준 · 검증 중 수정 사례</h2>
+        </div>
+        <span class="slide-meta">10 / ${totalSlides} · 의사결정 기록</span>
+      </div>
+
+      <div class="slide-visual">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="이해관계자 욕구 조율, 의도적 제약, 가설 수정 사례">
+          <!-- LEFT: 3-Stakeholder Tension Triangle -->
+          <rect x="14" y="10" width="468" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 이해관계자 욕구 충돌 → 시스템 규칙으로 균형</text>
+
+          <!-- Triangle Lines connecting 3 Stakeholders -->
+          <polygon points="248,118 118,312 378,312" fill="var(--accent-soft)" fill-opacity="0.38" stroke="var(--border-strong)" stroke-width="1.8" stroke-dasharray="5 4"/>
+
+          <!-- Top Stakeholder: 경영진 -->
+          <rect x="148" y="64" width="200" height="74" rx="14" fill="var(--surface)" stroke="var(--navy)" stroke-width="1.6"/>
+          <circle cx="178" cy="101" r="18" fill="var(--recessed)"/>
+          ${icon('shield', 178, 101, 'var(--navy)', 0.8)}
+          <text x="206" y="95" fill="var(--navy)" font-size="12.5" font-weight="800">경영진 · 감사</text>
+          <text x="206" y="114" fill="var(--muted)" font-size="10.5">법적 안전 · 원장 통제</text>
+
+          <!-- Bottom Left Stakeholder: HR 실무자 -->
+          <rect x="30" y="294" width="206" height="78" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
+          <circle cx="60" cy="333" r="18" fill="var(--teal-soft)"/>
+          ${icon('clock', 60, 333, 'var(--teal)', 0.8)}
+          <text x="88" y="327" fill="var(--teal)" font-size="12.5" font-weight="800">HR 실무자</text>
+          <text x="88" y="346" fill="var(--muted)" font-size="10.5">반복 대조 축소 · 자동화</text>
+
+          <!-- Bottom Right Stakeholder: 직원 -->
+          <rect x="260" y="294" width="206" height="78" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+          <circle cx="290" cy="333" r="18" fill="var(--accent-soft)"/>
+          ${icon('users', 290, 333, 'var(--accent)', 0.8)}
+          <text x="318" y="327" fill="var(--accent)" font-size="12.5" font-weight="800">임직원</text>
+          <text x="318" y="346" fill="var(--muted)" font-size="10.5">명세 투명성 · 권리 보호</text>
+
+          <!-- Center Balance Core -->
+          <circle cx="248" cy="224" r="52" fill="var(--navy)" stroke="var(--surface)" stroke-width="4"/>
+          <text x="248" y="216" text-anchor="middle" fill="var(--navy-fg)" font-size="12" font-weight="800">규칙 균형점</text>
+          <text x="248" y="234" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">자동 점검 +</text>
+          <text x="248" y="248" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">검토 후 확정</text>
+
+          <!-- RIGHT TOP: Intentional Guardrails (Saying No) -->
+          <rect x="500" y="10" width="606" height="192" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="524" y="40" fill="var(--rose)" font-size="13" font-weight="800">② 의도적으로 만들지 않은 것 (리스크 통제 원칙)</text>
+
+          <rect x="524" y="56" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="550" cy="76" r="12" fill="var(--rose-soft)"/>
+          <text x="550" y="80" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="800">✕</text>
+          <text x="572" y="80" fill="var(--fg)" font-size="12" font-weight="700">법령·규정 변경 시 급여 원장 자동 덮어쓰기 금지 <tspan fill="var(--muted)" font-weight="500">→ 불일치 알림 후 담당자 확정</tspan></text>
+
+          <rect x="524" y="104" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="550" cy="124" r="12" fill="var(--rose-soft)"/>
+          <text x="550" y="128" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="800">✕</text>
+          <text x="572" y="128" fill="var(--fg)" font-size="12" font-weight="700">과거 기지급 급여대장 임의 보정 금지 <tspan fill="var(--muted)" font-weight="500">→ 감사 증빙 불변 + 읽기 전용 복원</tspan></text>
+
+          <rect x="524" y="152" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="550" cy="172" r="12" fill="var(--rose-soft)"/>
+          <text x="550" y="176" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="800">✕</text>
+          <text x="572" y="176" fill="var(--fg)" font-size="12" font-weight="700">초기 진입 편의용 ‘빠른 이동’ 과잉 UI 보류 <tspan fill="var(--muted)" font-weight="500">→ 숫자 신뢰·입력 완성도 선행</tspan></text>
+
+          <!-- RIGHT BOTTOM: Discovery & Pivot (Initial Assumptions Corrected) -->
+          <rect x="500" y="218" width="606" height="192" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="524" y="248" fill="var(--teal)" font-size="13" font-weight="800">③ 직접 검증 중 초기 설계를 수정한 사례</text>
+
+          <rect x="524" y="264" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--teal)" stroke-opacity="0.5"/>
+          <rect x="536" y="274" width="44" height="20" rx="6" fill="var(--teal-soft)"/>
+          <text x="558" y="288" text-anchor="middle" fill="var(--teal)" font-size="10" font-weight="800">수정 1</text>
+          <text x="590" y="288" fill="var(--fg)" font-size="11.5" font-weight="700">급여설정 ‘제도’ 탭 중복 발견 <tspan fill="var(--teal)">→ 탭 삭제 후 취업규칙 단일 원문으로 통합</tspan></text>
+
+          <rect x="524" y="312" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--teal)" stroke-opacity="0.5"/>
+          <rect x="536" y="322" width="44" height="20" rx="6" fill="var(--teal-soft)"/>
+          <text x="558" y="336" text-anchor="middle" fill="var(--teal)" font-size="10" font-weight="800">수정 2</text>
+          <text x="590" y="336" fill="var(--fg)" font-size="11.5" font-weight="700">이직확인서 입력·일수 수기 누락 발견 <tspan fill="var(--teal)">→ 대상기간 드롭박스 자동 산정·자동채우기 적용</tspan></text>
+
+          <rect x="524" y="360" width="558" height="40" rx="10" fill="var(--surface)" stroke="var(--teal)" stroke-opacity="0.5"/>
+          <rect x="536" y="370" width="44" height="20" rx="6" fill="var(--teal-soft)"/>
+          <text x="558" y="384" text-anchor="middle" fill="var(--teal)" font-size="10" font-weight="800">수정 3</text>
+          <text x="590" y="384" fill="var(--fg)" font-size="11.5" font-weight="700">보수총액 연간 합계 0원 착시 발견 <tspan fill="var(--teal)">→ 월별 ±상쇄 경고·산출식 역산 추가</tspan></text>
+        </svg>
+      </div>
+
+      <div class="slide-caption">
+        <span><strong>PM 의사결정 원칙:</strong> 모든 기능을 자동화하기보다 ‘자동 점검 + 담당자 검토 후 확정’ 경계를 지켜 법적 안전과 실무 효율의 균형을 잡았습니다.</span>
+        <span class="cap-note">리스크 통제 · 반복 검증</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: ROI MEASUREMENT & COMMERCIAL ROADMAP (NEW!) ==================== -->
+    <section class="slide" data-slide="11">
+      <div class="slide-head">
+        <div>
+          <div class="eyebrow">10 · 성과 측정 계획 및 상용화 로드맵</div>
+          <h2>실제 기업 도입 시 성과 지표(ROI) 측정 계획 및 상용 확장 방향</h2>
+        </div>
+        <span class="slide-meta">11 / ${totalSlides} · 검증 계획 · 확장</span>
+      </div>
+
+      <div class="slide-visual">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="도입 시 성과 지표 측정 계획 및 상용 B2B SaaS 3단계 로드맵">
+          <defs>
+            <marker id="rArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
+          </defs>
+
+          <!-- LEFT: ROI Measurement Plan for Unmeasured Metrics -->
+          <rect x="14" y="10" width="584" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 미측정 3대 지표의 파일럿 도입 검증 계획</text>
+
+          <!-- Metric Card 1 -->
+          <rect x="38" y="58" width="536" height="102" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+          <circle cx="72" cy="96" r="18" fill="var(--accent-soft)"/>
+          ${icon('clock', 72, 96, 'var(--accent)', 0.82)}
+          <text x="104" y="88" fill="var(--accent)" font-size="13" font-weight="800">지표 1 · 월 급여·4대보험 마감 검토 소요시간</text>
+          <text x="104" y="110" fill="var(--fg)" font-size="11.5" font-weight="600">측정 방법: 도입 전 엑셀 전수 대조 vs 도입 후 재검토 대상 집중 검토 비교</text>
+          <text x="104" y="130" fill="var(--muted)" font-size="11">검증 기준: 100~300인 파일럿 사업장 3개월 병행 마감 리드타임 기록</text>
+
+          <!-- Metric Card 2 -->
+          <rect x="38" y="172" width="536" height="102" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.5"/>
+          <circle cx="72" cy="210" r="18" fill="var(--teal-soft)"/>
+          ${icon('shield', 72, 210, 'var(--teal)', 0.82)}
+          <text x="104" y="202" fill="var(--teal)" font-size="13" font-weight="800">지표 2 · 실제 공단 고지서 일치율 &amp; 미탐지율</text>
+          <text x="104" y="224" fill="var(--fg)" font-size="11.5" font-weight="600">측정 방법: 시스템 산출액과 실제 건강·연금·고용 고지서 전수 대조</text>
+          <text x="104" y="244" fill="var(--muted)" font-size="11">검증 기준: ‘재검토 미해당’ 분류 인원 중 실제 차액 발생(미탐지) 건수 추적</text>
+
+          <!-- Metric Card 3 -->
+          <rect x="38" y="286" width="536" height="102" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <circle cx="72" cy="324" r="18" fill="var(--recessed)"/>
+          ${icon('users', 72, 324, 'var(--navy)', 0.82)}
+          <text x="104" y="316" fill="var(--navy)" font-size="13" font-weight="800">지표 3 · 초기 진입 완료율 &amp; 숫자 오인 문의율</text>
+          <text x="104" y="338" fill="var(--fg)" font-size="11.5" font-weight="600">측정 방법: 첫 실행 이탈률 · 집계 중 ‘0원’ 오인 CS 문의 건수 계측</text>
+          <text x="104" y="358" fill="var(--muted)" font-size="11">검증 기준: 4대보험 탭 로딩/0건 상태 분리 배포 전후 비교</text>
+
+          <!-- RIGHT: 3-Stage Commercialization Roadmap -->
+          <rect x="616" y="10" width="490" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="640" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 상용 B2B SaaS 전환 3단계 로드맵</text>
+
+          <!-- Stage 1 (Current) -->
+          <rect x="640" y="60" width="442" height="94" rx="14" fill="var(--navy)"/>
+          <rect x="656" y="74" width="76" height="22" rx="11" fill="var(--teal)"/>
+          <text x="694" y="89" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="800">1단계 · 현재</text>
+          <text x="744" y="89" fill="var(--navy-fg)" font-size="13" font-weight="800">정합성 검증 프로토타입</text>
+          <text x="656" y="116" fill="var(--navy-fg)" opacity="0.86" font-size="11">• 브라우저 내 가상 원장(336명·21개월) 기반 계산·예외 검증</text>
+          <text x="656" y="135" fill="var(--navy-fg)" opacity="0.86" font-size="11">• 근태락 · 취업규칙 키워드 대조 · 보수총액 ±상쇄 실증</text>
+
+          <path d="M861 154 L861 178" stroke="var(--navy)" stroke-width="2" marker-end="url(#rArr)"/>
+
+          <!-- Stage 2 (Pilot) -->
+          <rect x="640" y="182" width="442" height="94" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+          <rect x="656" y="196" width="76" height="22" rx="11" fill="var(--accent-soft)"/>
+          <text x="694" y="211" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="800">2단계 · 파일럿</text>
+          <text x="744" y="211" fill="var(--fg)" font-size="13" font-weight="800">멀티테넌트 · 역할 권한(RBAC)</text>
+          <text x="656" y="238" fill="var(--fg-sub)" font-size="11">• 사업장별 데이터 격리 · 급여/인사/승인자 권한 분리</text>
+          <text x="656" y="257" fill="var(--fg-sub)" font-size="11">• 실데이터 3개월 병행 운영으로 ROI 3대 지표 정량 계측</text>
+
+          <path d="M861 276 L861 300" stroke="var(--navy)" stroke-width="2" marker-end="url(#rArr)"/>
+
+          <!-- Stage 3 (Commercial Scale) -->
+          <rect x="640" y="304" width="442" height="90" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <rect x="656" y="318" width="76" height="22" rx="11" fill="var(--recessed)"/>
+          <text x="694" y="333" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">3단계 · 상용화</text>
+          <text x="744" y="333" fill="var(--fg)" font-size="13" font-weight="800">외부 신고 연계 · 보안 인증</text>
+          <text x="656" y="360" fill="var(--fg-sub)" font-size="11">• 4대보험·국세청 전자신고 연계 · 근로계약/규칙 전자서명</text>
+          <text x="656" y="378" fill="var(--fg-sub)" font-size="11">• 개인정보 암호화 · 감사로그 장기 보관 · 권한 변경 알림</text>
+        </svg>
+      </div>
+
+      <div class="slide-caption">
+        <span><strong>확장 관점:</strong> 현재 프로토타입에서 검증하지 못한 실무 ROI 지표는 파일럿 병행 운영으로 측정하고, 상용화에 필수인 권한·보안·외부 연계를 단계적으로 확장합니다.</span>
+        <span class="cap-note">가설 검증 → 파일럿 → 상용화</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: MENU STRUCTURE, OWNERSHIP & PRIORITY ==================== -->
+    <section class="slide" data-slide="12">
+      <div class="slide-head">
+        <div>
+          <div class="eyebrow">11 · 요약 및 마무리</div>
           <h2>메뉴 구조 (${totalMenus}개) · 역할 분담 · 우선순위</h2>
         </div>
-        <span class="slide-meta">10 / ${totalSlides} · 마무리</span>
+        <span class="slide-meta">12 / ${totalSlides} · 마무리</span>
       </div>
 
       <div class="slide-visual">
@@ -1468,6 +1649,28 @@ function verifyDeckHtml(html, expectedSlides) {
   if (/github\.com\/very8erry/i.test(html)) throw new Error('[deck-harness] GitHub repo URL must not appear in portfolio deck')
   if (/calculationEvidence|attendanceBasisSnapshot/.test((html.match(/<div class="slide-caption">[\s\S]*?<\/div>/g) || []).join('\n'))) {
     throw new Error('[deck-harness] raw code identifier leaked into slide caption')
+  }
+  // Geometric Venn alignment check (Cover 3-circle Venn: label x/y stays cleanly centered near each circle center)
+  const circles = Object.fromEntries(
+    [...html.matchAll(/<circle data-venn="([^"]+)" cx="(\d+)" cy="(\d+)" r="(\d+)"/g)].map((m) => [
+      m[1],
+      { cx: Number(m[2]), cy: Number(m[3]), r: Number(m[4]) },
+    ]),
+  )
+  const labels = Object.fromEntries(
+    [...html.matchAll(/<text data-venn-label="([^"]+)" x="(\d+)" y="(\d+)"/g)].map((m) => [
+      m[1],
+      { x: Number(m[2]), y: Number(m[3]) },
+    ]),
+  )
+  if (!circles.top || !circles.left || !circles.right || !labels.top || !labels.left || !labels.right) {
+    throw new Error('[deck-harness] missing cover Venn geometry markers')
+  }
+  if (Math.abs(labels.left.x - circles.left.cx) > 10 || Math.abs(labels.right.x - circles.right.cx) > 10) {
+    throw new Error('[deck-harness] cover Venn left/right labels drifted horizontally from circle centers')
+  }
+  if (Math.abs(labels.top.x - circles.top.cx) > 1 || Math.abs(labels.top.y - circles.top.cy) > 16) {
+    throw new Error('[deck-harness] cover Venn top label drifted from circle center')
   }
 }
 
