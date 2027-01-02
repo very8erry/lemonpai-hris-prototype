@@ -3,49 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lemonpAI HRIS · B2B SaaS / ERP PM 시각 포트폴리오 덱 (v0.7.9)</title>
+  <title>lemonpAI HRIS · B2B SaaS / ERP PM 시각 도식 포트폴리오 (v0.7.9)</title>
   <style>
     :root {
-      --canvas: #eeeeec;
+      --canvas: #eef1f5;
       --surface: #ffffff;
-      --recessed: #f6f6f4;
-      --fg: #18181b;
-      --fg-sub: #3f3f46;
-      --muted: #71717a;
-      --border: #e4e4e7;
-      --border-strong: #d4d4d8;
-      --ink: #18181b;
-      --ink-fg: #ffffff;
-      --accent: #3b5bdb;
-      --accent-soft: #eef2ff;
-      --teal: #1d6f5c;
-      --teal-soft: #edf7f4;
-      --amber: #9a6700;
-      --amber-soft: #fdf8eb;
-      --rose: #9f3a38;
-      --rose-soft: #fdf2f2;
-      --shadow: 0 8px 30px rgba(24, 24, 27, 0.07);
+      --stage: #f8fafc;
+      --recessed: #f1f5f9;
+      --fg: #0f172a;
+      --fg-sub: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --navy: #1b365d;
+      --navy-fg: #ffffff;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-mid: #dbeafe;
+      --teal: #0f766e;
+      --teal-soft: #f0fdfa;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --shadow: 0 10px 32px rgba(15, 23, 42, 0.08);
     }
     [data-theme="dark"] {
-      --canvas: #09090b;
-      --surface: #111113;
-      --recessed: #18181b;
-      --fg: #f4f4f5;
-      --fg-sub: #d4d4d8;
-      --muted: #a1a1aa;
-      --border: #27272a;
-      --border-strong: #3f3f46;
-      --ink: #f4f4f5;
-      --ink-fg: #09090b;
-      --accent: #818cf8;
-      --accent-soft: rgba(129, 140, 248, 0.14);
-      --teal: #34d399;
-      --teal-soft: rgba(52, 211, 153, 0.12);
+      --canvas: #0b1120;
+      --surface: #111827;
+      --stage: #0f172a;
+      --recessed: #1e293b;
+      --fg: #f8fafc;
+      --fg-sub: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --navy: #e2e8f0;
+      --navy-fg: #0f172a;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-mid: rgba(96, 165, 250, 0.24);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.13);
       --amber: #fbbf24;
-      --amber-soft: rgba(251, 191, 36, 0.12);
-      --rose: #f87171;
-      --rose-soft: rgba(248, 113, 113, 0.12);
-      --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+      --amber-soft: rgba(251, 191, 36, 0.13);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.13);
+      --shadow: 0 12px 38px rgba(0, 0, 0, 0.48);
     }
     * { box-sizing: border-box; }
     body {
@@ -58,7 +62,7 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Top Control Bar (hidden in print) */
+    /* Sticky Deck Bar */
     .deck-bar {
       position: sticky; top: 0; z-index: 30;
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -66,7 +70,7 @@
       background: var(--surface); border-bottom: 1px solid var(--border);
     }
     .deck-brand { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-    .deck-brand strong { font-weight: 700; letter-spacing: -0.02em; }
+    .deck-brand strong { font-weight: 800; letter-spacing: -0.02em; color: var(--fg); }
     .deck-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .btn {
       display: inline-flex; align-items: center; gap: 6px;
@@ -75,7 +79,7 @@
       cursor: pointer; text-decoration: none;
     }
     .btn:hover { background: var(--recessed); }
-    .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+    .btn.primary { background: var(--navy); border-color: var(--navy); color: var(--navy-fg); }
     .btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .slide-counter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding: 0 6px; }
 
@@ -88,112 +92,72 @@
     body.present-mode .slide { display: none; }
     body.present-mode .slide.current { display: flex; }
 
-    /* 16:9 Landscape Slide Frame */
+    /* 16:9 Slide Frame */
     .slide {
       width: 100%; max-width: 1200px; aspect-ratio: 16 / 9;
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; box-shadow: var(--shadow);
-      padding: 30px 36px 24px;
+      border-radius: 16px; box-shadow: var(--shadow);
+      padding: 28px 36px 22px;
       display: flex; flex-direction: column; justify-content: space-between;
       overflow: hidden; position: relative;
     }
     .slide-head {
       display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
-      padding-bottom: 12px; border-bottom: 1px solid var(--border);
-      flex: none;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border); flex: none;
     }
     .eyebrow {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
       color: var(--accent); text-transform: uppercase;
     }
     .slide-head h2 {
-      margin: 3px 0 0; font-size: 21px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25;
+      margin: 3px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.25;
     }
-    .slide-meta {
-      font-size: 11.5px; color: var(--muted); white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
+    .slide-meta { font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-    /* Visual Canvas Center (75%+ of slide) */
+    /* Visual Diagram Canvas (75%+ of slide) */
     .slide-visual {
       flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
-      padding: 12px 0;
+      padding: 10px 0;
     }
-    .slide-visual svg {
-      width: 100%; height: 100%; max-height: 100%; display: block;
-    }
+    .slide-visual svg { width: 100%; height: 100%; max-height: 100%; display: block; }
 
     /* Concise 1-2 line Footer Caption */
     .slide-caption {
-      flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-      padding: 10px 14px; border-radius: 8px;
-      background: var(--recessed); border-left: 3px solid var(--ink);
+      flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 10px 16px; border-radius: 10px;
+      background: var(--stage); border: 1px solid var(--border); border-left: 3.5px solid var(--navy);
       font-size: 12.5px; line-height: 1.5; color: var(--fg-sub);
     }
     .slide-caption strong { color: var(--fg); }
     .slide-caption .cap-note { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .slide-caption a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
-    /* Cover Slide Specifics */
+    /* Cover Layout */
     .cover-grid {
       width: 100%; height: 100%; display: grid;
-      grid-template-columns: 1.15fr 1fr; gap: 28px; align-items: center;
+      grid-template-columns: 1.05fr 1fr; gap: 24px; align-items: center;
     }
     .cover-left h1 {
       margin: 12px 0 10px; font-size: 29px; font-weight: 800; line-height: 1.28; letter-spacing: -0.03em;
     }
-    .cover-left p { margin: 0 0 16px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .cover-left p { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.6; }
     .cover-kpis {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px;
     }
     .ckpi {
-      background: var(--recessed); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px;
+      background: var(--stage); border: 1px solid var(--border); border-radius: 10px; padding: 10px 13px;
     }
-    .ckpi strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .ckpi strong { display: block; font-size: 15.5px; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; }
     .ckpi span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .cover-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-    .url-plain { font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
-
-    /* Slide 8 3-Col Board */
-    .board-3 {
-      width: 100%; height: 100%; display: grid;
-      grid-template-columns: 1.35fr 0.85fr 0.85fr; gap: 14px; align-items: stretch;
-    }
-    .bpanel {
-      background: var(--recessed); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .bpanel h3 { margin: 0; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    .bpanel h3 small { font-weight: 600; font-size: 11px; color: var(--muted); }
-    .ia-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    .ia-pill {
-      display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px;
-      background: var(--surface); border: 1px solid var(--border); font-size: 11.5px;
-    }
-    .ia-pill span { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: var(--muted); }
-    .ia-pill.ext { justify-content: space-between; }
-    .ia-pill.ext em, .ia-pill.planned em {
-      font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 4px;
-      background: var(--recessed); color: var(--muted);
-    }
-    .ia-pill.planned { justify-content: space-between; border-style: dashed; opacity: 0.72; }
-    .payroll-strip {
-      background: var(--surface); border: 1px solid var(--border-strong); border-left: 3px solid var(--accent);
-      border-radius: 7px; padding: 7px 10px; font-size: 11px; color: var(--fg-sub); line-height: 1.45;
-    }
-    .mini-list { margin: 0; padding-left: 16px; font-size: 11.5px; line-height: 1.55; color: var(--fg-sub); }
-    .mini-list li { margin: 4px 0; }
-    .mini-box {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
-    }
-    .mini-box strong.subh { display: block; font-size: 11.5px; margin-bottom: 4px; color: var(--fg); }
+    .cover-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .url-plain { font-size: 12px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
     svg text { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
 
     @media screen and (max-width: 960px) {
       .slide { aspect-ratio: auto; padding: 20px; gap: 14px; }
-      .cover-grid, .board-3 { grid-template-columns: 1fr; }
-      .ia-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .slide-caption { flex-direction: column; gap: 4px; }
+      .cover-grid { grid-template-columns: 1fr; }
+      .slide-caption { flex-direction: column; align-items: flex-start; gap: 4px; }
     }
 
     @page { size: A4 landscape; margin: 0; }
@@ -202,22 +166,24 @@
       :root, [data-theme="dark"] {
         --canvas: #ffffff;
         --surface: #ffffff;
-        --recessed: #f6f6f4;
-        --fg: #18181b;
-        --fg-sub: #3f3f46;
-        --muted: #52525b;
-        --border: #d4d4d8;
-        --border-strong: #a1a1aa;
-        --ink: #18181b;
-        --ink-fg: #ffffff;
-        --accent: #3b5bdb;
-        --accent-soft: #eef2ff;
-        --teal: #1d6f5c;
-        --teal-soft: #edf7f4;
-        --amber: #9a6700;
-        --amber-soft: #fdf8eb;
-        --rose: #9f3a38;
-        --rose-soft: #fdf2f2;
+        --stage: #f8fafc;
+        --recessed: #f1f5f9;
+        --fg: #0f172a;
+        --fg-sub: #334155;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --navy: #1b365d;
+        --navy-fg: #ffffff;
+        --accent: #2563eb;
+        --accent-soft: #eff6ff;
+        --accent-mid: #dbeafe;
+        --teal: #0f766e;
+        --teal-soft: #f0fdfa;
+        --amber: #b45309;
+        --amber-soft: #fffbeb;
+        --rose: #be123c;
+        --rose-soft: #fff1f2;
       }
       .no-print { display: none !important; }
       body { background: #ffffff !important; }
@@ -226,13 +192,11 @@
       .slide {
         width: 297mm; height: 210mm; max-width: none; aspect-ratio: auto;
         border: 0; border-radius: 0; box-shadow: none;
-        padding: 13mm 15mm 11mm;
+        padding: 12mm 14mm 10mm;
         page-break-after: always; break-after: page;
       }
       .slide:last-child { page-break-after: auto; break-after: auto; }
-      .cover-grid { grid-template-columns: 1.08fr 1fr !important; }
-      .board-3 { grid-template-columns: 1.32fr 0.84fr 0.84fr !important; }
-      .ia-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .cover-grid { grid-template-columns: 1.05fr 1fr !important; }
       .slide-caption { flex-direction: row !important; }
     }
   </style>
@@ -241,7 +205,7 @@
   <header class="deck-bar no-print">
     <div class="deck-brand">
       <strong>lemonpAI HRIS · Visual PM Deck</strong>
-      <span style="color:var(--muted)">v0.7.9 · 가로 도식형 (16:9 / A4 Landscape)</span>
+      <span style="color:var(--muted)">v0.7.9 · 도식 중심 가로형 (8종 다이어그램)</span>
     </div>
     <div class="deck-controls">
       <a class="btn" href="./portfolio.html">세로 문서형 보기</a>
@@ -255,11 +219,11 @@
   </header>
 
   <main class="deck">
-    <!-- ==================== SLIDE 01: COVER ==================== -->
+    <!-- ==================== SLIDE 01: COVER (VENN INTERSECTION) ==================== -->
     <section class="slide current" data-slide="1">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">B2B SaaS · HRIS Product Manager Portfolio</div>
+          <div class="eyebrow">B2B SaaS · ERP / HRIS Product Manager Portfolio</div>
           <h2>lemonpAI HRIS — 가상 원장 기반 인사·급여 정합성 설계</h2>
         </div>
         <span class="slide-meta">01 / 08 · v0.7.9 · 2027-01-02</span>
@@ -268,806 +232,920 @@
       <div class="slide-visual">
         <div class="cover-grid">
           <div class="cover-left">
-            <span style="display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--border-strong);font-size:11.5px;font-weight:700;">HR Training Lab · 정합성 검증 프로토타입</span>
-            <h1>규정·원장·근태·급여·신고를<br/>하나의 데이터 흐름으로 연결한<br/>HRIS 아키텍처 개선 사례</h1>
-            <p>반복되는 급여·4대보험 대조와 취업규칙 설정 불일치를 실전 규모 가상 원장으로 직접 검증하고, 예외 중심의 업무 구조로 재설계했습니다.</p>
+            <span style="display:inline-block;padding:4px 11px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;">HR Training Lab · 정합성 검증 프로토타입</span>
+            <h1>규정·원장·근태·급여를<br/>하나의 구조로 연결한<br/>HRIS 정합성 설계 사례</h1>
+            <p>사내 규정 불일치와 반복적인 급여·4대보험 수기 대조를 실전 규모 가상 원장으로 검증하고, 예외 중심의 업무 흐름으로 재설계했습니다.</p>
             <div class="cover-links">
-              <a class="btn primary" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">라이브 프로토타입 체험하기 ↗</a>
+              <a class="btn primary" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">라이브 프로토타입 체험 ↗</a>
               <a class="url-plain" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">very8erry.github.io/lemonpai-hris-prototype/</a>
             </div>
             <div class="cover-kpis">
-              <div class="ckpi"><strong>336명 · 과거 21개월</strong><span>재직·휴직 기준 (고용이력 374 · 일용 24 별도)</span></div>
+              <div class="ckpi"><strong>336명 · 과거 21개월</strong><span>재직·휴직 기준 (이력 374 · 일용 24 별도)</span></div>
               <div class="ckpi"><strong>15 / 17개 메뉴</strong><span>워크스페이스 11 · 확장 모듈 6</span></div>
-              <div class="ckpi"><strong>대표 3건 + 보강 1건</strong><span>크로스체크 · 취업규칙 · 초기진입 · 보수총액</span></div>
-              <div class="ckpi"><strong>직접 검증 가능</strong><span>브라우저 내 원장 계산·예외 분류 확인</span></div>
+              <div class="ckpi"><strong>대표 3건 + 보강 1건</strong><span>크로스체크 · 취업규칙 · 초기진입 · 보수대사</span></div>
+              <div class="ckpi"><strong>직접 검증 가능</strong><span>브라우저 내 원장 계산 · 예외 분류 확인</span></div>
             </div>
           </div>
 
-          <svg viewBox="0 0 500 370" role="img" aria-label="lemonpAI 3계층 구조 요약">
-            <defs>
-              <marker id="cArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            </defs>
-            <!-- Layer 1 -->
-            <rect x="20" y="14" width="460" height="78" rx="12" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
-            <text x="38" y="38" fill="var(--amber)" font-size="11" font-weight="700">LAYER 1 · 기준 · 거버넌스</text>
-            <text x="38" y="59" fill="var(--fg)" font-size="14" font-weight="700">취업규칙 원문 · 15개 기관 법령 정보원</text>
-            <text x="38" y="77" fill="var(--muted)" font-size="11.5">원문 기준값(키워드) 자동 추출 → 회사 설정 대조 · 7하원칙 감사로그</text>
+          <!-- Visual Diagram 1: 3-Circle Venn Intersection (PM Core Value) -->
+          <svg viewBox="0 0 520 400" role="img" aria-label="규정 기준, 단일 인사원장, 급여 검증 3축 벤다이어그램">
+            <rect x="6" y="6" width="508" height="388" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+            <text x="260" y="34" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.06em">CORE DESIGN INTERSECTION</text>
 
-            <path d="M250 92 L250 120" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cArr)"/>
+            <!-- Top Circle: Policy & Governance -->
+            <circle cx="260" cy="144" r="102" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
+            <g transform="translate(248.0, 74.0) scale(1)" fill="none" stroke="var(--amber)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 8h14M7 8l-3 6h6l-3-6zM17 8l-3 6h6l-3-6zM9 20h6"/></g>
+            <text x="260" y="116" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
+            <text x="260" y="133" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
 
-            <!-- Layer 2 -->
-            <rect x="20" y="124" width="460" height="86" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
-            <text x="38" y="148" fill="var(--accent)" font-size="11" font-weight="700">LAYER 2 · 마스터 데이터 (단일 기준 원장)</text>
-            <text x="38" y="170" fill="var(--fg)" font-size="14.5" font-weight="800">직원 · 고용 · 계약 · 휴직 원장 (374건 / 재직·휴직 336)</text>
-            <text x="38" y="191" fill="var(--fg-sub)" font-size="11.5">개인·고용 이력 분리 · 근로계약 조건 · 감면·자격 스냅샷 보존</text>
+            <!-- Bottom Left Circle: Single Master Data -->
+            <circle cx="178" cy="264" r="102" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
+            <g transform="translate(140.0, 248.0) scale(1)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 18.5c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 13.8c2.2 0 4 1.2 4 3.7"/></g>
+            <text x="152" y="292" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
+            <text x="152" y="309" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
 
-            <path d="M135 210 L135 240" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#cArr)"/>
-            <path d="M250 210 L250 240" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#cArr)"/>
-            <path d="M365 210 L365 240" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#cArr)"/>
+            <!-- Bottom Right Circle: Payroll & Filing Verification -->
+            <circle cx="342" cy="264" r="102" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
+            <g transform="translate(356.0, 248.0) scale(1)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></g>
+            <text x="368" y="292" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
+            <text x="368" y="309" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
 
-            <!-- Layer 3 -->
-            <rect x="20" y="244" width="144" height="110" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
-            <text x="34" y="268" fill="var(--teal)" font-size="10.5" font-weight="700">CASE 1</text>
-            <text x="34" y="288" fill="var(--fg)" font-size="13" font-weight="700">근태 · 급여 · 보험</text>
-            <text x="34" y="309" fill="var(--muted)" font-size="11">근태 마감 가드</text>
-            <text x="34" y="325" fill="var(--muted)" font-size="11">자동 크로스체크</text>
-            <text x="34" y="341" fill="var(--muted)" font-size="11">336명 중 6명 선별</text>
-
-            <rect x="178" y="244" width="144" height="110" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
-            <text x="192" y="268" fill="var(--accent)" font-size="10.5" font-weight="700">CASE 2</text>
-            <text x="192" y="288" fill="var(--fg)" font-size="13" font-weight="700">취업규칙 · 일정</text>
-            <text x="192" y="309" fill="var(--muted)" font-size="11">맞춤 자동 작성</text>
-            <text x="192" y="325" fill="var(--muted)" font-size="11">기준값 설정 대조</text>
-            <text x="192" y="341" fill="var(--muted)" font-size="11">7단계·중복 정리</text>
-
-            <rect x="336" y="244" width="144" height="110" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
-            <text x="350" y="268" fill="var(--fg)" font-size="10.5" font-weight="700">CASE 3 · 보강</text>
-            <text x="350" y="288" fill="var(--fg)" font-size="13" font-weight="700">초기진입 · 대사</text>
-            <text x="350" y="309" fill="var(--muted)" font-size="11">12월 선진입·21M</text>
-            <text x="350" y="325" fill="var(--muted)" font-size="11">연간 합계 보호</text>
-            <text x="350" y="341" fill="var(--muted)" font-size="11">월별 ±상쇄 경고</text>
+            <!-- Center Core Intersection Badge -->
+            <circle cx="260" cy="222" r="46" fill="var(--navy)" stroke="var(--surface)" stroke-width="3.5"/>
+            <text x="260" y="218" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
+            <text x="260" y="235" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10.5" font-weight="600">정합성 코어</text>
           </svg>
         </div>
       </div>
 
       <div class="slide-caption">
-        <span><strong>한눈에 보기:</strong> 가상 데이터 기반 정합성 검증 프로토타입이며, 기업용 상용 Cloud(다중 테넌트·권한·보안)는 향후 확장 방향입니다.</span>
-        <span class="cap-note">키보드 ← / → 이동 가능</span>
+        <span><strong>한눈에 보기:</strong> 규정·원장·검증이 만나는 지점을 실전 가상 데이터로 검증한 프로토타입이며, 상용 다중 테넌트 Cloud는 향후 확장 방향입니다.</span>
+        <span class="cap-note">키보드 ← / → 이동</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 02: SYSTEM ARCHITECTURE ==================== -->
+    <!-- ==================== SLIDE 02: HUB-AND-SPOKE HRIS MAP ==================== -->
     <section class="slide" data-slide="2">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">01 · Enterprise HRIS Architecture</div>
-          <h2>3계층 업무 아키텍처 — 공통 기준 · 인사원장 · 지급·신고 분리</h2>
+          <div class="eyebrow">01 · Enterprise HRIS Integration Map</div>
+          <h2>인사·고용 원장 중심의 6대 모듈 연계 구조 (Hub &amp; Spoke)</h2>
         </div>
-        <span class="slide-meta">02 / 08 · End-to-End System Map</span>
+        <span class="slide-meta">02 / 08 · Reference Architecture</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1120 420" role="img" aria-label="3계층 HRIS 아키텍처 다이어그램">
+        <!-- Visual Diagram 2: GS비즈플 / SAP-inspired Hub-and-Spoke with Pill Connectors + Bottom Checkpoint Bar -->
+        <svg viewBox="0 0 1120 430" role="img" aria-label="인사 원장 중심 6대 모듈 허브 앤 스포크 도식">
           <defs>
-            <marker id="aPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            <marker id="aMut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--muted)"/></marker>
-            <marker id="aAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--amber)"/></marker>
-            <marker id="aTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
+            <marker id="hArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
+            <marker id="hArrRev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="var(--navy)"/></marker>
           </defs>
 
-          <!-- TOP LAYER: Governance & Policy -->
-          <rect x="16" y="10" width="1088" height="72" rx="10" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
-          <text x="34" y="32" fill="var(--amber)" font-size="11" font-weight="700">GOVERNANCE &amp; POLICY LAYER · 공통 기준</text>
-          <rect x="34" y="42" width="330" height="30" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="199" y="61" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">15개 기관 법령 정보원 (로컬 기본 · 키워드 추적)</text>
-          <rect x="380" y="42" width="340" height="30" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="550" y="61" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">취업규칙 · 사내규정 원문 → 기준값 자동 추출</text>
-          <rect x="736" y="42" width="350" height="30" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="911" y="61" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">연간업무관리 · 업무일정(간트) · 마감 기한 유도</text>
+          <!-- Clean Soft Stage -->
+          <rect x="14" y="8" width="1092" height="414" rx="18" fill="var(--stage)" stroke="var(--border)"/>
 
-          <path d="M295 82 L295 112" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#aAmb)"/>
-          <path d="M550 82 L550 112" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#aAmb)"/>
-          <path d="M911 82 L911 112" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#aAmb)"/>
+          <!-- Subtle Dashed Outer Governance Orbit -->
+          <rect x="44" y="24" width="1032" height="328" rx="22" fill="none" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="6 5"/>
 
-          <!-- MIDDLE FLOW: Core Master -> Operational -> Payroll/Filing -->
-          <!-- Block 1: Recruiting -->
-          <rect x="16" y="116" width="150" height="196" rx="10" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="91" y="142" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700">ENTRY</text>
-          <text x="91" y="164" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">채용 · 입사</text>
-          <rect x="30" y="182" width="122" height="34" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="91" y="203" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">채용 파이프라인</text>
-          <rect x="30" y="224" width="122" height="34" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="91" y="245" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">근로계약서 작성</text>
-          <rect x="30" y="266" width="122" height="34" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="91" y="287" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">신규 입사 등록</text>
+          <!-- Orthogonal Rounded Connectors from Center Hub (560, 186) to 6 Satellite Cards -->
+          <!-- Top Left: 채용·계약 (190, 92) -->
+          <path d="M462 162 L390 162 Q378 162 378 150 L378 104 Q378 92 366 92 L292 92" fill="none" stroke="var(--border-strong)" stroke-width="1.8" marker-end="url(#hArr)"/>
+          <!-- Mid Left: 근태·마감락 (190, 190) -->
+          <path d="M462 190 L292 190" fill="none" stroke="var(--teal)" stroke-width="2" marker-start="url(#hArrRev)" marker-end="url(#hArr)"/>
+          <!-- Bottom Left: 수시·일용직 (190, 288) -->
+          <path d="M462 218 L390 218 Q378 218 378 230 L378 276 Q378 288 366 288 L292 288" fill="none" stroke="var(--border-strong)" stroke-width="1.8" marker-end="url(#hArr)"/>
 
-          <path d="M166 214 L198 214" stroke="var(--accent)" stroke-width="2" marker-end="url(#aPri)"/>
+          <!-- Top Right: 취업규칙·법령 (930, 92) -->
+          <path d="M658 162 L730 162 Q742 162 742 150 L742 104 Q742 92 754 92 L828 92" fill="none" stroke="var(--amber)" stroke-width="1.8" marker-start="url(#hArrRev)"/>
+          <!-- Mid Right: 급여 산출·조회 (930, 190) -->
+          <path d="M658 190 L828 190" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#hArr)"/>
+          <!-- Bottom Right: 4대보험·보수대사 (930, 288) -->
+          <path d="M658 218 L730 218 Q742 218 742 230 L742 276 Q742 288 754 288 L828 288" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hArr)"/>
 
-          <!-- Block 2: Master Data Core -->
-          <rect x="202" y="116" width="218" height="196" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
-          <text x="311" y="142" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">MASTER DATA CORE</text>
-          <text x="311" y="164" text-anchor="middle" fill="var(--fg)" font-size="14.5" font-weight="800">인사 · 고용 기준 원장</text>
-          <rect x="218" y="182" width="186" height="34" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="311" y="203" text-anchor="middle" fill="var(--fg)" font-size="11.5" font-weight="600">고용이력 374 · 재직/휴직 336</text>
-          <rect x="218" y="224" width="186" height="34" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="311" y="245" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">개인 / 고용 / 발령 / 비자 분리</text>
-          <rect x="218" y="266" width="186" height="34" rx="6" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="311" y="287" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">소정근로계약 · 감면 · 자격이력</text>
+          <!-- Top Satellite (Governance Schedule) -->
+          <path d="M560 120 L560 88" fill="none" stroke="var(--border-strong)" stroke-width="1.6" marker-end="url(#hArr)"/>
+          <!-- Bottom Satellite (Audit Log) -->
+          <path d="M560 256 L560 288" fill="none" stroke="var(--border-strong)" stroke-width="1.6" marker-end="url(#hArr)"/>
 
-          <!-- Orthogonal Split from Core to 3 Operational Inputs -->
-          <path d="M420 214 L448 214 L448 150 L476 150" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#aPri)"/>
-          <path d="M448 214 L476 214" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#aPri)"/>
-          <path d="M448 214 L448 278 L476 278" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#aPri)"/>
+          <!-- Connector Pill Labels -->
+          <g transform="translate(341, 115)">
+    <rect width="74" height="22" rx="11" fill="var(--accent-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="37" y="14.5" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">입사·계약</text>
+  </g>
+          <g transform="translate(336, 179)">
+    <rect width="84" height="22" rx="11" fill="var(--teal-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="42" y="14.5" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="700">근태 스냅샷</text>
+  </g>
+          <g transform="translate(341, 243)">
+    <rect width="74" height="22" rx="11" fill="var(--accent-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="37" y="14.5" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">휴직·일당</text>
+  </g>
+          <g transform="translate(700, 115)">
+    <rect width="84" height="22" rx="11" fill="var(--amber-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="42" y="14.5" text-anchor="middle" fill="var(--amber)" font-size="10.5" font-weight="700">기준값 대조</text>
+  </g>
+          <g transform="translate(705, 179)">
+    <rect width="74" height="22" rx="11" fill="var(--accent-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="37" y="14.5" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">지급 원천</text>
+  </g>
+          <g transform="translate(705, 243)">
+    <rect width="74" height="22" rx="11" fill="var(--accent-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="37" y="14.5" text-anchor="middle" fill="var(--accent)" font-size="10.5" font-weight="700">신고·대사</text>
+  </g>
 
-          <!-- Block 3: 3 Operational Inputs -->
-          <rect x="480" y="118" width="212" height="58" rx="8" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.6"/>
-          <text x="586" y="142" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">근태 정산 · 마감 락</text>
-          <text x="586" y="162" text-anchor="middle" fill="var(--teal)" font-size="11">급여 하위 통합 · 변경 시 재합산</text>
+          <!-- CENTER HUB: Dark Navy Core -->
+          <rect x="462" y="122" width="196" height="134" rx="20" fill="var(--navy)" stroke="var(--surface)" stroke-width="4"/>
+          <circle cx="560" cy="162" r="24" fill="var(--surface)" fill-opacity="0.16"/>
+          <g transform="translate(546.8, 148.8) scale(1.1)" fill="none" stroke="var(--navy-fg)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 18.5c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 13.8c2.2 0 4 1.2 4 3.7"/></g>
+          <text x="560" y="206" text-anchor="middle" fill="var(--navy-fg)" font-size="16" font-weight="800">인사 · 고용 원장</text>
+          <text x="560" y="227" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="11.5" font-weight="600">이력 374 · 재직/휴직 336</text>
 
-          <rect x="480" y="185" width="212" height="58" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
-          <text x="586" y="209" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">수시이슈 · 서류작성</text>
-          <text x="586" y="229" text-anchor="middle" fill="var(--muted)" font-size="11">출산·육아·산재 · 계약·사직·취업규칙</text>
+          <!-- Top Pill Node: 연간업무·일정 -->
+          <rect x="468" y="34" width="184" height="52" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <circle cx="498" cy="60" r="16" fill="var(--recessed)"/>
+          <g transform="translate(488.6, 50.6) scale(0.78)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
+          <text x="524" y="56" fill="var(--fg)" font-size="12.5" font-weight="700">연간 · 업무일정</text>
+          <text x="524" y="72" fill="var(--muted)" font-size="10.5">기한 유도 · 간트</text>
 
-          <rect x="480" y="252" width="212" height="58" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
-          <text x="586" y="276" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">인사평가 · 일용직(24명)</text>
-          <text x="586" y="296" text-anchor="middle" fill="var(--muted)" font-size="11">NCS 평가·인상안 · 일당·비자코드</text>
+          <!-- Bottom Pill Node: 7하원칙 감사로그 -->
+          <rect x="468" y="290" width="184" height="52" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <circle cx="498" cy="316" r="16" fill="var(--recessed)"/>
+          <g transform="translate(488.6, 306.6) scale(0.78)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></g>
+          <text x="524" y="312" fill="var(--fg)" font-size="12.5" font-weight="700">7하원칙 감사로그</text>
+          <text x="524" y="328" fill="var(--muted)" font-size="10.5">확정·수정 이력</text>
 
-          <!-- Merge into Payroll & Statutory Engine -->
-          <path d="M692 147 L720 147 L720 214 L748 214" fill="none" stroke="var(--teal)" stroke-width="2" marker-end="url(#aTea)"/>
-          <path d="M692 214 L748 214" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
-          <path d="M692 281 L720 281 L720 214" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
+          <!-- 6 Clean Minimalist Satellite Cards (Icon + Short Title + 1 Micro Tag) -->
+          <!-- L1 -->
+          <rect x="76" y="52" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <circle cx="114" cy="91" r="22" fill="var(--accent-soft)"/>
+          <g transform="translate(102.6, 79.6) scale(0.95)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2"/></g>
+          <text x="148" y="86" fill="var(--fg)" font-size="14" font-weight="800">채용 · 계약</text>
+          <text x="148" y="106" fill="var(--muted)" font-size="11">채용 연동 · 계약서</text>
 
-          <!-- Block 4: Payroll & Statutory Engine -->
-          <rect x="752" y="116" width="352" height="196" rx="10" fill="var(--surface)" stroke="var(--teal)" stroke-width="2"/>
-          <rect x="752" y="116" width="352" height="34" rx="10" fill="var(--teal)"/>
-          <rect x="752" y="140" width="352" height="10" fill="var(--teal)"/>
-          <text x="928" y="138" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="700">급여 산출 · 검증 · 법정 신고 엔진</text>
+          <!-- L2 -->
+          <rect x="76" y="151" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
+          <circle cx="114" cy="190" r="22" fill="var(--teal-soft)"/>
+          <g transform="translate(102.6, 178.6) scale(0.95)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>
+          <text x="148" y="185" fill="var(--fg)" font-size="14" font-weight="800">근태 · 마감락</text>
+          <text x="148" y="205" fill="var(--teal)" font-size="11" font-weight="600">급여 하위 통합</text>
 
-          <rect x="768" y="164" width="154" height="58" rx="7" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="845" y="187" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">급여 입력 · 조회</text>
-          <text x="845" y="206" text-anchor="middle" fill="var(--muted)" font-size="10.5">산출식·변수 스냅샷</text>
+          <!-- L3 -->
+          <rect x="76" y="250" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <circle cx="114" cy="289" r="22" fill="var(--recessed)"/>
+          <g transform="translate(102.6, 277.6) scale(0.95)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/></g>
+          <text x="148" y="284" fill="var(--fg)" font-size="14" font-weight="800">수시 · 일용직</text>
+          <text x="148" y="304" fill="var(--muted)" font-size="11">휴직·평가 · 일용 24</text>
 
-          <rect x="934" y="164" width="154" height="58" rx="7" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="1011" y="187" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">4대보험 · 민원서식 12</text>
-          <text x="1011" y="206" text-anchor="middle" fill="var(--muted)" font-size="10.5">예외 6명 · 이직확인서</text>
+          <!-- R1 -->
+          <rect x="832" y="52" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.6"/>
+          <circle cx="870" cy="91" r="22" fill="var(--amber-soft)"/>
+          <g transform="translate(858.6, 79.6) scale(0.95)" fill="none" stroke="var(--amber)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M5 8h14M7 8l-3 6h6l-3-6zM17 8l-3 6h6l-3-6zM9 20h6"/></g>
+          <text x="904" y="86" fill="var(--fg)" font-size="14" font-weight="800">취업규칙 · 법령</text>
+          <text x="904" y="106" fill="var(--amber)" font-size="11" font-weight="600">원문 · 15개 기관</text>
 
-          <rect x="768" y="232" width="154" height="58" rx="7" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="845" y="255" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">보수총액 대사 실습</text>
-          <text x="845" y="274" text-anchor="middle" fill="var(--muted)" font-size="10.5">월별 ±상쇄 경고</text>
+          <!-- R2 -->
+          <rect x="832" y="151" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+          <circle cx="870" cy="190" r="22" fill="var(--accent-soft)"/>
+          <g transform="translate(858.6, 178.6) scale(0.95)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h5"/><circle cx="16.5" cy="12.5" r="1"/></g>
+          <text x="904" y="185" fill="var(--fg)" font-size="14" font-weight="800">급여 산출 · 조회</text>
+          <text x="904" y="205" fill="var(--accent)" font-size="11" font-weight="600">산출식 · 스냅샷</text>
 
-          <rect x="934" y="232" width="154" height="58" rx="7" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="1011" y="255" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">퇴직 · 연말 · 원천세</text>
-          <text x="1011" y="274" text-anchor="middle" fill="var(--muted)" font-size="10.5">DB/DC · 간이지급</text>
+          <!-- R3 -->
+          <rect x="832" y="250" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <circle cx="870" cy="289" r="22" fill="var(--recessed)"/>
+          <g transform="translate(858.6, 277.6) scale(0.95)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="17" r="2" fill="var(--surface)"/></g>
+          <text x="904" y="284" fill="var(--fg)" font-size="14" font-weight="800">4대보험 · 대사</text>
+          <text x="904" y="304" fill="var(--muted)" font-size="11">서식 12 · 보수총액</text>
 
-          <text x="928" y="305" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="600">※ 기지급 원장 스냅샷 불변 보호 (과거 월 덮어쓰기 차단)</text>
-
-          <!-- BOTTOM LAYER: Audit & Feedback -->
-          <path d="M928 312 L928 344" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#aMut)"/>
-          <rect x="16" y="348" width="1088" height="56" rx="10" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="36" y="372" fill="var(--fg)" font-size="12.5" font-weight="700">AUDIT &amp; CONTROL LAYER · 7하원칙 감사로그 &amp; 예외 검토 피드백</text>
-          <text x="36" y="392" fill="var(--muted)" font-size="11.5">확정·마감·수정 이력 추적 → 사내 운영 기준 및 급여 검증 절차 개선 (법령·원장 자동 변경 없이 담당자 검토 후 반영)</text>
+          <!-- GS비즈플-inspired Bottom Checkpoint Strip -->
+          <rect x="44" y="366" width="1032" height="42" rx="12" fill="var(--surface)" stroke="var(--border)"/>
+          <text x="72" y="392" fill="var(--navy)" font-size="12" font-weight="800">정합성 체크포인트</text>
+          <line x1="186" y1="376" x2="186" y2="398" stroke="var(--border-strong)"/>
+          <g transform="translate(205.4, 378.4) scale(0.72)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></g>
+          <text x="232" y="391" fill="var(--fg-sub)" font-size="12" font-weight="600">단일 원장 공유</text>
+          <g transform="translate(383.4, 378.4) scale(0.72)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></g>
+          <text x="410" y="391" fill="var(--fg-sub)" font-size="12" font-weight="600">근태 스냅샷 연계</text>
+          <g transform="translate(577.4, 378.4) scale(0.72)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></g>
+          <text x="604" y="391" fill="var(--fg-sub)" font-size="12" font-weight="600">기지급 원장 불변 보호</text>
+          <g transform="translate(795.4, 378.4) scale(0.72)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></g>
+          <text x="822" y="391" fill="var(--fg-sub)" font-size="12" font-weight="600">담당자 검토 후 수동 반영</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>아키텍처 의도:</strong> 모든 지급·신고 화면이 직원·계약 기준 원장과 근태 스냅샷을 공유해, 데이터가 화면마다 갈라지는 기존 HRIS의 정합성 문제를 줄였습니다.</span>
-        <span class="cap-note">15 활성 / 17 전체 메뉴</span>
+        <span><strong>아키텍처 의도:</strong> 모든 지급·신고 모듈이 하나의 인사·고용 원장과 근태 스냅샷을 공유하도록 설계해, 화면마다 기준이 갈라지는 정합성 문제를 줄였습니다.</span>
+        <span class="cap-note">활성 15 / 전체 17 메뉴</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 03: CASE 1 SWIMLANE & GATE ==================== -->
+    <!-- ==================== SLIDE 03: CASE 1 (PROPORTIONAL FUNNEL + GATE) ==================== -->
     <section class="slide" data-slide="3">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">02 · Case 1 · Cross-Check Gate &amp; Exception Triage</div>
-          <h2>근태–급여 자동 크로스체크 및 336명 4대보험 예외 우선 검토</h2>
+          <div class="eyebrow">02 · Case 1 · Cross-Check Gate &amp; Exception Funnel</div>
+          <h2>근태 마감 게이트 크로스체크 &amp; 336명 → 6명 예외 선별 깔때기</h2>
         </div>
-        <span class="slide-meta">03 / 08 · Swimlane Process Diagram</span>
+        <span class="slide-meta">03 / 08 · Funnel &amp; Control Gate</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1120 420" role="img" aria-label="사례 1 스윔레인 및 크로스체크 게이트 다이어그램">
+        <!-- Visual Diagram 3: Proportional Funnel + Lock Gate + Purpose Sort Toggle -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="근태 마감 게이트와 336명에서 6명 예외 선별 깔때기 도식">
           <defs>
-            <marker id="sPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            <marker id="sRos" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--rose)"/></marker>
-            <marker id="sTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
+            <marker id="fArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
+            <marker id="fArrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--rose)"/></marker>
+            <marker id="fArrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
           </defs>
 
-          <!-- 4 Horizontal Swimlanes -->
-          <!-- Lane 1 -->
-          <rect x="12" y="10" width="1096" height="88" rx="8" fill="var(--recessed)" stroke="var(--border)"/>
-          <rect x="12" y="10" width="132" height="88" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="78" y="48" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">1. 인사원장</text>
-          <text x="78" y="66" text-anchor="middle" fill="var(--muted)" font-size="10.5">직원·계약·휴직</text>
+          <rect x="14" y="10" width="1092" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
 
-          <rect x="166" y="26" width="210" height="56" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="271" y="50" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">입퇴사 · 휴직 · 감면 원천</text>
-          <text x="271" y="69" text-anchor="middle" fill="var(--muted)" font-size="11">2026-12 가상 급여 336명 기준</text>
+          <!-- Stage Header Pills (Top Guide) -->
+          <text x="128" y="42" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700">STEP 1 · 대상 원장</text>
+          <text x="368" y="42" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">STEP 2 · 자동 크로스체크</text>
+          <text x="646" y="42" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">STEP 3 · 규칙 예외 깔때기</text>
+          <text x="954" y="42" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="700">STEP 4 · 목적별 검토</text>
 
-          <!-- Lane 2 -->
-          <rect x="12" y="108" width="1096" height="104" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <rect x="12" y="108" width="132" height="104" rx="8" fill="var(--teal-soft)" stroke="var(--teal)"/>
-          <text x="78" y="154" text-anchor="middle" fill="var(--teal)" font-size="12" font-weight="700">2. 근태 · 게이트</text>
-          <text x="78" y="172" text-anchor="middle" fill="var(--teal)" font-size="10.5">자동 크로스체크</text>
+          <!-- STEP 1: Wide Input Block (336명) -->
+          <rect x="44" y="108" width="168" height="204" rx="16" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <circle cx="128" cy="162" r="28" fill="var(--accent-soft)"/>
+          <g transform="translate(113.0, 147.0) scale(1.25)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 18.5c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 13.8c2.2 0 4 1.2 4 3.7"/></g>
+          <text x="128" y="220" text-anchor="middle" fill="var(--navy)" font-size="28" font-weight="800">336명</text>
+          <text x="128" y="244" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">2026-12 실습 급여</text>
+          <text x="128" y="266" text-anchor="middle" fill="var(--muted)" font-size="11">근태 · 감면 · 휴직 원천</text>
 
-          <rect x="166" y="132" width="184" height="56" rx="8" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.5"/>
-          <text x="258" y="156" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">근태 정산 · 일괄수정</text>
-          <text x="258" y="174" text-anchor="middle" fill="var(--muted)" font-size="10.5">연차·휴무·연장/야간 집계</text>
+          <!-- Arrow 1 -> 2 -->
+          <path d="M212 210 L274 210" stroke="var(--navy)" stroke-width="2" marker-end="url(#fArr)"/>
 
-          <path d="M271 82 L271 128" stroke="var(--accent)" stroke-width="1.7" marker-end="url(#sPri)"/>
-          <path d="M350 160 L396 160" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#sTea)"/>
+          <!-- STEP 2: Lock Gate Circle + Blocked Branch Above -->
+          <circle cx="368" cy="210" r="78" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2.2"/>
+          <circle cx="368" cy="176" r="22" fill="var(--teal)"/>
+          <g transform="translate(357.2, 165.2) scale(0.9)" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></g>
+          <text x="368" y="218" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="800">근태 마감 게이트</text>
+          <text x="368" y="238" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">급여 자동 대조</text>
 
-          <!-- Gate Diamond -->
-          <polygon points="462,122 526,160 462,198 398,160" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.6"/>
-          <text x="462" y="156" text-anchor="middle" fill="var(--fg)" font-size="11.5" font-weight="700">근태 마감</text>
-          <text x="462" y="172" text-anchor="middle" fill="var(--amber)" font-size="10.5" font-weight="700">완료 여부?</text>
+          <!-- Blocked Upward Branch -->
+          <path d="M368 132 L368 106" stroke="var(--rose)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#fArrR)"/>
+          <rect x="266" y="58" width="204" height="44" rx="10" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.4"/>
+          <text x="368" y="78" text-anchor="middle" fill="var(--rose)" font-size="12" font-weight="800">미마감 시 급여 차단 ✕</text>
+          <text x="368" y="94" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">근태 수정 시 스냅샷 무효화</text>
 
-          <!-- NO branch -->
-          <path d="M526 160 L578 160" stroke="var(--rose)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#sRos)"/>
-          <text x="552" y="152" text-anchor="middle" fill="var(--rose)" font-size="10.5" font-weight="700">미마감</text>
-          <rect x="582" y="128" width="194" height="64" rx="8" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.3"/>
-          <text x="679" y="152" text-anchor="middle" fill="var(--rose)" font-size="12" font-weight="700">급여 마감 차단 🔒</text>
-          <text x="679" y="171" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">근태 수정 시 급여 스냅샷</text>
-          <text x="679" y="185" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">자동 무효화 → 재합산 유도</text>
+          <!-- Pass Arrow 2 -> 3 -->
+          <path d="M446 210 L516 210" stroke="var(--teal)" stroke-width="2.2" marker-end="url(#fArr)"/>
+          <g transform="translate(458, 199)">
+    <rect width="46" height="22" rx="11" fill="var(--teal-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="23" y="14.5" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="700">통과</text>
+  </g>
 
-          <!-- Lane 3 -->
-          <rect x="12" y="222" width="1096" height="92" rx="8" fill="var(--recessed)" stroke="var(--border)"/>
-          <rect x="12" y="222" width="132" height="92" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-          <text x="78" y="262" text-anchor="middle" fill="var(--accent)" font-size="12" font-weight="700">3. 4대보험 점검</text>
-          <text x="78" y="280" text-anchor="middle" fill="var(--accent)" font-size="10.5">내부 규칙 분류</text>
+          <!-- STEP 3: Visual Proportional Funnel Trapezoid -->
+          <polygon points="522,118 754,158 754,262 522,302" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+          <text x="630" y="198" text-anchor="middle" fill="var(--navy)" font-size="14" font-weight="800">4대보험 내부 점검</text>
+          <text x="630" y="219" text-anchor="middle" fill="var(--muted)" font-size="11">보수·감면·입퇴사 규칙</text>
 
-          <!-- YES branch down to Lane 3 -->
-          <path d="M462 198 L462 238" stroke="var(--teal)" stroke-width="2" marker-end="url(#sTea)"/>
-          <text x="486" y="218" fill="var(--teal)" font-size="10.5" font-weight="700">마감 완료</text>
+          <!-- Top Wide Stream (330명 · 98.2%) -->
+          <path d="M754 182 L826 150" stroke="var(--border-strong)" stroke-width="14" stroke-linecap="round" opacity="0.65"/>
+          <rect x="832" y="114" width="244" height="68" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
+          <text x="862" y="146" fill="var(--fg)" font-size="20" font-weight="800">330명</text>
+          <text x="936" y="145" fill="var(--muted)" font-size="12" font-weight="600">점검 규칙 미해당</text>
+          <text x="862" y="167" fill="var(--muted)" font-size="10.5">전수 수기 확인 부담 축소</text>
 
-          <rect x="356" y="242" width="212" height="54" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
-          <text x="462" y="265" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">336명 자동 점검 엔진</text>
-          <text x="462" y="284" text-anchor="middle" fill="var(--muted)" font-size="11">급여·감면·보수총액 규칙 대조</text>
+          <!-- Bottom Highlight Stream (6명 · 1.8%) -->
+          <path d="M754 238 L826 266" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" marker-end="url(#fArrB)"/>
+          <rect x="832" y="204" width="244" height="92" rx="14" fill="var(--navy)" stroke="var(--accent)" stroke-width="2"/>
+          <text x="862" y="242" fill="var(--navy-fg)" font-size="26" font-weight="800">6명</text>
+          <rect x="926" y="222" width="128" height="22" rx="11" fill="var(--accent)"/>
+          <text x="990" y="237" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">검토 사유 우선 표시</text>
+          <text x="862" y="274" fill="var(--navy-fg)" opacity="0.82" font-size="11">고지서 우선 대조 진입점</text>
 
-          <path d="M568 269 L616 269 L616 248 L646 248" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#sPri)"/>
-          <path d="M616 269 L616 289 L646 289" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#sPri)"/>
-
-          <rect x="650" y="230" width="206" height="36" rx="7" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="753" y="253" text-anchor="middle" fill="var(--fg-sub)" font-size="12"><tspan font-weight="700" fill="var(--fg)">330명</tspan> · 점검 규칙 미해당</text>
-
-          <rect x="650" y="272" width="206" height="36" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
-          <text x="753" y="295" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">6명 · 검토 사유 표시 (우선)</text>
-
-          <!-- Lane 4 -->
-          <rect x="12" y="324" width="1096" height="86" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <rect x="12" y="324" width="132" height="86" rx="8" fill="var(--ink)"/>
-          <text x="78" y="362" text-anchor="middle" fill="var(--ink-fg)" font-size="12" font-weight="700">4. 담당자 조회</text>
-          <text x="78" y="380" text-anchor="middle" fill="var(--ink-fg)" opacity="0.78" font-size="10.5">목적별 정렬·검토</text>
-
-          <path d="M856 290 L910 290 L910 340" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#sPri)"/>
-
-          <rect x="166" y="340" width="440" height="54" rx="8" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="386" y="362" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">목적별 정렬 통일: 이름 가나다순 ↔ 이슈 유무 우선 정렬</text>
-          <text x="386" y="381" text-anchor="middle" fill="var(--muted)" font-size="11">검색·필터 중에도 전체 336명 기준 판정 유지 · 중복 요약 카드 제거</text>
-
-          <rect x="630" y="340" width="458" height="54" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
-          <text x="859" y="362" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">담당자 우선 검토 진입점 압축 (336명 → 검토 사유 6명)</text>
-          <text x="859" y="381" text-anchor="middle" fill="var(--muted)" font-size="11">※ 실제 공단 고지서 일치 여부 · 미탐지율(330명 포함) · 시간 단축은 미측정</text>
+          <!-- Bottom Purpose-Driven Sort Bar (Step 4 Feature) -->
+          <rect x="522" y="324" width="554" height="64" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="556" cy="356" r="18" fill="var(--accent-soft)"/>
+          <g transform="translate(546.2, 346.2) scale(0.82)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M8 5l-3 3M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/></g>
+          <text x="588" y="351" fill="var(--fg)" font-size="13" font-weight="800">목적별 정렬 통일: 이름 가나다순 ↔ 이슈 유무 우선</text>
+          <text x="588" y="371" fill="var(--muted)" font-size="11">검색·필터 중에도 전체 336명 기준 판정 유지 · 중복 요약 카드 제거</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>해결한 목적:</strong> 근태 정산 결과의 급여 반영을 마감 게이트로 크로스체크하고, 가나다순 조회와 이슈 우선 검토를 한 테이블에서 일관되게 처리합니다.</span>
-        <span class="cap-note">336명 정렬 대조 통과</span>
+        <span><strong>해결한 목적:</strong> 근태 정산 결과의 급여 반영을 마감 게이트로 자동 크로스체크하고, 가나다순 조회와 이슈 우선 검토를 한 화면에서 전환합니다.</span>
+        <span class="cap-note">※ 실제 공단 일치·미탐지율·시간 단축 미측정</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 04: CASE 2 RULE-TO-SYSTEM PIPELINE ==================== -->
+    <!-- ==================== SLIDE 04: CASE 2 (CIRCULAR CYCLE + DUAL BRIDGE) ==================== -->
     <section class="slide" data-slide="4">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">03 · Case 2 · Master Rule-to-System Governance</div>
-          <h2>취업규칙 자동 작성 · 원문 기준값(키워드) 추출 및 회사 설정 대조</h2>
+          <div class="eyebrow">03 · Case 2 · Circular Governance &amp; Keyword Bridge</div>
+          <h2>취업규칙 4단계 순환 관리 &amp; 원문 기준값(키워드) 시스템 대조</h2>
         </div>
-        <span class="slide-meta">04 / 08 · Policy Governance Flow</span>
+        <span class="slide-meta">04 / 08 · Lifecycle Wheel &amp; Sync Bridge</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1120 420" role="img" aria-label="취업규칙 자동 작성 및 시스템 설정 대조 파이프라인">
+        <!-- Visual Diagram 4: Left Circular Process Wheel + Right Dual-Domain Keyword Bridge -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="취업규칙 4단계 원형 순환과 키워드 시스템 대조 브릿지 도식">
           <defs>
-            <marker id="rPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            <marker id="rTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
-            <marker id="rAmb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--amber)"/></marker>
+            <marker id="cPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+            <marker id="cTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
           </defs>
 
-          <!-- Top 4-Stage Pipeline -->
-          <!-- Stage 1 -->
-          <rect x="16" y="18" width="244" height="172" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8"/>
-          <rect x="16" y="18" width="244" height="32" rx="10" fill="var(--accent)"/>
-          <rect x="16" y="42" width="244" height="8" fill="var(--accent)"/>
-          <text x="138" y="39" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">1. 서류작성 &gt; 취업규칙</text>
-          <text x="32" y="76" fill="var(--fg)" font-size="13" font-weight="700">사업장 맞춤 자동 작성</text>
-          <text x="32" y="98" fill="var(--muted)" font-size="11.5">• 근무형태 · 운영 제도 선택</text>
-          <text x="32" y="118" fill="var(--muted)" font-size="11.5">• 필수 조항 누락 자동 점검</text>
-          <text x="32" y="138" fill="var(--muted)" font-size="11.5">• 회사 지급일 불일치 검증</text>
-          <rect x="32" y="154" width="212" height="24" rx="5" fill="var(--accent-soft)"/>
-          <text x="138" y="170" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">개정 초안 자동 생성</text>
+          <!-- LEFT CANVAS: 4-Stage Circular Cycle (PM의 일은 원으로 돈다 스타일) -->
+          <rect x="14" y="10" width="530" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4개 메뉴 원형 순환 (단일 원문 공유)</text>
 
-          <path d="M260 104 L292 104" stroke="var(--accent)" stroke-width="2" marker-end="url(#rPri)"/>
+          <!-- Orbit Ring -->
+          <circle cx="279" cy="224" r="118" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6 5"/>
+          <!-- Directional Arcs -->
+          <path d="M336 121 A118 118 0 0 1 384 170" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
+          <path d="M384 278 A118 118 0 0 1 336 327" fill="none" stroke="var(--teal)" stroke-width="2.4" marker-end="url(#cTea)"/>
+          <path d="M222 327 A118 118 0 0 1 174 278" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
+          <path d="M174 170 A118 118 0 0 1 222 121" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
 
-          <!-- Stage 2 -->
-          <rect x="296" y="18" width="218" height="172" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <rect x="296" y="18" width="218" height="32" rx="10" fill="var(--recessed)"/>
-          <text x="405" y="39" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">2. 회사정보 &gt; 취업규칙</text>
-          <text x="312" y="76" fill="var(--fg)" font-size="13" font-weight="700">단일 원문 · 버전 보관</text>
-          <text x="312" y="98" fill="var(--muted)" font-size="11.5">• 확정/검토 원문 중앙 저장</text>
-          <text x="312" y="118" fill="var(--muted)" font-size="11.5">• 시행일 · 버전 이력 관리</text>
-          <text x="312" y="138" fill="var(--muted)" font-size="11.5">• 4개 메뉴가 동일 원문 참조</text>
-          <rect x="312" y="154" width="186" height="24" rx="5" fill="var(--recessed)"/>
-          <text x="405" y="170" text-anchor="middle" fill="var(--fg-sub)" font-size="11" font-weight="600">단순 첨부파일 탈피</text>
+          <!-- Center Hub Circle -->
+          <circle cx="279" cy="224" r="54" fill="var(--navy)"/>
+          <g transform="translate(267.6, 196.6) scale(0.95)" fill="none" stroke="var(--navy-fg)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/></g>
+          <text x="279" y="236" text-anchor="middle" fill="var(--navy-fg)" font-size="12" font-weight="800">취업규칙</text>
+          <text x="279" y="252" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10.5">단일 원문</text>
 
-          <path d="M514 104 L546 104" stroke="var(--accent)" stroke-width="2" marker-end="url(#rPri)"/>
+          <!-- Node 01 (Top) -->
+          <rect x="196" y="64" width="166" height="58" rx="29" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+          <circle cx="224" cy="93" r="16" fill="var(--accent)"/>
+          <text x="224" y="97" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">01</text>
+          <text x="250" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">자동 작성</text>
+          <text x="250" y="106" fill="var(--muted)" font-size="10.5">서류작성 · 맞춤 조항</text>
 
-          <!-- Stage 3 (Core Highlight) -->
-          <rect x="550" y="18" width="284" height="172" rx="10" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2"/>
-          <rect x="550" y="18" width="284" height="32" rx="10" fill="var(--teal)"/>
-          <rect x="550" y="42" width="284" height="8" fill="var(--teal)"/>
-          <text x="692" y="39" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">3. 급여설정 &gt; 취업규칙 ★핵심</text>
-          <text x="566" y="76" fill="var(--fg)" font-size="13" font-weight="700">원문 기준값(키워드) 추출·대조</text>
-          <text x="566" y="98" fill="var(--fg-sub)" font-size="11.5">• 지급일 · 주 소정시간 · 월 209h 추출</text>
-          <text x="566" y="118" fill="var(--fg-sub)" font-size="11.5">• 연장/야간/휴일 가산율 · 연차 기준 대조</text>
-          <text x="566" y="138" fill="var(--fg-sub)" font-size="11.5">• 중복되던 [급여설정 &gt; 제도] 탭 제거</text>
-          <rect x="566" y="154" width="252" height="24" rx="5" fill="var(--surface)" stroke="var(--teal)"/>
-          <text x="692" y="170" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">불일치 알림 → 원천 설정 바로 열기</text>
+          <!-- Node 02 (Right) -->
+          <rect x="358" y="195" width="168" height="58" rx="29" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <circle cx="386" cy="224" r="16" fill="var(--navy)"/>
+          <text x="386" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">02</text>
+          <text x="412" y="221" fill="var(--fg)" font-size="12.5" font-weight="800">원문 보관</text>
+          <text x="412" y="237" fill="var(--muted)" font-size="10.5">회사정보 · 버전</text>
 
-          <path d="M834 104 L866 104" stroke="var(--accent)" stroke-width="2" marker-end="url(#rPri)"/>
+          <!-- Node 03 (Bottom - Core Highlight) -->
+          <rect x="184" y="328" width="190" height="62" rx="31" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2"/>
+          <circle cx="214" cy="359" r="17" fill="var(--teal)"/>
+          <text x="214" y="363" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">03</text>
+          <text x="240" y="355" fill="var(--teal)" font-size="13" font-weight="800">키워드 추출·대조</text>
+          <text x="240" y="373" fill="var(--fg-sub)" font-size="10.5">급여설정 · 제도 탭 제거</text>
 
-          <!-- Stage 4 -->
-          <rect x="870" y="18" width="234" height="172" rx="10" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <rect x="870" y="18" width="234" height="32" rx="10" fill="var(--recessed)"/>
-          <text x="987" y="39" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">4. 연간업무관리</text>
-          <text x="886" y="76" fill="var(--fg)" font-size="13" font-weight="700">개정 업무 7단계 추적</text>
-          <text x="886" y="98" fill="var(--muted)" font-size="11.5">• 의견청취 · 동의 · 신고 · 게시</text>
-          <text x="886" y="118" fill="var(--muted)" font-size="11.5">• 문서 연결 일정 자동 동기화</text>
-          <text x="886" y="138" fill="var(--muted)" font-size="11.5">• 중복 기본 일정만 자동 숨김</text>
-          <rect x="886" y="154" width="202" height="24" rx="5" fill="var(--recessed)"/>
-          <text x="987" y="170" text-anchor="middle" fill="var(--fg-sub)" font-size="11" font-weight="600">수기 변경 일정은 유지</text>
+          <!-- Node 04 (Left) -->
+          <rect x="32" y="195" width="168" height="58" rx="29" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <circle cx="60" cy="224" r="16" fill="var(--navy)"/>
+          <text x="60" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">04</text>
+          <text x="86" y="221" fill="var(--fg)" font-size="12.5" font-weight="800">7단계 추적</text>
+          <text x="86" y="237" fill="var(--muted)" font-size="10.5">연간업무관리</text>
 
-          <!-- Bottom Left: Keyword-to-System Mapping Table Visual -->
-          <path d="M692 190 L692 224" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#rTea)"/>
-          <rect x="16" y="228" width="698" height="176" rx="10" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="34" y="253" fill="var(--fg)" font-size="12.5" font-weight="700">원문 키워드 추출 → 회사 시스템 설정 대조 구조 (기존 확정 급여 임의 덮어쓰기 금지)</text>
+          <!-- RIGHT CANVAS: Dual-Domain Bridge (GS비즈플 ERP ↔ HR 스타일) -->
+          <rect x="564" y="10" width="542" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="588" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 원문 기준값(키워드) → 회사 시스템 설정 대조 브릿지</text>
 
-          <rect x="34" y="268" width="154" height="118" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="111" y="292" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">근로시간 조항</text>
-          <text x="111" y="314" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">주 40h · 월 209h</text>
-          <text x="111" y="336" text-anchor="middle" fill="var(--muted)" font-size="10.5">↓ 대조</text>
-          <text x="111" y="356" text-anchor="middle" fill="var(--fg-sub)" font-size="11">근로시간 산출기준</text>
-          <text x="111" y="372" text-anchor="middle" fill="var(--muted)" font-size="10">개별 근로계약 설정</text>
+          <!-- Left Domain Container: 취업규칙 원문 -->
+          <rect x="588" y="62" width="194" height="232" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
+          <rect x="588" y="62" width="194" height="36" rx="14" fill="var(--navy)"/>
+          <rect x="588" y="86" width="194" height="12" fill="var(--navy)"/>
+          <text x="685" y="85" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">취업규칙 추출 기준값</text>
 
-          <rect x="200" y="268" width="154" height="118" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="277" y="292" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">임금·가산 조항</text>
-          <text x="277" y="314" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">지급일 · 1.5x/2.0x</text>
-          <text x="277" y="336" text-anchor="middle" fill="var(--muted)" font-size="10.5">↓ 대조</text>
-          <text x="277" y="356" text-anchor="middle" fill="var(--fg-sub)" font-size="11">급여 산출기준</text>
-          <text x="277" y="372" text-anchor="middle" fill="var(--muted)" font-size="10">기본 지급일 · 배율</text>
+          <rect x="604" y="112" width="162" height="48" rx="9" fill="var(--accent-soft)"/>
+          <g transform="translate(618.6, 126.6) scale(0.78)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>
+          <text x="648" y="133" fill="var(--fg)" font-size="12" font-weight="700">주 40h · 월 209h</text>
+          <text x="648" y="149" fill="var(--muted)" font-size="10">소정근로시간</text>
 
-          <rect x="366" y="268" width="154" height="118" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="443" y="292" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">휴가·휴일 조항</text>
-          <text x="443" y="314" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">연차 · 약정휴일</text>
-          <text x="443" y="336" text-anchor="middle" fill="var(--muted)" font-size="10.5">↓ 대조</text>
-          <text x="443" y="356" text-anchor="middle" fill="var(--fg-sub)" font-size="11">연차 · 회사 캘린더</text>
-          <text x="443" y="372" text-anchor="middle" fill="var(--muted)" font-size="10">유급휴가 원장 반영</text>
+          <rect x="604" y="170" width="162" height="48" rx="9" fill="var(--accent-soft)"/>
+          <g transform="translate(618.6, 184.6) scale(0.78)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h5"/><circle cx="16.5" cy="12.5" r="1"/></g>
+          <text x="648" y="191" fill="var(--fg)" font-size="12" font-weight="700">지급일 · 1.5x/2x</text>
+          <text x="648" y="207" fill="var(--muted)" font-size="10">임금·가산수당</text>
 
-          <rect x="532" y="268" width="164" height="118" rx="8" fill="var(--amber-soft)" stroke="var(--amber)"/>
-          <text x="614" y="292" text-anchor="middle" fill="var(--amber)" font-size="11" font-weight="700">불일치 감지 가드</text>
-          <text x="614" y="316" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">차이 항목 팝업</text>
-          <text x="614" y="338" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">담당자 검토 후</text>
-          <text x="614" y="355" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">원천 설정 직접 수정</text>
-          <text x="614" y="373" text-anchor="middle" fill="var(--muted)" font-size="10">기지급 급여 보호</text>
+          <rect x="604" y="228" width="162" height="48" rx="9" fill="var(--accent-soft)"/>
+          <g transform="translate(618.6, 242.6) scale(0.78)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
+          <text x="648" y="249" fill="var(--fg)" font-size="12" font-weight="700">연차 · 약정휴일</text>
+          <text x="648" y="265" fill="var(--muted)" font-size="10">휴가·휴일 조항</text>
 
-          <!-- Bottom Right: Deduplication Rule -->
-          <path d="M987 190 L987 224" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#rAmb)"/>
-          <rect x="734" y="228" width="370" height="176" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="752" y="253" fill="var(--fg)" font-size="12.5" font-weight="700">연간 일정 중복 제거 분기 (4개 조건 확인)</text>
-          <rect x="752" y="268" width="334" height="36" rx="6" fill="var(--teal-soft)" stroke="var(--teal)"/>
-          <text x="764" y="290" fill="var(--fg)" font-size="11"><tspan font-weight="700">문서 일정 + 미수정 기본 일정</tspan> → 기본 일정 숨김 (2→1)</text>
-          <rect x="752" y="312" width="334" height="36" rx="6" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="764" y="334" fill="var(--fg-sub)" font-size="11"><tspan font-weight="700" fill="var(--fg)">수기 수정한 업무/단계</tspan> → 중복이라도 그대로 보존 (2→2)</text>
-          <rect x="752" y="356" width="334" height="32" rx="6" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="766" y="376" fill="var(--muted)" font-size="11">※ 다회 개정 후 연결 영속성은 추가 검증 과제</text>
+          <!-- Center Sync Badge -->
+          <path d="M782 178 L888 178" stroke="var(--teal)" stroke-width="2.2" marker-end="url(#cTea)"/>
+          <circle cx="835" cy="178" r="34" fill="var(--teal)" stroke="var(--surface)" stroke-width="4"/>
+          <g transform="translate(825.4, 158.4) scale(0.8)" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 8a7.5 7.5 0 0 0-13-2M5 16a7.5 7.5 0 0 0 13 2"/><path d="M19 4v4h-4M5 20v-4h4"/></g>
+          <text x="835" y="194" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">자동 대조</text>
+
+          <!-- Right Domain Container: 회사 시스템 설정 -->
+          <rect x="890" y="62" width="194" height="232" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
+          <rect x="890" y="62" width="194" height="36" rx="14" fill="var(--teal)"/>
+          <rect x="890" y="86" width="194" height="12" fill="var(--teal)"/>
+          <text x="987" y="85" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="800">회사 시스템 설정</text>
+
+          <rect x="906" y="112" width="162" height="48" rx="9" fill="var(--teal-soft)"/>
+          <text x="987" y="133" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">근로시간 산출기준</text>
+          <text x="987" y="149" text-anchor="middle" fill="var(--teal)" font-size="10">불일치 시 바로 열기</text>
+
+          <rect x="906" y="170" width="162" height="48" rx="9" fill="var(--teal-soft)"/>
+          <text x="987" y="191" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">급여 지급일 · 배율</text>
+          <text x="987" y="207" text-anchor="middle" fill="var(--teal)" font-size="10">확정 급여 덮어쓰기 금지</text>
+
+          <rect x="906" y="228" width="162" height="48" rx="9" fill="var(--teal-soft)"/>
+          <text x="987" y="249" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">연차 · 회사 캘린더</text>
+          <text x="987" y="265" text-anchor="middle" fill="var(--teal)" font-size="10">검토 후 수동 반영</text>
+
+          <!-- Bottom Compact Schedule Deduplication Bar -->
+          <rect x="588" y="314" width="496" height="76" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <text x="608" y="338" fill="var(--navy)" font-size="11.5" font-weight="800">연간 일정 중복 정리 규칙 (4개 조건 확인 · 다회 개정 영속성은 추가 과제)</text>
+          <rect x="608" y="349" width="224" height="28" rx="7" fill="var(--teal-soft)" stroke="var(--teal)"/>
+          <text x="720" y="367" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">미수정 기본 일정 → 숨김 (2→1)</text>
+          <rect x="844" y="349" width="224" height="28" rx="7" fill="var(--amber-soft)" stroke="var(--amber)"/>
+          <text x="956" y="367" text-anchor="middle" fill="var(--amber)" font-size="11" font-weight="700">수기 수정 일정 → 그대로 보존 (2→2)</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>해결한 목적:</strong> 취업규칙 자동 작성과 원문 기준값(키워드) 추출을 통해 사내 규정과 급여·근로시간 시스템 설정의 괴리를 줄이고 중복 일정만 정리했습니다.</span>
+        <span><strong>해결한 목적:</strong> 취업규칙 자동 작성과 원문 키워드 추출·대조로 사내 규정과 급여·근로시간 설정의 괴리를 줄이고, 불필요한 중복 기본 일정만 정리했습니다.</span>
         <span class="cap-note">4개 메뉴 공유 · 개정 7단계</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 05: CASE 3 ASYNC TIMELINE ==================== -->
+    <!-- ==================== SLIDE 05: CASE 3 (2x2 QUADRANT + CURVE GRAPH) ==================== -->
     <section class="slide" data-slide="5">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">04 · Case 3 · Bootstrapping &amp; Integrity Trade-off</div>
-          <h2>최근 월 선진입 × 집계 중 연간 합계 보호 (대기 화면 · 백업 제한)</h2>
+          <div class="eyebrow">04 · Case 3 · Trade-off Quadrant &amp; Bootstrapping Curve</div>
+          <h2>초기 진입 속도 × 숫자 신뢰도 트레이드오프 (2×2 매트릭스 · 진행 곡선)</h2>
         </div>
-        <span class="slide-meta">05 / 08 · Async Architecture Timeline</span>
+        <span class="slide-meta">05 / 08 · Decision Matrix &amp; Curve</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1120 420" role="img" aria-label="초기 진입 대안 비교 타임라인 다이어그램">
+        <!-- Visual Diagram 5: Left 2x2 Quadrant Matrix + Right Time-Series Loading Curve -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="초기 진입 대안 2x2 사분면 매트릭스와 시간축 신뢰도 곡선">
           <defs>
-            <marker id="tPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            <marker id="tTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
+            <marker id="qArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
+            <marker id="qPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
           </defs>
 
-          <!-- Timeline Axis Header -->
-          <text x="236" y="24" fill="var(--muted)" font-size="11" font-weight="700">t = 0 (초기 진입)</text>
-          <text x="580" y="24" fill="var(--muted)" font-size="11" font-weight="700">백그라운드 과거 이력 생성 (2025-01 ~ 2026-09 · 21개월)</text>
-          <text x="1030" y="24" fill="var(--muted)" font-size="11" font-weight="700">집계 완료</text>
-          <line x1="236" y1="32" x2="1095" y2="32" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <line x1="236" y1="32" x2="236" y2="395" stroke="var(--border)" stroke-dasharray="3 3"/>
-          <line x1="940" y1="32" x2="940" y2="395" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <!-- LEFT: 2x2 Positioning Quadrant Matrix -->
+          <rect x="14" y="10" width="536" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 대안 포지셔닝 매트릭스 (진입 속도 × 숫자 신뢰도)</text>
 
-          <!-- Option A -->
-          <rect x="16" y="48" width="204" height="82" rx="8" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="30" y="72" fill="var(--muted)" font-size="10.5" font-weight="700">OPTION A · 기각</text>
-          <text x="30" y="92" fill="var(--fg)" font-size="13" font-weight="700">전체 준비 후 진입</text>
-          <text x="30" y="112" fill="var(--muted)" font-size="11">접근성 낮음 · 오인 위험 낮음</text>
+          <!-- 4 Soft Quadrant Cells -->
+          <rect x="86" y="82" width="206" height="136" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+          <rect x="292" y="82" width="214" height="136" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.4"/>
+          <rect x="86" y="218" width="206" height="136" rx="6" fill="var(--recessed)" stroke="var(--border)"/>
+          <rect x="292" y="218" width="214" height="136" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-opacity="0.45"/>
 
-          <rect x="236" y="58" width="700" height="58" rx="8" fill="var(--recessed)" stroke="var(--border-strong)" stroke-dasharray="5 3"/>
-          <text x="586" y="83" text-anchor="middle" fill="var(--muted)" font-size="12.5" font-weight="700">21개월 전체 원장 생성 완료까지 화면 차단 (대기 중 이탈 우려)</text>
-          <text x="586" y="102" text-anchor="middle" fill="var(--muted)" font-size="11">336명·다개월 정합성 검증을 시작하기 전 장시간 대기</text>
-          <rect x="944" y="58" width="152" height="58" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="1020" y="91" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">화면 첫 진입</text>
+          <!-- Axes with Arrows -->
+          <line x1="292" y1="360" x2="292" y2="74" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
+          <line x1="80" y1="218" x2="516" y2="218" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
 
-          <!-- Option B -->
-          <rect x="16" y="146" width="204" height="82" rx="8" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="30" y="170" fill="var(--rose)" font-size="10.5" font-weight="700">OPTION B · 기각</text>
-          <text x="30" y="190" fill="var(--fg)" font-size="13" font-weight="700">전체 화면 무제한 선표시</text>
-          <text x="30" y="210" fill="var(--muted)" font-size="11">접근성 높음 · 0원 오인 위험 높음</text>
+          <!-- Axis Labels -->
+          <text x="292" y="65" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">숫자 신뢰도 높음 (0원 오인 차단)</text>
+          <text x="292" y="378" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600">숫자 오인 위험 높음</text>
+          <text x="48" y="214" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600">느림</text>
+          <text x="48" y="230" text-anchor="middle" fill="var(--muted)" font-size="10">(대기)</text>
+          <text x="478" y="208" text-anchor="end" fill="var(--navy)" font-size="11" font-weight="800">빠른 진입 →</text>
 
-          <rect x="236" y="156" width="190" height="58" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="331" y="189" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="600">전체 화면 선표시</text>
-          <rect x="434" y="156" width="502" height="58" rx="8" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.4"/>
-          <text x="685" y="181" text-anchor="middle" fill="var(--rose)" font-size="12.5" font-weight="700">⚠️ 계산 전 연간 급여 합계가 ‘0원’처럼 노출</text>
-          <text x="685" y="200" text-anchor="middle" fill="var(--fg-sub)" font-size="11">급여 실무에서 가장 치명적인 숫자 신뢰 훼손 + 불완전 백업 내보내기 가능</text>
-          <rect x="944" y="156" width="152" height="58" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="1020" y="189" text-anchor="middle" fill="var(--muted)" font-size="11.5">숫자 뒤늦게 변경</text>
+          <!-- Trajectory dashed arrows from A & B to C -->
+          <path d="M214 134 Q280 120 342 134" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
+          <path d="M402 252 L402 192" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
 
-          <!-- Option C (Adopted) -->
-          <rect x="16" y="246" width="204" height="150" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-          <rect x="30" y="260" width="66" height="20" rx="4" fill="var(--ink)"/>
-          <text x="63" y="274" text-anchor="middle" fill="var(--ink-fg)" font-size="10.5" font-weight="700">채택 · 안 C</text>
-          <text x="30" y="302" fill="var(--fg)" font-size="13.5" font-weight="800">최근 월 우선 진입</text>
-          <text x="30" y="320" fill="var(--fg)" font-size="13.5" font-weight="800">+ 미완성 영역 제한</text>
-          <text x="30" y="346" fill="var(--fg-sub)" font-size="11">• 전체 집계 전 진입 가능</text>
-          <text x="30" y="364" fill="var(--fg-sub)" font-size="11">• 연간 합계 대기 화면</text>
-          <text x="30" y="382" fill="var(--fg-sub)" font-size="11">• 전체 백업 비활성화</text>
+          <!-- Bubble A (Top Left - Rejected) -->
+          <circle cx="174" cy="142" r="40" fill="var(--recessed)" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <text x="174" y="137" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">안 A</text>
+          <text x="174" y="154" text-anchor="middle" fill="var(--muted)" font-size="10">전체 대기</text>
+          <text x="174" y="198" text-anchor="middle" fill="var(--muted)" font-size="10.5">기각 · 이탈 우려</text>
 
-          <!-- Track C top lane: Active foreground -->
-          <rect x="236" y="250" width="698" height="62" rx="8" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.6"/>
-          <text x="256" y="276" fill="var(--teal)" font-size="12.5" font-weight="700">① 2026-12 실습 급여 선진입 (집계 0%에서도 메뉴·최근 월 확인 가능)</text>
-          <text x="256" y="296" fill="var(--fg-sub)" font-size="11">상단 진행률(%) 배지 표시 · 빈 계약서 목록 조건일 때만 샘플 계약서 시드 (기존 데이터 보존)</text>
+          <!-- Bubble B (Bottom Right - Rejected) -->
+          <circle cx="402" cy="286" r="40" fill="var(--surface)" stroke="var(--rose)" stroke-width="1.6"/>
+          <text x="402" y="281" text-anchor="middle" fill="var(--rose)" font-size="13" font-weight="800">안 B</text>
+          <text x="402" y="298" text-anchor="middle" fill="var(--rose)" font-size="10">무제한 선표시</text>
+          <text x="402" y="340" text-anchor="middle" fill="var(--rose)" font-size="10.5">기각 · 0원 오인</text>
 
-          <!-- Track C bottom lane: Guarded background -->
-          <rect x="236" y="322" width="698" height="72" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
-          <text x="256" y="346" fill="var(--amber)" font-size="12" font-weight="700">② 백그라운드 21개월(2025-01~2026-09) 생성 중 보호 가드</text>
-          <rect x="256" y="356" width="214" height="26" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="363" y="373" text-anchor="middle" fill="var(--fg)" font-size="11" font-weight="600">연간 급여 합계 = 로딩 대기 화면</text>
-          <rect x="480" y="356" width="196" height="26" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="578" y="373" text-anchor="middle" fill="var(--fg)" font-size="11" font-weight="600">전체 백업 내보내기 잠금 🔒</text>
-          <rect x="686" y="356" width="234" height="26" rx="5" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="803" y="373" text-anchor="middle" fill="var(--muted)" font-size="10.5">잔여 과제: 4대보험 탭 0명 일시 노출</text>
+          <!-- Bubble C (Top Right - ADOPTED!) -->
+          <circle cx="402" cy="138" r="50" fill="var(--navy)" stroke="var(--teal)" stroke-width="3.5"/>
+          <text x="402" y="128" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="800">ADOPTED</text>
+          <text x="402" y="147" text-anchor="middle" fill="var(--navy-fg)" font-size="15.5" font-weight="800">안 C 채택</text>
+          <text x="402" y="164" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">선진입 + 보호</text>
 
-          <!-- Completion box -->
-          <path d="M934 322 L942 322" stroke="var(--teal)" stroke-width="2" marker-end="url(#tTea)"/>
-          <rect x="944" y="250" width="152" height="144" rx="8" fill="var(--ink)"/>
-          <text x="1020" y="294" text-anchor="middle" fill="var(--ink-fg)" font-size="13" font-weight="700">집계 완료</text>
-          <text x="1020" y="318" text-anchor="middle" fill="var(--ink-fg)" opacity="0.82" font-size="11">연간 합계</text>
-          <text x="1020" y="335" text-anchor="middle" fill="var(--ink-fg)" opacity="0.82" font-size="11">일괄 표시 &amp;</text>
-          <text x="1020" y="352" text-anchor="middle" fill="var(--ink-fg)" opacity="0.82" font-size="11">백업 활성화</text>
+          <!-- RIGHT: Time-Series Bootstrapping Curve -->
+          <rect x="568" y="10" width="538" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="592" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 초기 진입 ~ 21개월 집계 구간별 화면 보호 흐름</text>
+
+          <!-- Plot Area -->
+          <rect x="612" y="68" width="468" height="196" rx="10" fill="var(--surface)" stroke="var(--border)"/>
+          <!-- Gridlines -->
+          <line x1="612" y1="118" x2="1080" y2="118" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <line x1="612" y1="168" x2="1080" y2="168" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <line x1="612" y1="218" x2="1080" y2="218" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <!-- Vertical Milestone: Complete -->
+          <line x1="976" y1="68" x2="976" y2="264" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+          <!-- Curve A (flat 0 until completion then step up) -->
+          <path d="M626 248 L968 248 L982 96 L1068 96" fill="none" stroke="var(--border-strong)" stroke-width="2.2" stroke-dasharray="5 4"/>
+          <text x="790" y="240" text-anchor="middle" fill="var(--muted)" font-size="10.5">안 A: 21개월 완료까지 화면 차단</text>
+
+          <!-- Curve B (immediate rise into red danger zone) -->
+          <path d="M626 248 Q646 196 672 196 L970 196 L986 116 L1068 116" fill="none" stroke="var(--rose)" stroke-width="2" stroke-dasharray="2 3"/>
+          <rect x="708" y="178" width="184" height="24" rx="12" fill="var(--rose-soft)" stroke="var(--rose)"/>
+          <text x="800" y="194" text-anchor="middle" fill="var(--rose)" font-size="10.5" font-weight="700">안 B: 연간 합계 0원 노출</text>
+
+          <!-- Curve C (ADOPTED: immediate jump to usable recent month + smooth lock to 100%) -->
+          <path d="M626 248 C640 124 656 120 682 120 L972 120 C984 120 988 92 1004 92 L1068 92" fill="none" stroke="var(--teal)" stroke-width="3.4"/>
+          <circle cx="654" cy="126" r="6" fill="var(--teal)"/>
+          <circle cx="984" cy="94" r="6" fill="var(--navy)"/>
+
+          <!-- Callout badges on Curve C -->
+          <rect x="652" y="80" width="234" height="28" rx="14" fill="var(--teal)" />
+          <text x="769" y="98" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">안 C: t=0 최근 월 선진입 (집계 0%)</text>
+          <text x="1028" y="82" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">일괄 공개</text>
+
+          <!-- X-axis Labels -->
+          <text x="626" y="282" fill="var(--navy)" font-size="10.5" font-weight="700">t = 0</text>
+          <text x="804" y="282" text-anchor="middle" fill="var(--muted)" font-size="10.5">백그라운드 21개월 (2025-01~2026-09)</text>
+          <text x="976" y="282" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="800">집계 완료</text>
+
+          <!-- Bottom 3 Guard Badges -->
+          <rect x="592" y="302" width="158" height="86" rx="12" fill="var(--surface)" stroke="var(--teal)"/>
+          <g transform="translate(610.4, 320.4) scale(0.8)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>
+          <text x="638" y="334" fill="var(--fg)" font-size="12" font-weight="800">연간 합계 보호</text>
+          <text x="606" y="362" fill="var(--muted)" font-size="10.5">집계 중 로딩 대기 화면</text>
+          <text x="606" y="377" fill="var(--muted)" font-size="10.5">완료 시 일괄 표시</text>
+
+          <rect x="760" y="302" width="158" height="86" rx="12" fill="var(--surface)" stroke="var(--navy)"/>
+          <g transform="translate(778.4, 320.4) scale(0.8)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></g>
+          <text x="806" y="334" fill="var(--fg)" font-size="12" font-weight="800">전체 백업 잠금</text>
+          <text x="774" y="362" fill="var(--muted)" font-size="10.5">집계 중 내보내기 차단</text>
+          <text x="774" y="377" fill="var(--muted)" font-size="10.5">빈 계약서만 샘플 시드</text>
+
+          <rect x="928" y="302" width="158" height="86" rx="12" fill="var(--amber-soft)" stroke="var(--amber)"/>
+          <g transform="translate(946.4, 320.4) scale(0.8)" fill="none" stroke="var(--amber)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></g>
+          <text x="974" y="334" fill="var(--amber)" font-size="12" font-weight="800">잔여 과제</text>
+          <text x="942" y="362" fill="var(--fg-sub)" font-size="10.5">4대보험 탭 0명 일시</text>
+          <text x="942" y="377" fill="var(--fg-sub)" font-size="10.5">노출 · 리마운트 분리</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>트레이드오프 판단:</strong> 격리 새 프로필 3회 시험에서 집계 0% 상태 메뉴 표시와 백업 비활성화를 확인했습니다. (실제 진입 시간·이탈률은 미측정)</span>
-        <span class="cap-note">안 A 완결성 + 안 B 선진입 결합</span>
+        <span><strong>트레이드오프 판단:</strong> 격리 새 프로필 3회 시험으로 집계 0% 상태 최근 월 진입과 백업 비활성화를 확인했습니다. (실제 진입 시간·이탈률은 미측정)</span>
+        <span class="cap-note">안 A 완결성 + 안 B 선진입</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 06: BONUS CASE RECONCILIATION ==================== -->
+    <!-- ==================== SLIDE 06: BONUS (DIVERGING OFFSET GRAPH + SHIELD) ==================== -->
     <section class="slide" data-slide="6">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">05 · Bonus Case · Remuneration Reconciliation</div>
-          <h2>보수총액 대사 — 월별 ±상쇄 오류 경고 및 기지급 원장 비파괴 복원</h2>
+          <div class="eyebrow">05 · Bonus Case · Diverging Offset Chart &amp; Audit Shield</div>
+          <h2>보수총액 대사 — 월별 ±상쇄 오차 그래프 &amp; 기지급 원장 비파괴 투영</h2>
         </div>
-        <span class="slide-meta">06 / 08 · Offset Detection &amp; Audit-Safe Fallback</span>
+        <span class="slide-meta">06 / 08 · Reconciliation Visual</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1120 420" role="img" aria-label="보수총액 월별 상쇄 감지 및 비파괴 복원 도식">
+        <!-- Visual Diagram 6: Left 12-Month Diverging Bar & Zero-Sum Illusion Curve + Right Immutable Shield Projection -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="보수총액 월별 상쇄 오차 그래프와 기지급 원장 비파괴 투영 도식">
           <defs>
-            <marker id="bPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
-            <marker id="bTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
+            <marker id="oArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
           </defs>
 
-          <!-- LEFT PANEL: Monthly Offset Trap Visual -->
-          <rect x="16" y="14" width="530" height="306" rx="12" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="36" y="42" fill="var(--fg)" font-size="14" font-weight="700">① 연간 합계 ‘0원 착시’ (월별 ±상쇄 오류 감지)</text>
-          <text x="36" y="61" fill="var(--muted)" font-size="11.5">기존 연간 총액 대조는 월별 과부족이 서로 상쇄되면 정상으로 오판</text>
+          <!-- LEFT PANEL: 12-Month Diverging Bar Chart -->
+          <rect x="14" y="10" width="590" height="320" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="38" y="40" fill="var(--navy)" font-size="13.5" font-weight="800">① 12개월 월별 차액 그래프 — 연간 ‘0원 착시’ 감지</text>
 
-          <!-- Baseline -->
-          <line x1="56" y1="168" x2="510" y2="168" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <text x="38" y="172" fill="var(--muted)" font-size="10.5">0원</text>
+          <!-- Chart Box -->
+          <rect x="38" y="56" width="542" height="202" rx="12" fill="var(--surface)" stroke="var(--border)"/>
+          <!-- Zero Baseline -->
+          <line x1="76" y1="158" x2="554" y2="158" stroke="var(--navy)" stroke-width="1.5"/>
+          <text x="68" y="162" text-anchor="end" fill="var(--navy)" font-size="10.5" font-weight="700">0원</text>
+          <text x="68" y="96" text-anchor="end" fill="var(--rose)" font-size="10">+100</text>
+          <text x="68" y="226" text-anchor="end" fill="var(--accent)" font-size="10">−100</text>
+          <line x1="76" y1="92" x2="554" y2="92" stroke="var(--border)" stroke-dasharray="3 3"/>
+          <line x1="76" y1="224" x2="554" y2="224" stroke="var(--border)" stroke-dasharray="3 3"/>
 
-          <!-- Jan +100 bar -->
-          <rect x="92" y="102" width="76" height="66" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.6"/>
-          <text x="130" y="94" text-anchor="middle" fill="var(--rose)" font-size="12.5" font-weight="700">+100원</text>
-          <text x="130" y="139" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="600">1월 과다</text>
+          <!-- 12 Monthly Bars: Jan +100, Feb -100, Mar-Dec 0 -->
+          <rect x="92" y="92" width="28" height="66" rx="5" fill="var(--rose)" opacity="0.88"/>
+          <text x="106" y="84" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="800">+100</text>
+          <rect x="132" y="158" width="28" height="66" rx="5" fill="var(--accent)" opacity="0.88"/>
+          <text x="146" y="240" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">−100</text>
+          <!-- Flat 0 bars for 3~12월 -->
+          <rect x="172" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="208" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="244" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="280" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="316" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="352" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="388" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="424" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="460" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
+          <rect x="496" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
 
-          <!-- Feb -100 bar -->
-          <rect x="206" y="168" width="76" height="66" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
-          <text x="244" y="206" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="600">2월 과소</text>
-          <text x="244" y="250" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">−100원</text>
+          <!-- Month Labels -->
+          <text x="106" y="176" text-anchor="middle" fill="var(--muted)" font-size="9.5">1월</text>
+          <text x="146" y="148" text-anchor="middle" fill="var(--muted)" font-size="9.5">2월</text>
+          <text x="346" y="178" text-anchor="middle" fill="var(--muted)" font-size="9.5">3월 ~ 12월 (월별 차액 0원)</text>
 
-          <!-- Arrow to Annual Sum -->
-          <path d="M296 168 L346 168" stroke="var(--accent)" stroke-width="2" marker-end="url(#bPri)"/>
+          <!-- Dashed Annual Sum Illusion Line -->
+          <line x1="188" y1="120" x2="544" y2="120" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 4"/>
+          <rect x="260" y="72" width="286" height="36" rx="10" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
+          <text x="403" y="94" text-anchor="middle" fill="var(--amber)" font-size="11.5" font-weight="800">⚠️ 연간 합계 0원 착시 → 월별 상쇄 경고</text>
 
-          <!-- Result Comparison -->
-          <rect x="352" y="96" width="168" height="62" rx="8" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="436" y="119" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700">기존 연간 합계 비교</text>
-          <text x="436" y="142" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="700">합계 0원 → 오류 누락</text>
+          <!-- Bottom Formula Badge -->
+          <rect x="38" y="272" width="542" height="44" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <g transform="translate(54.6, 284.6) scale(0.78)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2L20 20"/></g>
+          <text x="86" y="298" fill="var(--fg)" font-size="12" font-weight="700">항목별 산출식 · 변수 공개 <tspan fill="var(--muted)" font-weight="500">(금액만 노출하지 않고 화면에서 직접 역산)</tspan></text>
 
-          <rect x="352" y="176" width="168" height="72" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.8"/>
-          <text x="436" y="199" text-anchor="middle" fill="var(--amber)" font-size="10.5" font-weight="700">lemonpAI 월별 대사</text>
-          <text x="436" y="219" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">상쇄 감지 경고</text>
-          <text x="436" y="237" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">급여 원장 재검토 우선 안내</text>
+          <!-- RIGHT PANEL: Immutable Shield Projection -->
+          <rect x="622" y="10" width="484" height="320" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="646" y="40" fill="var(--navy)" font-size="13.5" font-weight="800">② 기지급 원장 불변 보호 &amp; 읽기 전용 복원</text>
 
-          <rect x="36" y="268" width="490" height="36" rx="7" fill="var(--surface)" stroke="var(--border)"/>
-          <text x="281" y="290" text-anchor="middle" fill="var(--fg-sub)" font-size="11"><tspan font-weight="700" fill="var(--fg)">항목별 산출식·변수 공개:</tspan> 최종 금액만 보여주지 않고 계산 근거를 화면에서 직접 역산</text>
+          <!-- Top Box: Immutable Original Ledger -->
+          <rect x="654" y="64" width="420" height="82" rx="14" fill="var(--navy)"/>
+          <circle cx="696" cy="105" r="22" fill="var(--surface)" fill-opacity="0.16"/>
+          <g transform="translate(684.6, 93.6) scale(0.95)" fill="none" stroke="var(--navy-fg)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></g>
+          <text x="734" y="98" fill="var(--navy-fg)" font-size="14" font-weight="800">과거 기지급 급여 원장 (불변 보호)</text>
+          <text x="734" y="120" fill="var(--navy-fg)" opacity="0.82" font-size="11">임의 덮어쓰기 · 차액 수당 변환 전면 금지</text>
 
-          <!-- RIGHT PANEL: Non-Destructive Historical Fallback -->
-          <rect x="574" y="14" width="530" height="306" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="594" y="42" fill="var(--fg)" font-size="14" font-weight="700">② 과거 누락 월 비파괴 복원 조회 (감사 증빙 보호)</text>
-          <text x="594" y="61" fill="var(--muted)" font-size="11.5">과거 항목 기록이 생략된 월을 맞추려고 기지급 급여대장을 임의 수정하지 않음</text>
+          <!-- Projection Arrow Down -->
+          <path d="M864 146 L864 206" stroke="var(--teal)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#oArr)"/>
+          <g transform="translate(799, 165)">
+    <rect width="130" height="22" rx="11" fill="var(--teal-soft)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="65" y="14.5" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="700">읽기 전용 복원 투영</text>
+  </g>
 
-          <rect x="606" y="84" width="466" height="44" rx="8" fill="var(--recessed)" stroke="var(--border-strong)"/>
-          <text x="839" y="111" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">과거 급여 월의 세부 항목 기록 누락 감지</text>
+          <!-- Bottom Box: Read-Only Restored View -->
+          <rect x="654" y="212" width="420" height="102" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.8"/>
+          <circle cx="696" cy="263" r="22" fill="var(--teal-soft)"/>
+          <g transform="translate(684.6, 251.6) scale(0.95)" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2L20 20"/></g>
+          <text x="734" y="246" fill="var(--teal)" font-size="13.5" font-weight="800">누락 월 비파괴 복원 조회 ✓</text>
+          <text x="734" y="268" fill="var(--fg)" font-size="11.5">• 기본급 ← 당시 지급 결과 참조</text>
+          <text x="734" y="288" fill="var(--fg)" font-size="11.5">• 상여·과세수당 ← 당시 입력 참조</text>
 
-          <!-- Branch Left: Forbidden -->
-          <path d="M720 128 L720 162" stroke="var(--rose)" stroke-width="1.6" stroke-dasharray="4 3"/>
-          <rect x="606" y="164" width="222" height="78" rx="8" fill="var(--rose-soft)" stroke="var(--rose)"/>
-          <text x="717" y="188" text-anchor="middle" fill="var(--rose)" font-size="12" font-weight="700">금지 · 기지급 원장 수정 ✕</text>
-          <text x="717" y="209" text-anchor="middle" fill="var(--fg-sub)" font-size="11">과거 원장 덮어쓰기 차단</text>
-          <text x="717" y="226" text-anchor="middle" fill="var(--fg-sub)" font-size="11">차액 임의 수당 변환 금지</text>
+          <!-- Bottom Separated Verification Scope Strip -->
+          <rect x="14" y="344" width="590" height="66" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="48" cy="377" r="16" fill="var(--accent-soft)"/>
+          <g transform="translate(38.6, 367.6) scale(0.78)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.3 2.3 4.8-5"/></g>
+          <text x="76" y="370" fill="var(--accent)" font-size="11" font-weight="800">계산 점검 범위</text>
+          <text x="76" y="391" fill="var(--fg)" font-size="12.5" font-weight="700">336명 · 12개월 범위 월별 상쇄 및 원장 유지 확인</text>
 
-          <!-- Branch Right: Safe Read Fallback -->
-          <path d="M956 128 L956 160" stroke="var(--teal)" stroke-width="2" marker-end="url(#bTea)"/>
-          <rect x="844" y="164" width="228" height="78" rx="8" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.6"/>
-          <text x="958" y="188" text-anchor="middle" fill="var(--teal)" font-size="12" font-weight="700">허용 · 읽기 전용 복원 조회 ✓</text>
-          <text x="958" y="209" text-anchor="middle" fill="var(--fg)" font-size="11">기본급 ← 당시 지급 결과 참조</text>
-          <text x="958" y="226" text-anchor="middle" fill="var(--fg)" font-size="11">상여·과세수당 ← 당시 입력 참조</text>
-
-          <rect x="606" y="262" width="466" height="42" rx="7" fill="var(--recessed)" stroke="var(--border)"/>
-          <text x="839" y="287" text-anchor="middle" fill="var(--fg-sub)" font-size="11.5">원본 급여 원장 불변 유지 · 최종 공단 신고 및 원장 정정은 담당자 확정 영역</text>
-
-          <!-- Bottom Verification Split Bar -->
-          <rect x="16" y="336" width="530" height="70" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="36" y="362" fill="var(--accent)" font-size="11" font-weight="700">계산 점검 범위</text>
-          <text x="36" y="385" fill="var(--fg)" font-size="12.5" font-weight="600">336명 · 12개월 범위에서 월별 차액 상쇄 및 원장 유지 시나리오 확인</text>
-
-          <rect x="574" y="336" width="530" height="70" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="594" y="362" fill="var(--muted)" font-size="11" font-weight="700">브라우저 확인 범위 (단위 분리 표기)</text>
-          <text x="594" y="385" fill="var(--fg)" font-size="12.5" font-weight="600">Chrome에서 327명 · 3,408건 확인 (대상 선정 조건·건수 단위 추가 대조 필요)</text>
+          <rect x="622" y="344" width="484" height="66" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="656" cy="377" r="16" fill="var(--recessed)"/>
+          <g transform="translate(646.6, 367.6) scale(0.78)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2L20 20"/></g>
+          <text x="684" y="370" fill="var(--muted)" font-size="11" font-weight="800">브라우저 확인 범위 (단위 분리 표기)</text>
+          <text x="684" y="391" fill="var(--fg)" font-size="12.5" font-weight="700">Chrome 327명 · 3,408건 (조건·단위 추가 대조 필요)</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>설계 의도:</strong> 연 1회 보수총액 신고 전에 숨어 있는 월별 상쇄 오류를 찾아내되, 기지급 원장은 건드리지 않는 안전한 사전 검증 구조입니다.</span>
+        <span><strong>설계 의도:</strong> 연 1회 보수총액 신고 전에 숨어 있는 월별 ±상쇄 오류를 그래프로 드러내되, 감사 증빙인 기지급 원장은 건드리지 않습니다.</span>
         <span class="cap-note">계산 점검 · 브라우저 확인 분리</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 07: CONCEPTUAL ERD ==================== -->
+    <!-- ==================== SLIDE 07: CLUSTERED CONCEPTUAL ERD ==================== -->
     <section class="slide" data-slide="7">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">06 · Conceptual Data Model (ERD)</div>
-          <h2>핵심 데이터 모델 — 인사 원장 · 근태 스냅샷 · 급여 근거 · 규정/감사 (12종)</h2>
+          <div class="eyebrow">06 · Domain-Clustered Conceptual Data Model</div>
+          <h2>4개 도메인 클러스터 데이터 모델 — 마스터 · 근태 · 급여근거 · 규정/감사 (12종)</h2>
         </div>
-        <span class="slide-meta">07 / 08 · TypeScript Domain Model Summary</span>
+        <span class="slide-meta">07 / 08 · TypeScript Schema Summary</span>
       </div>
 
       <div class="slide-visual">
-        <svg viewBox="0 0 1140 545" role="img" aria-label="12개 핵심 엔티티 개념 ERD">
+        <!-- Visual Diagram 7: 4-Cluster SAP-style Conceptual ERD -->
+        <svg viewBox="0 0 1140 556" role="img" aria-label="4개 도메인 클러스터 12종 개념 ERD">
           <defs>
             <marker id="eArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--muted)"/></marker>
             <marker id="eArrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
             <marker id="eArrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--amber)"/></marker>
           </defs>
 
-          <!-- Relationship orthogonal lines -->
-          <path d="M135 144 L135 190" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M254 70 L294 70" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M254 36 L276 36 L276 8 L754 8 L754 18" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M254 416 L276 416 L276 112 L294 112" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M254 256 L294 256" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M438 168 L438 202" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M578 136 L596 136 L596 410 L582 410" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M578 462 L610 462 L610 302 L624 302" fill="none" stroke="var(--teal)" stroke-width="2" marker-end="url(#eArrT)"/>
-          <path d="M754 168 L754 194" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M754 342 L754 378" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
-          <path d="M910 92 L882 92" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#eArrA)"/>
-          <path d="M1018 168 L1018 210" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eArr)"/>
+          <!-- 4 Soft Domain Cluster Zones -->
+          <rect x="6" y="6" width="258" height="542" rx="14" fill="var(--accent-soft)" fill-opacity="0.45" stroke="var(--accent)" stroke-opacity="0.3" stroke-dasharray="5 4"/>
+          <text x="135" y="25" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">① 회사 · 개인 마스터</text>
 
-          <text x="264" y="64" fill="var(--muted)" font-size="10.5" font-weight="600">1:N</text>
-          <text x="264" y="250" fill="var(--muted)" font-size="10.5" font-weight="600">1:N</text>
-          <text x="142" y="172" fill="var(--muted)" font-size="10.5" font-weight="600">1:N</text>
-          <text x="445" y="191" fill="var(--muted)" font-size="10.5" font-weight="600">1:N</text>
-          <text x="762" y="185" fill="var(--muted)" font-size="10.5" font-weight="600">1:N</text>
-          <text x="762" y="365" fill="var(--muted)" font-size="10.5" font-weight="600">1:1</text>
-          <text x="1025" y="194" fill="var(--accent)" font-size="10.5" font-weight="600">1:N</text>
+          <rect x="284" y="6" width="304" height="542" rx="14" fill="var(--stage)" stroke="var(--border-strong)" stroke-dasharray="5 4"/>
+          <text x="436" y="25" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">② 고용 · 발령 · 근태 스냅샷</text>
 
-          <g transform="translate(16, 20)">
-    <rect width="238" height="124" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
-    <rect width="238" height="26" rx="7" fill="var(--accent)" />
-    <rect y="18" width="238" height="8" fill="var(--accent)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">Company (18)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="228" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">name</text><text x="228" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">reportingInfo</text><text x="228" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text><text x="10" y="111" fill="var(--fg)" font-size="11">attendanceClosed</text><text x="228" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text>
+          <rect x="614" y="6" width="278" height="542" rx="14" fill="var(--teal-soft)" fill-opacity="0.55" stroke="var(--teal)" stroke-opacity="0.35" stroke-dasharray="5 4"/>
+          <text x="753" y="25" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="800">③ 급여 산출 · 계산 근거</text>
+
+          <rect x="904" y="6" width="230" height="542" rx="14" fill="var(--recessed)" stroke="var(--border-strong)" stroke-dasharray="5 4"/>
+          <text x="1019" y="25" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">④ 규정 · 일정 · 감사</text>
+
+          <!-- Orthogonal Lines -->
+          <path d="M135 156 L135 204" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M254 88 L294 88" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M254 432 L274 432 L274 128 L294 128" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M254 272 L294 272" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M438 180 L438 218" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M578 468 L602 468 L602 316 L624 316" fill="none" stroke="var(--teal)" stroke-width="2" marker-end="url(#eArrT)"/>
+          <path d="M754 180 L754 210" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M754 352 L754 390" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
+          <path d="M914 108 L882 108" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#eArrA)"/>
+          <path d="M1019 180 L1019 224" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eArr)"/>
+
+          <text x="266" y="82" fill="var(--muted)" font-size="10" font-weight="700">1:N</text>
+          <text x="266" y="266" fill="var(--muted)" font-size="10" font-weight="700">1:N</text>
+          <text x="142" y="185" fill="var(--muted)" font-size="10" font-weight="700">1:N</text>
+          <text x="445" y="204" fill="var(--muted)" font-size="10" font-weight="700">1:N</text>
+          <text x="762" y="200" fill="var(--muted)" font-size="10" font-weight="700">1:N</text>
+          <text x="762" y="376" fill="var(--muted)" font-size="10" font-weight="700">1:1</text>
+          <text x="1026" y="206" fill="var(--accent)" font-size="10" font-weight="700">1:N</text>
+
+          <g transform="translate(16, 40)">
+    <rect width="238" height="116" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="238" height="25" rx="8" fill="var(--accent)" />
+    <rect y="17" width="238" height="8" fill="var(--accent)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">Company (18)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="228" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">name</text><text x="228" y="66" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">reportingInfo</text><text x="228" y="86" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">attendanceClosed</text><text x="228" y="106" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text>
   </g>
-          <g transform="translate(16, 194)">
-    <rect width="238" height="124" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
-    <rect width="238" height="26" rx="7" fill="var(--accent)" />
-    <rect y="18" width="238" height="8" fill="var(--accent)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">Organization (5)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="228" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">companyId</text><text x="228" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">parentId</text><text x="228" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · 선택</text><text x="10" y="111" fill="var(--fg)" font-size="11">type</text><text x="228" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">enum · NN</text>
+          <g transform="translate(16, 208)">
+    <rect width="238" height="116" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="238" height="25" rx="8" fill="var(--accent)" />
+    <rect y="17" width="238" height="8" fill="var(--accent)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">Organization (5)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="228" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">companyId</text><text x="228" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">parentId</text><text x="228" y="86" text-anchor="end" fill="var(--muted)" font-size="10">FK · 선택</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">type</text><text x="228" y="106" text-anchor="end" fill="var(--muted)" font-size="10">enum · NN</text>
   </g>
-          <g transform="translate(16, 370)">
-    <rect width="238" height="124" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
-    <rect width="238" height="26" rx="7" fill="var(--accent)" />
-    <rect y="18" width="238" height="8" fill="var(--accent)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">Person (17)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="228" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">fullName</text><text x="228" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">domesticForeignType</text><text x="228" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">nationality</text><text x="228" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text>
+          <g transform="translate(16, 382)">
+    <rect width="238" height="116" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="238" height="25" rx="8" fill="var(--accent)" />
+    <rect y="17" width="238" height="8" fill="var(--accent)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">Person (17)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="228" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">fullName</text><text x="228" y="66" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">domesticForeignType</text><text x="228" y="86" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">nationality</text><text x="228" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text>
   </g>
-          <g transform="translate(298, 20)">
-    <rect width="280" height="145" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
-    <rect width="280" height="26" rx="7" fill="var(--accent)" />
-    <rect y="18" width="280" height="8" fill="var(--accent)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">Employment (8)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="270" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">companyId</text><text x="270" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">personId</text><text x="270" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">employeeNumber</text><text x="270" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="132" fill="var(--fg)" font-size="11">status</text><text x="270" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text>
+          <g transform="translate(298, 40)">
+    <rect width="280" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="280" height="25" rx="8" fill="var(--accent)" />
+    <rect y="17" width="280" height="8" fill="var(--accent)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">Employment (8)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="270" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">companyId</text><text x="270" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">personId</text><text x="270" y="86" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">employeeNumber</text><text x="270" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">status</text><text x="270" y="126" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text>
   </g>
-          <g transform="translate(298, 206)">
-    <rect width="280" height="124" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
-    <rect width="280" height="26" rx="7" fill="var(--accent)" />
-    <rect y="18" width="280" height="8" fill="var(--accent)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">Assignment (12)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="270" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">employmentId</text><text x="270" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">organizationId</text><text x="270" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">occupationCode</text><text x="270" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · 선택</text>
+          <g transform="translate(298, 222)">
+    <rect width="280" height="116" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="280" height="25" rx="8" fill="var(--accent)" />
+    <rect y="17" width="280" height="8" fill="var(--accent)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">Assignment (12)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="270" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">employmentId</text><text x="270" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">organizationId</text><text x="270" y="86" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">occupationCode</text><text x="270" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · 선택</text>
   </g>
-          <g transform="translate(298, 370)">
-    <rect width="280" height="145" rx="7" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.4" />
-    <rect width="280" height="26" rx="7" fill="var(--teal)" />
-    <rect y="18" width="280" height="8" fill="var(--teal)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">AttendanceMonthlySummary (28)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="270" y="48" text-anchor="end" fill="var(--teal)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">employmentId</text><text x="270" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">period</text><text x="270" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">paidCreditHours</text><text x="270" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">number · 선택</text><text x="10" y="132" fill="var(--fg)" font-size="11">confirmedAt</text><text x="270" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · 선택</text>
+          <g transform="translate(298, 382)">
+    <rect width="280" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="280" height="25" rx="8" fill="var(--teal)" />
+    <rect y="17" width="280" height="8" fill="var(--teal)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">AttendanceMonthlySummary (28)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="270" y="46" text-anchor="end" fill="var(--teal)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">employmentId</text><text x="270" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">period</text><text x="270" y="86" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">paidCreditHours</text><text x="270" y="106" text-anchor="end" fill="var(--muted)" font-size="10">number · 선택</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">confirmedAt</text><text x="270" y="126" text-anchor="end" fill="var(--muted)" font-size="10">varchar · 선택</text>
   </g>
-          <g transform="translate(628, 20)">
-    <rect width="252" height="145" rx="7" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.4" />
-    <rect width="252" height="26" rx="7" fill="var(--teal)" />
-    <rect y="18" width="252" height="8" fill="var(--teal)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">PayrollRun (18)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="242" y="48" text-anchor="end" fill="var(--teal)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">companyId</text><text x="242" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">period</text><text x="242" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">payDate</text><text x="242" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="132" fill="var(--fg)" font-size="11">status</text><text x="242" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text>
+          <g transform="translate(628, 40)">
+    <rect width="252" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="252" height="25" rx="8" fill="var(--teal)" />
+    <rect y="17" width="252" height="8" fill="var(--teal)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">PayrollRun (18)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="242" y="46" text-anchor="end" fill="var(--teal)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">companyId</text><text x="242" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">period</text><text x="242" y="86" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">payDate</text><text x="242" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">status</text><text x="242" y="126" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text>
   </g>
-          <g transform="translate(628, 198)">
-    <rect width="252" height="145" rx="7" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.4" />
-    <rect width="252" height="26" rx="7" fill="var(--teal)" />
-    <rect y="18" width="252" height="8" fill="var(--teal)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">PayrollEntry (49)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="242" y="48" text-anchor="end" fill="var(--teal)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">runId</text><text x="242" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">employmentId</text><text x="242" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">attendanceBasisSnapshot</text><text x="242" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text><text x="10" y="132" fill="var(--fg)" font-size="11">settlementInput</text><text x="242" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text>
+          <g transform="translate(628, 214)">
+    <rect width="252" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="252" height="25" rx="8" fill="var(--teal)" />
+    <rect y="17" width="252" height="8" fill="var(--teal)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">PayrollEntry (49)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="242" y="46" text-anchor="end" fill="var(--teal)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">runId</text><text x="242" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">employmentId</text><text x="242" y="86" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">attendanceBasisSnapshot</text><text x="242" y="106" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">settlementInput</text><text x="242" y="126" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text>
   </g>
-          <g transform="translate(628, 382)">
-    <rect width="252" height="145" rx="7" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.4" />
-    <rect width="252" height="26" rx="7" fill="var(--teal)" />
-    <rect y="18" width="252" height="8" fill="var(--teal)" />
-    <text x="10" y="17" fill="#ffffff" font-size="11.5" font-weight="700">PayrollResult (31)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="242" y="48" text-anchor="end" fill="var(--teal)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">runId</text><text x="242" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">employmentId</text><text x="242" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">FK · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">calculationEvidence</text><text x="242" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 배열 · 선택</text><text x="10" y="132" fill="var(--fg)" font-size="11">appliedItemAmounts</text><text x="242" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text>
+          <g transform="translate(628, 394)">
+    <rect width="252" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="252" height="25" rx="8" fill="var(--teal)" />
+    <rect y="17" width="252" height="8" fill="var(--teal)" />
+    <text x="10" y="16.5" fill="#ffffff" font-size="11" font-weight="700">PayrollResult (31)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="242" y="46" text-anchor="end" fill="var(--teal)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">runId</text><text x="242" y="66" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">employmentId</text><text x="242" y="86" text-anchor="end" fill="var(--muted)" font-size="10">FK · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">calculationEvidence</text><text x="242" y="106" text-anchor="end" fill="var(--muted)" font-size="10">JSON 배열 · 선택</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">appliedItemAmounts</text><text x="242" y="126" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text>
   </g>
-          <g transform="translate(910, 20)">
-    <rect width="214" height="145" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4" />
-    <rect width="214" height="26" rx="7" fill="var(--ink)" />
-    <rect y="18" width="214" height="8" fill="var(--ink)" />
-    <text x="10" y="17" fill="var(--ink-fg)" font-size="11.5" font-weight="700">PolicyDocument (19)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="204" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">purpose</text><text x="204" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">enum · 선택</text><text x="10" y="90" fill="var(--fg)" font-size="11">version</text><text x="204" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">number · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">standards</text><text x="204" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 배열 · 선택</text><text x="10" y="132" fill="var(--fg)" font-size="11">workflow</text><text x="204" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 배열 · 선택</text>
+          <g transform="translate(914, 40)">
+    <rect width="210" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="210" height="25" rx="8" fill="var(--navy)" />
+    <rect y="17" width="210" height="8" fill="var(--navy)" />
+    <text x="10" y="16.5" fill="var(--navy-fg)" font-size="11" font-weight="700">PolicyDocument (19)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="200" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">purpose</text><text x="200" y="66" text-anchor="end" fill="var(--muted)" font-size="10">enum · 선택</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">version</text><text x="200" y="86" text-anchor="end" fill="var(--muted)" font-size="10">number · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">standards</text><text x="200" y="106" text-anchor="end" fill="var(--muted)" font-size="10">JSON 배열 · 선택</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">workflow</text><text x="200" y="126" text-anchor="end" fill="var(--muted)" font-size="10">JSON 배열 · 선택</text>
   </g>
-          <g transform="translate(910, 214)">
-    <rect width="214" height="145" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4" />
-    <rect width="214" height="26" rx="7" fill="var(--ink)" />
-    <rect y="18" width="214" height="8" fill="var(--ink)" />
-    <text x="10" y="17" fill="var(--ink-fg)" font-size="11.5" font-weight="700">CalendarEvent (19)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="204" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">scope</text><text x="204" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">enum · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">startDate</text><text x="204" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">endDate</text><text x="204" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="132" fill="var(--fg)" font-size="11">work</text><text x="204" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">JSON 객체 · 선택</text>
+          <g transform="translate(914, 228)">
+    <rect width="210" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="210" height="25" rx="8" fill="var(--navy)" />
+    <rect y="17" width="210" height="8" fill="var(--navy)" />
+    <text x="10" y="16.5" fill="var(--navy-fg)" font-size="11" font-weight="700">CalendarEvent (19)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="200" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">scope</text><text x="200" y="66" text-anchor="end" fill="var(--muted)" font-size="10">enum · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">startDate</text><text x="200" y="86" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">endDate</text><text x="200" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">work</text><text x="200" y="126" text-anchor="end" fill="var(--muted)" font-size="10">JSON 객체 · 선택</text>
   </g>
-          <g transform="translate(910, 392)">
-    <rect width="214" height="145" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4" />
-    <rect width="214" height="26" rx="7" fill="var(--ink)" />
-    <rect y="18" width="214" height="8" fill="var(--ink)" />
-    <text x="10" y="17" fill="var(--ink-fg)" font-size="11.5" font-weight="700">AuditLog (7)</text>
-    <text x="10" y="48" fill="var(--fg)" font-size="11" font-weight="700">id</text><text x="204" y="48" text-anchor="end" fill="var(--accent)" font-size="10.5" font-weight="700">PK · varchar</text><text x="10" y="69" fill="var(--fg)" font-size="11">actor</text><text x="204" y="69" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="90" fill="var(--fg)" font-size="11">action</text><text x="204" y="90" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="111" fill="var(--fg)" font-size="11">entityType</text><text x="204" y="111" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text><text x="10" y="132" fill="var(--fg)" font-size="11">occurredAt</text><text x="204" y="132" text-anchor="end" fill="var(--muted)" font-size="10.5">varchar · NN</text>
+          <g transform="translate(914, 402)">
+    <rect width="210" height="136" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.2" />
+    <rect width="210" height="25" rx="8" fill="var(--navy)" />
+    <rect y="17" width="210" height="8" fill="var(--navy)" />
+    <text x="10" y="16.5" fill="var(--navy-fg)" font-size="11" font-weight="700">AuditLog (7)</text>
+    <text x="10" y="46" fill="var(--fg)" font-size="10.5" font-weight="700">id</text><text x="200" y="46" text-anchor="end" fill="var(--accent)" font-size="10" font-weight="700">PK · varchar</text><text x="10" y="66" fill="var(--fg)" font-size="10.5">actor</text><text x="200" y="66" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="86" fill="var(--fg)" font-size="10.5">action</text><text x="200" y="86" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="106" fill="var(--fg)" font-size="10.5">entityType</text><text x="200" y="106" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text><text x="10" y="126" fill="var(--fg)" font-size="10.5">occurredAt</text><text x="200" y="126" text-anchor="end" fill="var(--muted)" font-size="10">varchar · NN</text>
   </g>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>데이터 설계 요점:</strong> 자료형은 TypeScript 모델을 단순화한 개념 표기(JSON = 객체·배열)이며, 근태 스냅샷(<code>attendanceBasisSnapshot</code>)과 계산 근거(<code>calculationEvidence</code>)를 원장에 보존합니다.</span>
+        <span><strong>데이터 설계 요점:</strong> TypeScript 모델을 단순화한 개념 표기(JSON = 객체·배열)이며, 근태 스냅샷(<code>attendanceBasisSnapshot</code>)과 계산 근거(<code>calculationEvidence</code>)를 원장에 보존합니다.</span>
         <span class="cap-note">PK 기본키 · FK 외래키 · NN 필수</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 08: IA, OWNERSHIP & ROADMAP ==================== -->
+    <!-- ==================== SLIDE 08: PILLAR IA + ROLE VENN + PRIORITY STEPS ==================== -->
     <section class="slide" data-slide="8">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">07 · Information Architecture · Ownership · Next Steps</div>
-          <h2>전체 메뉴 구조 (17개) · 역할 분담 및 잔여 개선 과제</h2>
+          <div class="eyebrow">07 · Pillar IA · Role Venn · Priority Roadmap</div>
+          <h2>4기둥 메뉴 구조(17개) · 역할 분담 벤다이어그램 · 우선순위 계단</h2>
         </div>
         <span class="slide-meta">08 / 08 · Summary &amp; Closing</span>
       </div>
 
       <div class="slide-visual">
-        <div class="board-3">
-          <!-- Column 1: IA -->
-          <div class="bpanel">
-            <h3>메뉴 정보구조 (IA) <small>활성 15 / 전체 17</small></h3>
-            <div class="ia-grid"><div class="ia-pill"><span>01</span><strong>대시보드</strong></div><div class="ia-pill"><span>02</span><strong>업무일정</strong></div><div class="ia-pill"><span>03</span><strong>연간업무관리</strong></div><div class="ia-pill"><span>04</span><strong>수시업무관리</strong></div><div class="ia-pill"><span>05</span><strong>직원 관리</strong></div><div class="ia-pill"><span>06</span><strong>서류작성</strong></div><div class="ia-pill"><span>07</span><strong>급여</strong></div><div class="ia-pill"><span>08</span><strong>회사정보</strong></div><div class="ia-pill"><span>09</span><strong>업무 변동 추적</strong></div><div class="ia-pill"><span>10</span><strong>로그</strong></div><div class="ia-pill"><span>11</span><strong>복지</strong></div></div>
-            <div class="payroll-strip">
-              <strong>급여 하위 업무 순서 (11탭):</strong> 근태 → 급여 입력 → 급여 조회 → 일용직 급여 → 퇴직정산 → 연말정산 → 원천세 신고 → 근로소득간이지급명세서 → 4대보험 신고 → 급여요약 → 급여 설정
-            </div>
-            <h3 style="margin-top:4px;">확장 모듈 <small>활성 4 · 추후 2</small></h3>
-            <div class="ia-grid"><div class="ia-pill ext"><strong>채용</strong><em>연계형</em></div><div class="ia-pill ext"><strong>채용 (로컬)</strong><em>로컬</em></div><div class="ia-pill ext"><strong>인사평가</strong><em>구조화중</em></div><div class="ia-pill ext"><strong>시뮬레이션</strong><em>활성</em></div><div class="ia-pill planned"><strong>인공지능 실습</strong><em>추후</em></div><div class="ia-pill planned"><strong>인재개발</strong><em>추후</em></div></div>
-          </div>
+        <!-- Visual Diagram 8: 3 Distinct Visual Widgets (4-Pillar IA + 2-Circle Role Venn + 3-Step Priority Ladder) -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="4기둥 메뉴 구조, 역할 분담 벤다이어그램, 우선순위 계단 도식">
+          <!-- WIDGET 1 (Left): 4-Pillar Icon IA Cards -->
+          <rect x="14" y="10" width="444" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4기둥 메뉴 정보구조 (활성 15 / 전체 17)</text>
 
-          <!-- Column 2: Ownership -->
-          <div class="bpanel">
-            <h3>역할 분담 <small>기획자 vs AI</small></h3>
-            <div class="mini-box">
-              <strong class="subh" style="color:var(--accent);">직접 수행한 기획·의사결정</strong>
-              <ul class="mini-list">
-                <li>인사원장 기준 <strong>급여→근태·일용직 통합</strong> 및 탭 순서 정렬</li>
-                <li>취업규칙 <strong>자동 작성·기준값 대조</strong> 및 제도 탭 삭제 지시</li>
-                <li><strong>최근 월 선진입 + 합계 보호(안 C)</strong> 트레이드오프 채택</li>
-                <li>보수총액 1회차·이직확인서 입력 누락·정렬 결함 <strong>직접 제보</strong></li>
-              </ul>
-            </div>
-            <div class="mini-box">
-              <strong class="subh">AI 도구 활용</strong>
-              <ul class="mini-list">
-                <li>TypeScript / React 코드 구현 및 스타일 정리</li>
-                <li>자동 검증 스크립트·브라우저 재현 테스트 보조</li>
-                <li>데이터 모델 추출·시각화 덱 빌드 자동화</li>
-              </ul>
-            </div>
-          </div>
+          <!-- 2x2 Pillar Cards inside Widget 1 -->
+          <rect x="34" y="58" width="196" height="126" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="62" cy="86" r="16" fill="var(--accent-soft)"/>
+          <g transform="translate(53.4, 77.4) scale(0.72)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g>
+          <text x="86" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">일정 · 거버넌스</text>
+          <text x="48" y="118" fill="var(--fg-sub)" font-size="11">대시보드 · 업무일정</text>
+          <text x="48" y="136" fill="var(--fg-sub)" font-size="11">연간업무 · 수시업무</text>
+          <text x="48" y="154" fill="var(--muted)" font-size="11">업무 변동 추적 · 로그</text>
 
-          <!-- Column 3: Priority & Backlog -->
-          <div class="bpanel">
-            <h3>우선순위 &amp; 잔여 과제 <small>회고</small></h3>
-            <div class="mini-box">
-              <strong class="subh">위험 기반 우선순위</strong>
-              <ul class="mini-list">
-                <li><strong>P0:</strong> 미완성 합계 오인 방지 · 초기 대기 완화 · 수기 일정 보호</li>
-                <li><strong>P1:</strong> 근태–급여 크로스체크 · 취업규칙 기준 대조 · 중복 정리</li>
-                <li><strong>P2:</strong> 목적별 정렬 통일 · 간트 기호 · 달력 간격 정비</li>
-              </ul>
-            </div>
-            <div class="mini-box" style="border-color:var(--amber);">
-              <strong class="subh" style="color:var(--amber);">확인된 잔여 과제 (2건)</strong>
-              <ul class="mini-list">
-                <li><strong>집계 완료 시 탭 유지:</strong> 4대보험 탭 체류 중 완료 시 리마운트 복귀 분리 예정</li>
-                <li><strong>0명 일시 노출 분리:</strong> 4대보험 연동 인원 로딩 / 실제 0건 / 오류 상태 분리 예정</li>
-              </ul>
-            </div>
-          </div>
-        </div>
+          <rect x="242" y="58" width="196" height="126" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="270" cy="86" r="16" fill="var(--accent-soft)"/>
+          <g transform="translate(261.4, 77.4) scale(0.72)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 18.5c0-3 2.5-4.5 5.5-4.5s5.5 1.5 5.5 4.5"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 13.8c2.2 0 4 1.2 4 3.7"/></g>
+          <text x="294" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">인사 · 규정 · 복지</text>
+          <text x="256" y="118" fill="var(--fg-sub)" font-size="11">직원 관리 (원장)</text>
+          <text x="256" y="136" fill="var(--fg-sub)" font-size="11">서류작성 (계약·규칙)</text>
+          <text x="256" y="154" fill="var(--muted)" font-size="11">회사정보 · 복지</text>
+
+          <rect x="34" y="196" width="404" height="106" rx="12" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.5"/>
+          <circle cx="62" cy="224" r="16" fill="var(--teal)"/>
+          <g transform="translate(53.4, 215.4) scale(0.72)" fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h5"/><circle cx="16.5" cy="12.5" r="1"/></g>
+          <text x="86" y="228" fill="var(--teal)" font-size="12.5" font-weight="800">급여 · 지급·신고 통합 (11탭 업무 순서)</text>
+          <text x="48" y="256" fill="var(--fg)" font-size="11" font-weight="600">근태 → 급여 입력 → 급여 조회 → 일용직 급여 → 퇴직정산</text>
+          <text x="48" y="276" fill="var(--fg-sub)" font-size="11">→ 연말정산 → 원천세 → 간이지급 → 4대보험 → 요약 → 설정</text>
+
+          <rect x="34" y="314" width="404" height="78" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="62" cy="342" r="15" fill="var(--recessed)"/>
+          <g transform="translate(53.6, 333.6) scale(0.7)" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></g>
+          <text x="86" y="346" fill="var(--fg)" font-size="12" font-weight="800">확장 모듈 6종 <tspan fill="var(--muted)" font-weight="600">(활성 4 · 추후 2)</tspan></text>
+          <text x="48" y="374" fill="var(--fg-sub)" font-size="11">채용(연계/로컬) · 인사평가 · 시뮬레이션  |  <tspan fill="var(--muted)">AI 실습 · 인재개발(추후)</tspan></text>
+
+          <!-- WIDGET 2 (Middle): 2-Circle Role Venn Diagram -->
+          <rect x="476" y="10" width="320" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="498" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 역할 분담 (기획자 × AI)</text>
+
+          <!-- Top Circle: PM -->
+          <circle cx="636" cy="148" r="88" fill="var(--accent-soft)" fill-opacity="0.88" stroke="var(--accent)" stroke-width="1.8"/>
+          <text x="636" y="96" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">직접 기획 · 의사결정</text>
+          <text x="636" y="118" text-anchor="middle" fill="var(--fg)" font-size="11">급여·근태·일용직 통합</text>
+          <text x="636" y="135" text-anchor="middle" fill="var(--fg)" font-size="11">취업규칙 키워드 대조 지시</text>
+          <text x="636" y="152" text-anchor="middle" fill="var(--fg)" font-size="11">안 C 채택 · 결함 직접 제보</text>
+
+          <!-- Bottom Circle: AI -->
+          <circle cx="636" cy="296" r="88" fill="var(--recessed)" fill-opacity="0.9" stroke="var(--navy)" stroke-width="1.6"/>
+          <text x="636" y="290" text-anchor="middle" fill="var(--navy)" font-size="13" font-weight="800">AI 도구 활용</text>
+          <text x="636" y="312" text-anchor="middle" fill="var(--fg-sub)" font-size="11">TypeScript / React 구현</text>
+          <text x="636" y="329" text-anchor="middle" fill="var(--fg-sub)" font-size="11">자동 테스트 · 빌드 자동화</text>
+          <text x="636" y="346" text-anchor="middle" fill="var(--fg-sub)" font-size="11">도식화 덱 동기화</text>
+
+          <!-- Overlap Pill -->
+          <rect x="576" y="206" width="120" height="32" rx="16" fill="var(--navy)" stroke="var(--surface)" stroke-width="3"/>
+          <text x="636" y="226" text-anchor="middle" fill="var(--navy-fg)" font-size="11.5" font-weight="800">반복 검증·개선</text>
+
+          <!-- WIDGET 3 (Right): 3-Step Priority Ladder + Backlog -->
+          <rect x="814" y="10" width="292" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="836" y="40" fill="var(--navy)" font-size="13" font-weight="800">③ 우선순위 &amp; 잔여 과제</text>
+
+          <!-- Step P0 (Highest) -->
+          <rect x="834" y="64" width="252" height="68" rx="12" fill="var(--navy)"/>
+          <rect x="848" y="76" width="38" height="22" rx="6" fill="var(--rose)"/>
+          <text x="867" y="91" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">P0</text>
+          <text x="896" y="91" fill="var(--navy-fg)" font-size="12.5" font-weight="800">숫자 신뢰 · 원장 보호</text>
+          <text x="848" y="117" fill="var(--navy-fg)" opacity="0.82" font-size="10.5">0원 오인 차단 · 수기 일정 보존</text>
+
+          <!-- Step P1 -->
+          <rect x="848" y="142" width="238" height="64" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+          <rect x="862" y="153" width="38" height="22" rx="6" fill="var(--accent)"/>
+          <text x="881" y="168" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">P1</text>
+          <text x="910" y="168" fill="var(--fg)" font-size="12.5" font-weight="800">자동 대조 · 크로스체크</text>
+          <text x="862" y="192" fill="var(--muted)" font-size="10.5">근태락 · 취업규칙 키워드 대조</text>
+
+          <!-- Step P2 -->
+          <rect x="862" y="216" width="224" height="58" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <rect x="876" y="226" width="38" height="20" rx="6" fill="var(--recessed)"/>
+          <text x="895" y="240" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">P2</text>
+          <text x="922" y="240" fill="var(--fg)" font-size="12" font-weight="700">목적별 정렬 · UX</text>
+          <text x="876" y="261" fill="var(--muted)" font-size="10.5">가나다↔이슈 · 간트·달력 정비</text>
+
+          <!-- Confirmed Backlog 2 Items -->
+          <rect x="834" y="292" width="252" height="100" rx="12" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
+          <text x="850" y="316" fill="var(--amber)" font-size="12" font-weight="800">확인된 잔여 과제 (2건)</text>
+          <text x="850" y="340" fill="var(--fg)" font-size="11" font-weight="700">1. 집계 완료 시 4대보험 탭 유지</text>
+          <text x="850" y="356" fill="var(--fg-sub)" font-size="10">리마운트 화면 복귀 분리 예정</text>
+          <text x="850" y="378" fill="var(--fg)" font-size="11" font-weight="700">2. 0명 일시 노출 상태 분리</text>
+        </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>마무리:</strong> 라이브 프로토타입(<a href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;text-underline-offset:2px;">https://very8erry.github.io/lemonpai-hris-prototype/</a>)에서 모든 도식과 원장 계산 흐름을 직접 확인하실 수 있습니다.</span>
+        <span><strong>마무리:</strong> 라이브 프로토타입(<a href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">https://very8erry.github.io/lemonpai-hris-prototype/</a>)에서 모든 도식과 원장 계산 흐름을 직접 확인하실 수 있습니다.</span>
         <span class="cap-note">가상 데이터 기반 개인 프로토타입</span>
       </div>
     </section>
