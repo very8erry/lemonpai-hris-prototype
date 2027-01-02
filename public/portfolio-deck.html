@@ -240,8 +240,8 @@
               <a class="url-plain" href="https://very8erry.github.io/lemonpai-hris-prototype/" target="_blank" rel="noopener noreferrer">very8erry.github.io/lemonpai-hris-prototype/</a>
             </div>
             <div class="cover-kpis">
-              <div class="ckpi"><strong>336명 · 과거 21개월</strong><span>재직·휴직 기준 (이력 374 · 일용 24 별도)</span></div>
-              <div class="ckpi"><strong>15 / 17개 메뉴</strong><span>워크스페이스 11 · 확장 모듈 6</span></div>
+              <div class="ckpi"><strong>336명 · 과거 21개월</strong><span>재직 327·휴직 9 (퇴직 38 포함 374 · 일용 24)</span></div>
+              <div class="ckpi"><strong>17개 메뉴 (활성 15)</strong><span>운영 11 · 확장 4 활성 · 추후 2(AI실습·인재개발)</span></div>
               <div class="ckpi"><strong>대표 3건 + 보강 1건</strong><span>크로스체크 · 취업규칙 · 초기진입 · 보수대사</span></div>
               <div class="ckpi"><strong>직접 검증 가능</strong><span>브라우저 내 원장 계산 · 예외 분류 확인</span></div>
             </div>
@@ -435,7 +435,7 @@
 
       <div class="slide-caption">
         <span><strong>아키텍처 의도:</strong> 모든 지급·신고 모듈이 하나의 인사·고용 원장과 근태 스냅샷을 공유하도록 설계해, 화면마다 기준이 갈라지는 정합성 문제를 줄였습니다.</span>
-        <span class="cap-note">활성 15 / 전체 17 메뉴</span>
+        <span class="cap-note">활성 15 · 추후 2 (AI실습·인재개발)</span>
       </div>
     </section>
 
@@ -505,30 +505,30 @@
           <!-- Top Wide Stream (330명 · 98.2%) -->
           <path d="M754 182 L826 150" stroke="var(--border-strong)" stroke-width="14" stroke-linecap="round" opacity="0.65"/>
           <rect x="832" y="114" width="244" height="68" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
-          <text x="862" y="146" fill="var(--fg)" font-size="20" font-weight="800">330명</text>
-          <text x="936" y="145" fill="var(--muted)" font-size="12" font-weight="600">점검 규칙 미해당</text>
-          <text x="862" y="167" fill="var(--muted)" font-size="10.5">전수 수기 확인 부담 축소</text>
+          <text x="858" y="146" fill="var(--fg)" font-size="20" font-weight="800">330명</text>
+          <text x="930" y="145" fill="var(--muted)" font-size="12" font-weight="700">재검토 대상 미해당</text>
+          <text x="858" y="167" fill="var(--muted)" font-size="10.5">전원 점검 통과 · 수기 대조 부담 축소</text>
 
           <!-- Bottom Highlight Stream (6명 · 1.8%) -->
           <path d="M754 238 L826 266" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" marker-end="url(#fArrB)"/>
           <rect x="832" y="204" width="244" height="92" rx="14" fill="var(--navy)" stroke="var(--accent)" stroke-width="2"/>
-          <text x="862" y="242" fill="var(--navy-fg)" font-size="26" font-weight="800">6명</text>
-          <rect x="926" y="222" width="128" height="22" rx="11" fill="var(--accent)"/>
-          <text x="990" y="237" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">검토 사유 우선 표시</text>
-          <text x="862" y="274" fill="var(--navy-fg)" opacity="0.82" font-size="11">고지서 우선 대조 진입점</text>
+          <text x="858" y="242" fill="var(--navy-fg)" font-size="26" font-weight="800">6명</text>
+          <rect x="918" y="222" width="140" height="22" rx="11" fill="var(--accent)"/>
+          <text x="988" y="237" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">재검토 대상 · 사유 표시</text>
+          <text x="858" y="274" fill="var(--navy-fg)" opacity="0.82" font-size="11">고지서 우선 대조 진입점</text>
 
-          <!-- Bottom Purpose-Driven Sort Bar (Step 4 Feature) -->
+          <!-- Bottom Issue-First Triage Guard Bar -->
           <rect x="522" y="324" width="554" height="64" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
           <circle cx="556" cy="356" r="18" fill="var(--accent-soft)"/>
           <g transform="translate(546.2, 346.2) scale(0.82)" fill="none" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M8 5l-3 3M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/></g>
-          <text x="588" y="351" fill="var(--fg)" font-size="13" font-weight="800">목적별 정렬 통일: 이름 가나다순 ↔ 이슈 유무 우선</text>
-          <text x="588" y="371" fill="var(--muted)" font-size="11">검색·필터 중에도 전체 336명 기준 판정 유지 · 중복 요약 카드 제거</text>
+          <text x="588" y="351" fill="var(--fg)" font-size="13" font-weight="800">이슈 우선 모아보기 &amp; 대상자 혼동 차단</text>
+          <text x="588" y="371" fill="var(--muted)" font-size="11">재검토 대상(6명) 상단 우선 배치 · 검색 중 전체 336명 기준 유지 · 중복 요약 카드 제거</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>해결한 목적:</strong> 근태 정산 결과의 급여 반영을 마감 게이트로 자동 크로스체크하고, 가나다순 조회와 이슈 우선 검토를 한 화면에서 전환합니다.</span>
-        <span class="cap-note">※ 실제 공단 일치·미탐지율·시간 단축 미측정</span>
+        <span><strong>해결한 목적:</strong> 근태 정산 결과의 급여 반영을 마감 게이트로 자동 크로스체크하고, 재검토 대상 6명을 상단으로 모아 대상자 혼동 없이 우선 점검합니다.</span>
+        <span class="cap-note">※ 미측정 항목: 실제 공단 고지서 일치 여부 · 미탐지율 · 시간 단축</span>
       </div>
     </section>
 
@@ -590,11 +590,12 @@
           <text x="240" y="373" fill="var(--fg-sub)" font-size="10.5">급여설정 · 제도 탭 제거</text>
 
           <!-- Node 04 (Left) -->
-          <rect x="32" y="195" width="168" height="58" rx="29" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
-          <circle cx="60" cy="224" r="16" fill="var(--navy)"/>
-          <text x="60" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">04</text>
-          <text x="86" y="221" fill="var(--fg)" font-size="12.5" font-weight="800">7단계 추적</text>
-          <text x="86" y="237" fill="var(--muted)" font-size="10.5">연간업무관리</text>
+          <rect x="22" y="190" width="184" height="68" rx="34" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <circle cx="52" cy="224" r="16" fill="var(--navy)"/>
+          <text x="52" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">04</text>
+          <text x="76" y="212" fill="var(--fg)" font-size="12.5" font-weight="800">7단계 추적</text>
+          <text x="76" y="228" fill="var(--muted)" font-size="10">연간업무관리</text>
+          <text x="76" y="244" fill="var(--accent)" font-size="9.6" font-weight="700">예) 검토·동의·신고·반영</text>
 
           <!-- RIGHT CANVAS: Dual-Domain Bridge (GS비즈플 ERP ↔ HR 스타일) -->
           <rect x="564" y="10" width="542" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
@@ -647,17 +648,17 @@
 
           <!-- Bottom Compact Schedule Deduplication Bar -->
           <rect x="588" y="314" width="496" height="76" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
-          <text x="608" y="338" fill="var(--navy)" font-size="11.5" font-weight="800">연간 일정 중복 정리 규칙 (4개 조건 확인 · 다회 개정 영속성은 추가 과제)</text>
+          <text x="608" y="338" fill="var(--navy)" font-size="11.5" font-weight="800">연간 일정 중복 방지 (개정 문서 작성 시 매년 기본 일정과 겹칠 때)</text>
           <rect x="608" y="349" width="224" height="28" rx="7" fill="var(--teal-soft)" stroke="var(--teal)"/>
-          <text x="720" y="367" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">미수정 기본 일정 → 숨김 (2→1)</text>
+          <text x="720" y="367" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">기본 일정 미수정 → 문서 일정만 표시</text>
           <rect x="844" y="349" width="224" height="28" rx="7" fill="var(--amber-soft)" stroke="var(--amber)"/>
-          <text x="956" y="367" text-anchor="middle" fill="var(--amber)" font-size="11" font-weight="700">수기 수정 일정 → 그대로 보존 (2→2)</text>
+          <text x="956" y="367" text-anchor="middle" fill="var(--amber)" font-size="11" font-weight="700">기본 일정 수기 수정 → 편집 보호·유지</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>해결한 목적:</strong> 취업규칙 자동 작성과 원문 키워드 추출·대조로 사내 규정과 급여·근로시간 설정의 괴리를 줄이고, 불필요한 중복 기본 일정만 정리했습니다.</span>
-        <span class="cap-note">4개 메뉴 공유 · 개정 7단계</span>
+        <span><strong>해결한 목적:</strong> 취업규칙 자동 작성과 원문 키워드 추출·대조로 사내 규정과 급여·근로시간 설정의 괴리를 줄이고, 겹치는 기본 일정만 자동 정리했습니다.</span>
+        <span class="cap-note">4개 메뉴 공유 · 다회 개정 연결은 추가 과제</span>
       </div>
     </section>
 
@@ -776,13 +777,13 @@
           <g transform="translate(946.4, 320.4) scale(0.8)" fill="none" stroke="var(--amber)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></g>
           <text x="974" y="334" fill="var(--amber)" font-size="12" font-weight="800">잔여 과제</text>
           <text x="942" y="362" fill="var(--fg-sub)" font-size="10.5">4대보험 탭 0명 일시</text>
-          <text x="942" y="377" fill="var(--fg-sub)" font-size="10.5">노출 · 리마운트 분리</text>
+          <text x="942" y="377" fill="var(--fg-sub)" font-size="10.5">노출 · 탭 이탈 방지</text>
         </svg>
       </div>
 
       <div class="slide-caption">
-        <span><strong>트레이드오프 판단:</strong> 격리 새 프로필 3회 시험으로 집계 0% 상태 최근 월 진입과 백업 비활성화를 확인했습니다. (실제 진입 시간·이탈률은 미측정)</span>
-        <span class="cap-note">안 A 완결성 + 안 B 선진입</span>
+        <span><strong>트레이드오프 판단:</strong> 격리 새 프로필 3회 시험으로 집계 0% 상태 최근 월 진입과 백업 비활성화를 확인했습니다.</span>
+        <span class="cap-note">※ 미측정 항목: 실제 진입 시간 · 이탈률</span>
       </div>
     </section>
 
@@ -1056,7 +1057,7 @@
         <svg viewBox="0 0 1120 420" role="img" aria-label="4기둥 메뉴 구조, 역할 분담 벤다이어그램, 우선순위 계단 도식">
           <!-- WIDGET 1 (Left): 4-Pillar Icon IA Cards -->
           <rect x="14" y="10" width="444" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4기둥 메뉴 정보구조 (활성 15 / 전체 17)</text>
+          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4기둥 메뉴 정보구조 (활성 15 · 추후 2)</text>
 
           <!-- 2x2 Pillar Cards inside Widget 1 -->
           <rect x="34" y="58" width="196" height="126" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
@@ -1132,15 +1133,15 @@
           <rect x="862" y="216" width="224" height="58" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
           <rect x="876" y="226" width="38" height="20" rx="6" fill="var(--recessed)"/>
           <text x="895" y="240" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">P2</text>
-          <text x="922" y="240" fill="var(--fg)" font-size="12" font-weight="700">목적별 정렬 · UX</text>
-          <text x="876" y="261" fill="var(--muted)" font-size="10.5">가나다↔이슈 · 간트·달력 정비</text>
+          <text x="922" y="240" fill="var(--fg)" font-size="12" font-weight="700">이슈 우선 정렬 · UX</text>
+          <text x="876" y="261" fill="var(--muted)" font-size="10.5">이슈 모아보기 · 간트·달력 정비</text>
 
           <!-- Confirmed Backlog 2 Items -->
           <rect x="834" y="292" width="252" height="100" rx="12" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
           <text x="850" y="316" fill="var(--amber)" font-size="12" font-weight="800">확인된 잔여 과제 (2건)</text>
           <text x="850" y="340" fill="var(--fg)" font-size="11" font-weight="700">1. 집계 완료 시 4대보험 탭 유지</text>
-          <text x="850" y="356" fill="var(--fg-sub)" font-size="10">리마운트 화면 복귀 분리 예정</text>
-          <text x="850" y="378" fill="var(--fg)" font-size="11" font-weight="700">2. 0명 일시 노출 상태 분리</text>
+          <text x="850" y="356" fill="var(--fg-sub)" font-size="10">완료 순간 다른 화면으로 튕김 방지</text>
+          <text x="850" y="378" fill="var(--fg)" font-size="11" font-weight="700">2. 로딩 중 0명과 실제 0건 분리</text>
         </svg>
       </div>
 
