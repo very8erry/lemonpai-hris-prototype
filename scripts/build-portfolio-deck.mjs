@@ -164,8 +164,6 @@ function icon(name, cx, cy, color = 'var(--navy)', scale = 1) {
       '<circle cx="10.5" cy="10.5" r="6"/><path d="M15.2 15.2L20 20"/>',
     briefcase:
       '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 5v2"/>',
-    spark:
-      '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
     sort:
       '<path d="M8 5v14M8 5l-3 3M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/>',
     check:
@@ -174,6 +172,10 @@ function icon(name, cx, cy, color = 'var(--navy)', scale = 1) {
       '<path d="M19 8a7.5 7.5 0 0 0-13-2M5 16a7.5 7.5 0 0 0 13 2"/><path d="M19 4v4h-4M5 20v-4h4"/>',
     layers:
       '<path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>',
+    alert:
+      '<path d="M12 3.5L21 19.5H3z"/><path d="M12 9.5v4.5M12 16.8h.01"/>',
+    unlock:
+      '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.5"/>',
   }
   const s = scale
   const tx = cx - 12 * s
@@ -189,6 +191,25 @@ function pill(x, y, text, bg = 'var(--accent-soft)', fg = 'var(--accent)', w = 7
   </g>`
 }
 
+/** Clean tree node box for Slide 04 orthogonal lineage diagrams */
+function treeNode(x, y, w, h, title, sub, tone = 'default') {
+  const styles = {
+    default: { bg: 'var(--surface)', stroke: 'var(--border-strong)', title: 'var(--fg)', sub: 'var(--muted)', sw: 1.3 },
+    accent: { bg: 'var(--accent-soft)', stroke: 'var(--accent)', title: 'var(--accent)', sub: 'var(--fg-sub)', sw: 1.5 },
+    teal: { bg: 'var(--teal-soft)', stroke: 'var(--teal)', title: 'var(--teal)', sub: 'var(--fg-sub)', sw: 1.5 },
+    amber: { bg: 'var(--amber-soft)', stroke: 'var(--amber)', title: 'var(--amber)', sub: 'var(--fg-sub)', sw: 1.5 },
+    navy: { bg: 'var(--navy)', stroke: 'var(--navy)', title: 'var(--navy-fg)', sub: 'var(--navy-fg)', sw: 1.6 },
+  }
+  const st = styles[tone] ?? styles.default
+  const subOp = tone === 'navy' ? ' opacity="0.82"' : ''
+  const cy = y + h / 2
+  return `<g>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${st.bg}" stroke="${st.stroke}" stroke-width="${st.sw}"/>
+    <text x="${x + w / 2}" y="${sub ? cy - 3 : cy + 4}" text-anchor="middle" fill="${st.title}" font-size="12" font-weight="800">${escapeHtml(title)}</text>
+    ${sub ? `<text x="${x + w / 2}" y="${cy + 13}" text-anchor="middle" fill="${st.sub}"${subOp} font-size="10">${escapeHtml(sub)}</text>` : ''}
+  </g>`
+}
+
 export function buildPortfolioDeck() {
   const version = parseVersion()
   const updated = gitDate()
@@ -196,13 +217,14 @@ export function buildPortfolioDeck() {
   const erd = parseSchemaErd()
   const totalActive = menus.workspace.length + menus.extensionActive.length
   const totalMenus = totalActive + menus.extensionPlanned.length
+  const totalSlides = 10
 
   const html = `<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lemonpAI HRIS · B2B SaaS / ERP PM 시각 도식 포트폴리오 (v${escapeHtml(version)})</title>
+  <title>lemonpAI HRIS · B2B SaaS / ERP PM 포트폴리오 (v${escapeHtml(version)})</title>
   <style>
     :root {
       --canvas: #eef1f5;
@@ -218,7 +240,6 @@ export function buildPortfolioDeck() {
       --navy-fg: #ffffff;
       --accent: #2563eb;
       --accent-soft: #eff6ff;
-      --accent-mid: #dbeafe;
       --teal: #0f766e;
       --teal-soft: #f0fdfa;
       --amber: #b45309;
@@ -241,7 +262,6 @@ export function buildPortfolioDeck() {
       --navy-fg: #0f172a;
       --accent: #60a5fa;
       --accent-soft: rgba(96, 165, 250, 0.14);
-      --accent-mid: rgba(96, 165, 250, 0.24);
       --teal: #2dd4bf;
       --teal-soft: rgba(45, 212, 191, 0.13);
       --amber: #fbbf24;
@@ -376,7 +396,6 @@ export function buildPortfolioDeck() {
         --navy-fg: #ffffff;
         --accent: #2563eb;
         --accent-soft: #eff6ff;
-        --accent-mid: #dbeafe;
         --teal: #0f766e;
         --teal-soft: #f0fdfa;
         --amber: #b45309;
@@ -403,14 +422,14 @@ export function buildPortfolioDeck() {
 <body>
   <header class="deck-bar no-print">
     <div class="deck-brand">
-      <strong>lemonpAI HRIS · Visual PM Deck</strong>
-      <span style="color:var(--muted)">v${escapeHtml(version)} · 도식 중심 가로형 (8종 다이어그램)</span>
+      <strong>lemonpAI HRIS · PM Portfolio</strong>
+      <span style="color:var(--muted)">v${escapeHtml(version)} · 가로 도식형 (${totalSlides} Slides)</span>
     </div>
     <div class="deck-controls">
       <a class="btn" href="./portfolio.html">세로 문서형 보기</a>
       <button id="modeBtn" type="button" class="btn">발표 모드 (1장씩)</button>
       <button id="prevBtn" type="button" class="btn" style="display:none;">← 이전</button>
-      <span id="counter" class="slide-counter">8 Slides</span>
+      <span id="counter" class="slide-counter">${totalSlides} Slides</span>
       <button id="nextBtn" type="button" class="btn" style="display:none;">다음 →</button>
       <button id="themeBtn" type="button" class="btn">테마 전환</button>
       <button id="printBtn" type="button" class="btn primary">가로 A4 PDF 저장</button>
@@ -418,14 +437,14 @@ export function buildPortfolioDeck() {
   </header>
 
   <main class="deck">
-    <!-- ==================== SLIDE 01: COVER (VENN INTERSECTION) ==================== -->
+    <!-- ==================== SLIDE 01: COVER ==================== -->
     <section class="slide current" data-slide="1">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">B2B SaaS · ERP / HRIS Product Manager Portfolio</div>
+          <div class="eyebrow">B2B SaaS · HRIS Product Manager Portfolio</div>
           <h2>lemonpAI HRIS — 가상 원장 기반 인사·급여 정합성 설계</h2>
         </div>
-        <span class="slide-meta">01 / 08 · v${escapeHtml(version)} · ${escapeHtml(updated)}</span>
+        <span class="slide-meta">01 / ${totalSlides} · v${escapeHtml(version)} · ${escapeHtml(updated)}</span>
       </div>
 
       <div class="slide-visual">
@@ -446,33 +465,33 @@ export function buildPortfolioDeck() {
             </div>
           </div>
 
-          <!-- Visual Diagram 1: 3-Circle Venn Intersection (PM Core Value) -->
-          <svg viewBox="0 0 520 400" role="img" aria-label="규정 기준, 단일 인사원장, 급여 검증 3축 벤다이어그램">
+          <!-- 3-Circle Venn Intersection (mathematically centered inside each crescent) -->
+          <svg viewBox="0 0 520 400" role="img" aria-label="규정 기준, 단일 인사원장, 급여 검증 핵심 교집합">
             <rect x="6" y="6" width="508" height="388" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-            <text x="260" y="34" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.06em">CORE DESIGN INTERSECTION</text>
+            <text x="260" y="32" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700" letter-spacing="0.06em">CORE DESIGN INTERSECTION</text>
 
-            <!-- Top Circle: Policy & Governance -->
-            <circle cx="260" cy="144" r="102" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
-            ${icon('scale', 260, 86, 'var(--amber)', 1.0)}
-            <text x="260" y="116" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
-            <text x="260" y="133" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
+            <!-- Top Circle (center 260,144 r=98; visible crescent y=46..176 -> mid y=111) -->
+            <circle cx="260" cy="144" r="98" fill="var(--amber-soft)" fill-opacity="0.78" stroke="var(--amber)" stroke-width="1.8"/>
+            ${icon('scale', 260, 88, 'var(--amber)', 1.0)}
+            <text x="260" y="119" text-anchor="middle" fill="var(--fg)" font-size="13.5" font-weight="800">규정 · 법령 기준</text>
+            <text x="260" y="137" text-anchor="middle" fill="var(--muted)" font-size="10.5">취업규칙 · 15개 기관</text>
 
-            <!-- Bottom Left Circle: Single Master Data -->
-            <circle cx="178" cy="264" r="102" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
-            ${icon('users', 152, 260, 'var(--accent)', 1.0)}
-            <text x="152" y="292" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
-            <text x="152" y="309" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
+            <!-- Bottom Left Circle (center 180,264 r=98; visible crescent x=82..218 -> mid 150, y=198..362 -> mid 280) -->
+            <circle cx="180" cy="264" r="98" fill="var(--accent-soft)" fill-opacity="0.78" stroke="var(--accent)" stroke-width="1.8"/>
+            ${icon('users', 150, 256, 'var(--accent)', 1.0)}
+            <text x="150" y="287" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">단일 인사 원장</text>
+            <text x="150" y="305" text-anchor="middle" fill="var(--muted)" font-size="10">고용·계약·휴직 마스터</text>
 
-            <!-- Bottom Right Circle: Payroll & Filing Verification -->
-            <circle cx="342" cy="264" r="102" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
-            ${icon('shield', 368, 260, 'var(--teal)', 1.0)}
-            <text x="368" y="292" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
-            <text x="368" y="309" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
+            <!-- Bottom Right Circle (center 340,264 r=98; mirror x=370, mid y=280) -->
+            <circle cx="340" cy="264" r="98" fill="var(--teal-soft)" fill-opacity="0.78" stroke="var(--teal)" stroke-width="1.8"/>
+            ${icon('shield', 370, 256, 'var(--teal)', 1.0)}
+            <text x="370" y="287" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">지급 · 신고 검증</text>
+            <text x="370" y="305" text-anchor="middle" fill="var(--muted)" font-size="10">근태락 · 4대보험 · 대사</text>
 
-            <!-- Center Core Intersection Badge -->
+            <!-- Center Core Intersection Badge (center 260,222 r=46) -->
             <circle cx="260" cy="222" r="46" fill="var(--navy)" stroke="var(--surface)" stroke-width="3.5"/>
             <text x="260" y="218" text-anchor="middle" fill="var(--navy-fg)" font-size="12.5" font-weight="800">lemonpAI</text>
-            <text x="260" y="235" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10.5" font-weight="600">정합성 코어</text>
+            <text x="260" y="236" text-anchor="middle" fill="var(--navy-fg)" opacity="0.84" font-size="10.5" font-weight="600">정합성 코어</text>
           </svg>
         </div>
       </div>
@@ -483,51 +502,135 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 02: HUB-AND-SPOKE HRIS MAP ==================== -->
+    <!-- ==================== SLIDE 02: AS-IS vs TO-BE (WHY WE BUILT IT) ==================== -->
     <section class="slide" data-slide="2">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">01 · Enterprise HRIS Integration Map</div>
-          <h2>인사·고용 원장 중심의 6대 모듈 연계 구조 (Hub &amp; Spoke)</h2>
+          <div class="eyebrow">01 · Problem Definition &amp; Differentiation</div>
+          <h2>기존 HRIS의 한계와 lemonpAI 핵심 차별 설계</h2>
         </div>
-        <span class="slide-meta">02 / 08 · Reference Architecture</span>
+        <span class="slide-meta">02 / ${totalSlides} · AS-IS → TO-BE</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 2: GS비즈플 / SAP-inspired Hub-and-Spoke with Pill Connectors + Bottom Checkpoint Bar -->
-        <svg viewBox="0 0 1120 430" role="img" aria-label="인사 원장 중심 6대 모듈 허브 앤 스포크 도식">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="기존 HRIS 불편함과 lemonpAI 차별 설계 비교">
+          <defs>
+            <marker id="dArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+          </defs>
+
+          <rect x="14" y="8" width="1092" height="404" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+
+          <!-- Column Headers -->
+          <rect x="40" y="26" width="468" height="36" rx="10" fill="var(--rose-soft)" stroke="var(--rose)" stroke-opacity="0.4"/>
+          <text x="274" y="49" text-anchor="middle" fill="var(--rose)" font-size="13" font-weight="800">AS-IS · 기존 HRIS / 현업 실무의 불편함</text>
+
+          <rect x="612" y="26" width="468" height="36" rx="10" fill="var(--navy)"/>
+          <text x="846" y="49" text-anchor="middle" fill="var(--navy-fg)" font-size="13" font-weight="800">TO-BE · lemonpAI 차별 설계</text>
+
+          <!-- Row 1 -->
+          <rect x="40" y="78" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="76" cy="113" r="18" fill="var(--rose-soft)"/>
+          ${icon('alert', 76, 113, 'var(--rose)', 0.8)}
+          <text x="108" y="106" fill="var(--fg)" font-size="13" font-weight="800">근태·급여 단절 &amp; 4대보험 전수 대조 부담</text>
+          <text x="108" y="126" fill="var(--muted)" font-size="11">근태 수정이 급여에 누락되고, 수백 명 보험료를 엑셀로 전수 확인</text>
+
+          <path d="M516 113 L602 113" stroke="var(--accent)" stroke-width="2" marker-end="url(#dArr)"/>
+          ${pill(560, 113, '사례 1', 'var(--accent-soft)', 'var(--accent)', 54)}
+
+          <rect x="612" y="78" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+          <circle cx="648" cy="113" r="18" fill="var(--accent-soft)"/>
+          ${icon('lock', 648, 113, 'var(--accent)', 0.8)}
+          <text x="680" y="106" fill="var(--navy)" font-size="13" font-weight="800">근태 마감 게이트 + 재검토 대상(6명) 우선 선별</text>
+          <text x="680" y="126" fill="var(--fg-sub)" font-size="11">미마감 급여 차단 · 변경 시 스냅샷 무효화 · 이슈 사유 상단 집중</text>
+
+          <!-- Row 2 -->
+          <rect x="40" y="160" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="76" cy="195" r="18" fill="var(--rose-soft)"/>
+          ${icon('doc', 76, 195, 'var(--rose)', 0.8)}
+          <text x="108" y="188" fill="var(--fg)" font-size="13" font-weight="800">취업규칙 첨부파일 방치 &amp; 시스템 설정 괴리</text>
+          <text x="108" y="208" fill="var(--muted)" font-size="11">규정을 개정해도 급여 지급일·근로시간·가산율 반영 여부를 수기 대조</text>
+
+          <path d="M516 195 L602 195" stroke="var(--accent)" stroke-width="2" marker-end="url(#dArr)"/>
+          ${pill(560, 195, '사례 2', 'var(--teal-soft)', 'var(--teal)', 54)}
+
+          <rect x="612" y="160" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.5"/>
+          <circle cx="648" cy="195" r="18" fill="var(--teal-soft)"/>
+          ${icon('sync', 648, 195, 'var(--teal)', 0.8)}
+          <text x="680" y="188" fill="var(--teal)" font-size="13" font-weight="800">취업규칙 자동 작성 + 원문 키워드 시스템 대조</text>
+          <text x="680" y="208" fill="var(--fg-sub)" font-size="11">4개 메뉴 단일 원문 공유 · 불일치 바로 알림 · 개정 7단계 일정 연동</text>
+
+          <!-- Row 3 -->
+          <rect x="40" y="242" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="76" cy="277" r="18" fill="var(--rose-soft)"/>
+          ${icon('clock', 76, 277, 'var(--rose)', 0.8)}
+          <text x="108" y="270" fill="var(--fg)" font-size="13" font-weight="800">소규모 5~10명 데모 한계 vs 초기 대기·0원 오인</text>
+          <text x="108" y="290" fill="var(--muted)" font-size="11">실전 규모 원장은 진입이 막히고, 먼저 열면 미집계 금액이 0원으로 오인</text>
+
+          <path d="M516 277 L602 277" stroke="var(--accent)" stroke-width="2" marker-end="url(#dArr)"/>
+          ${pill(560, 277, '사례 3', 'var(--accent-soft)', 'var(--accent)', 54)}
+
+          <rect x="612" y="242" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+          <circle cx="648" cy="277" r="18" fill="var(--accent-soft)"/>
+          ${icon('shield', 648, 277, 'var(--accent)', 0.8)}
+          <text x="680" y="270" fill="var(--navy)" font-size="13" font-weight="800">최근 월 즉시 진입 + 집계 중 합계·백업 보호</text>
+          <text x="680" y="290" fill="var(--fg-sub)" font-size="11">336명·과거 21개월 백그라운드 생성 중에도 오인 없이 최근 월 즉시 검증</text>
+
+          <!-- Row 4 -->
+          <rect x="40" y="324" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
+          <circle cx="76" cy="359" r="18" fill="var(--rose-soft)"/>
+          ${icon('search', 76, 359, 'var(--rose)', 0.8)}
+          <text x="108" y="352" fill="var(--fg)" font-size="13" font-weight="800">연간 보수총액 ‘0원 착시’ &amp; 과거 원장 훼손 위험</text>
+          <text x="108" y="372" fill="var(--muted)" font-size="11">월별 ±오차가 연간 합계에서 상쇄되고, 누락 월 보정 시 과거 원장 훼손</text>
+
+          <path d="M516 359 L602 359" stroke="var(--accent)" stroke-width="2" marker-end="url(#dArr)"/>
+          ${pill(560, 359, '보강', 'var(--amber-soft)', 'var(--amber)', 54)}
+
+          <rect x="612" y="324" width="468" height="70" rx="12" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.5"/>
+          <circle cx="648" cy="359" r="18" fill="var(--amber-soft)"/>
+          ${icon('check', 648, 359, 'var(--amber)', 0.8)}
+          <text x="680" y="352" fill="var(--amber)" font-size="13" font-weight="800">월별 ±상쇄 경고 + 기지급 원장 비파괴 복원</text>
+          <text x="680" y="372" fill="var(--fg-sub)" font-size="11">산출식·변수 화면 공개 및 과거 원장을 건드리지 않는 읽기 전용 대사</text>
+        </svg>
+      </div>
+
+      <div class="slide-caption">
+        <span><strong>기획 출발점:</strong> 단순 화면 배치가 아니라, 인사 실무에서 실제로 숫자 오류와 누락을 만드는 4가지 구조적 단절을 해결하는 데 집중했습니다.</span>
+        <span class="cap-note">문제 정의 → 사례 1~4 연계</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 03: 6-MODULE INTEGRATION MAP ==================== -->
+    <section class="slide" data-slide="3">
+      <div class="slide-head">
+        <div>
+          <div class="eyebrow">02 · System Integration Map</div>
+          <h2>인사·고용 원장 중심 6대 업무 연계 구조</h2>
+        </div>
+        <span class="slide-meta">03 / ${totalSlides} · System Overview</span>
+      </div>
+
+      <div class="slide-visual">
+        <svg viewBox="0 0 1120 430" role="img" aria-label="인사 원장 중심 6대 업무 연계 구조">
           <defs>
             <marker id="hArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
             <marker id="hArrRev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="var(--navy)"/></marker>
           </defs>
 
-          <!-- Clean Soft Stage -->
           <rect x="14" y="8" width="1092" height="414" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-
-          <!-- Subtle Dashed Outer Governance Orbit -->
           <rect x="44" y="24" width="1032" height="328" rx="22" fill="none" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="6 5"/>
 
-          <!-- Orthogonal Rounded Connectors from Center Hub (560, 186) to 6 Satellite Cards -->
-          <!-- Top Left: 채용·계약 (190, 92) -->
+          <!-- Orthogonal Rounded Connectors -->
           <path d="M462 162 L390 162 Q378 162 378 150 L378 104 Q378 92 366 92 L292 92" fill="none" stroke="var(--border-strong)" stroke-width="1.8" marker-end="url(#hArr)"/>
-          <!-- Mid Left: 근태·마감락 (190, 190) -->
           <path d="M462 190 L292 190" fill="none" stroke="var(--teal)" stroke-width="2" marker-start="url(#hArrRev)" marker-end="url(#hArr)"/>
-          <!-- Bottom Left: 수시·일용직 (190, 288) -->
           <path d="M462 218 L390 218 Q378 218 378 230 L378 276 Q378 288 366 288 L292 288" fill="none" stroke="var(--border-strong)" stroke-width="1.8" marker-end="url(#hArr)"/>
 
-          <!-- Top Right: 취업규칙·법령 (930, 92) -->
           <path d="M658 162 L730 162 Q742 162 742 150 L742 104 Q742 92 754 92 L828 92" fill="none" stroke="var(--amber)" stroke-width="1.8" marker-start="url(#hArrRev)"/>
-          <!-- Mid Right: 급여 산출·조회 (930, 190) -->
           <path d="M658 190 L828 190" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#hArr)"/>
-          <!-- Bottom Right: 4대보험·보수대사 (930, 288) -->
           <path d="M658 218 L730 218 Q742 218 742 230 L742 276 Q742 288 754 288 L828 288" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hArr)"/>
 
-          <!-- Top Satellite (Governance Schedule) -->
           <path d="M560 120 L560 88" fill="none" stroke="var(--border-strong)" stroke-width="1.6" marker-end="url(#hArr)"/>
-          <!-- Bottom Satellite (Audit Log) -->
           <path d="M560 256 L560 288" fill="none" stroke="var(--border-strong)" stroke-width="1.6" marker-end="url(#hArr)"/>
 
-          <!-- Connector Pill Labels -->
           ${pill(378, 126, '입사·계약', 'var(--accent-soft)', 'var(--accent)', 74)}
           ${pill(378, 190, '근태 스냅샷', 'var(--teal-soft)', 'var(--teal)', 84)}
           ${pill(378, 254, '휴직·일당', 'var(--accent-soft)', 'var(--accent)', 74)}
@@ -535,71 +638,64 @@ export function buildPortfolioDeck() {
           ${pill(742, 190, '지급 원천', 'var(--accent-soft)', 'var(--accent)', 74)}
           ${pill(742, 254, '신고·대사', 'var(--accent-soft)', 'var(--accent)', 74)}
 
-          <!-- CENTER HUB: Dark Navy Core -->
+          <!-- Center Hub -->
           <rect x="462" y="122" width="196" height="134" rx="20" fill="var(--navy)" stroke="var(--surface)" stroke-width="4"/>
           <circle cx="560" cy="162" r="24" fill="var(--surface)" fill-opacity="0.16"/>
           ${icon('users', 560, 162, 'var(--navy-fg)', 1.1)}
           <text x="560" y="206" text-anchor="middle" fill="var(--navy-fg)" font-size="16" font-weight="800">인사 · 고용 원장</text>
           <text x="560" y="227" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="11.5" font-weight="600">이력 374 · 재직/휴직 336</text>
 
-          <!-- Top Pill Node: 연간업무·일정 -->
+          <!-- Top & Bottom Nodes -->
           <rect x="468" y="34" width="184" height="52" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <circle cx="498" cy="60" r="16" fill="var(--recessed)"/>
           ${icon('calendar', 498, 60, 'var(--navy)', 0.78)}
           <text x="524" y="56" fill="var(--fg)" font-size="12.5" font-weight="700">연간 · 업무일정</text>
           <text x="524" y="72" fill="var(--muted)" font-size="10.5">기한 유도 · 간트</text>
 
-          <!-- Bottom Pill Node: 7하원칙 감사로그 -->
           <rect x="468" y="290" width="184" height="52" rx="12" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <circle cx="498" cy="316" r="16" fill="var(--recessed)"/>
           ${icon('shield', 498, 316, 'var(--navy)', 0.78)}
           <text x="524" y="312" fill="var(--fg)" font-size="12.5" font-weight="700">7하원칙 감사로그</text>
           <text x="524" y="328" fill="var(--muted)" font-size="10.5">확정·수정 이력</text>
 
-          <!-- 6 Clean Minimalist Satellite Cards (Icon + Short Title + 1 Micro Tag) -->
-          <!-- L1 -->
+          <!-- 6 Satellite Cards -->
           <rect x="76" y="52" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <circle cx="114" cy="91" r="22" fill="var(--accent-soft)"/>
           ${icon('briefcase', 114, 91, 'var(--accent)', 0.95)}
           <text x="148" y="86" fill="var(--fg)" font-size="14" font-weight="800">채용 · 계약</text>
           <text x="148" y="106" fill="var(--muted)" font-size="11">채용 연동 · 계약서</text>
 
-          <!-- L2 -->
           <rect x="76" y="151" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
           <circle cx="114" cy="190" r="22" fill="var(--teal-soft)"/>
           ${icon('clock', 114, 190, 'var(--teal)', 0.95)}
           <text x="148" y="185" fill="var(--fg)" font-size="14" font-weight="800">근태 · 마감락</text>
           <text x="148" y="205" fill="var(--teal)" font-size="11" font-weight="600">급여 하위 통합</text>
 
-          <!-- L3 -->
           <rect x="76" y="250" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <circle cx="114" cy="289" r="22" fill="var(--recessed)"/>
           ${icon('doc', 114, 289, 'var(--navy)', 0.95)}
           <text x="148" y="284" fill="var(--fg)" font-size="14" font-weight="800">수시 · 일용직</text>
           <text x="148" y="304" fill="var(--muted)" font-size="11">휴직·평가 · 일용 24</text>
 
-          <!-- R1 -->
           <rect x="832" y="52" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.6"/>
           <circle cx="870" cy="91" r="22" fill="var(--amber-soft)"/>
           ${icon('scale', 870, 91, 'var(--amber)', 0.95)}
           <text x="904" y="86" fill="var(--fg)" font-size="14" font-weight="800">취업규칙 · 법령</text>
           <text x="904" y="106" fill="var(--amber)" font-size="11" font-weight="600">원문 · 15개 기관</text>
 
-          <!-- R2 -->
           <rect x="832" y="151" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
           <circle cx="870" cy="190" r="22" fill="var(--accent-soft)"/>
           ${icon('wallet', 870, 190, 'var(--accent)', 0.95)}
           <text x="904" y="185" fill="var(--fg)" font-size="14" font-weight="800">급여 산출 · 조회</text>
           <text x="904" y="205" fill="var(--accent)" font-size="11" font-weight="600">산출식 · 스냅샷</text>
 
-          <!-- R3 -->
           <rect x="832" y="250" width="212" height="78" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <circle cx="870" cy="289" r="22" fill="var(--recessed)"/>
           ${icon('sliders', 870, 289, 'var(--navy)', 0.95)}
           <text x="904" y="284" fill="var(--fg)" font-size="14" font-weight="800">4대보험 · 대사</text>
           <text x="904" y="304" fill="var(--muted)" font-size="11">서식 12 · 보수총액</text>
 
-          <!-- GS비즈플-inspired Bottom Checkpoint Strip -->
+          <!-- Bottom Checkpoint Strip -->
           <rect x="44" y="366" width="1032" height="42" rx="12" fill="var(--surface)" stroke="var(--border)"/>
           <text x="72" y="392" fill="var(--navy)" font-size="12" font-weight="800">정합성 체크포인트</text>
           <line x1="186" y1="376" x2="186" y2="398" stroke="var(--border-strong)"/>
@@ -620,19 +716,120 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 03: CASE 1 (PROPORTIONAL FUNNEL + GATE) ==================== -->
-    <section class="slide" data-slide="3">
+    <!-- ==================== SLIDE 04: FEATURE LINEAGE TREES (NEW!) ==================== -->
+    <section class="slide" data-slide="4">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">02 · Case 1 · Cross-Check Gate &amp; Exception Funnel</div>
-          <h2>근태 마감 게이트 크로스체크 &amp; 336명 → 6명 예외 선별 깔때기</h2>
+          <div class="eyebrow">03 · Feature Data Lineage</div>
+          <h2>대표 기능별 업무·데이터 연계 흐름</h2>
         </div>
-        <span class="slide-meta">03 / 08 · Funnel &amp; Control Gate</span>
+        <span class="slide-meta">04 / ${totalSlides} · 기능별 분기·합류</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 3: Proportional Funnel + Lock Gate + Purpose Sort Toggle -->
-        <svg viewBox="0 0 1120 420" role="img" aria-label="근태 마감 게이트와 336명에서 6명 예외 선별 깔때기 도식">
+        <!-- 3 Crisp Orthogonal Family-Tree Flows (직각 가계도: 분기 후 합류 & 하향 확장) -->
+        <svg viewBox="0 0 1120 426" role="img" aria-label="대표 기능별 업무 데이터 직각 가계도">
+          <defs>
+            <marker id="tArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
+            <marker id="tArrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+            <marker id="tArrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
+          </defs>
+
+          <!-- ===== TREE A: 급여·일용직·4대보험 합류 흐름 (Top Full-Width Band) ===== -->
+          <rect x="14" y="6" width="1092" height="162" rx="16" fill="var(--stage)" stroke="var(--border)"/>
+          <rect x="30" y="18" width="184" height="24" rx="12" fill="var(--navy)"/>
+          <text x="122" y="34" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">① 급여 · 일용직 · 신고 흐름</text>
+
+          <!-- Branch 1: 인사정보 -> 근태 -->
+          ${treeNode(34, 52, 166, 46, '인사정보 (원장)', '직원·계약·휴직·감면', 'accent')}
+          <path d="M200 75 L254 75" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#tArrB)"/>
+          ${treeNode(258, 52, 166, 46, '근태 정산 · 마감', '연차·연장·야간 스냅샷', 'teal')}
+
+          <!-- Branch 2: 취업규칙 -> 급여설정 -->
+          ${treeNode(34, 110, 166, 46, '취업규칙 원문', '지급일·소정시간·가산율', 'amber')}
+          <path d="M200 133 L254 133" stroke="var(--amber)" stroke-width="1.8" marker-end="url(#tArr)"/>
+          ${treeNode(258, 110, 166, 46, '급여설정', '기준값 대조·지급 규칙', 'default')}
+
+          <!-- Orthogonal Merge (Branch 1 + Branch 2 -> 급여 입력·조회) -->
+          <path d="M424 75 L466 75 L466 104 L504 104" fill="none" stroke="var(--teal)" stroke-width="2" marker-end="url(#tArrT)"/>
+          <path d="M424 133 L466 133 L466 104" fill="none" stroke="var(--navy)" stroke-width="1.8"/>
+
+          ${treeNode(508, 76, 174, 56, '급여 입력 · 조회', '산출식·변수 스냅샷 확정', 'navy')}
+
+          <!-- Orthogonal Split from 급여 -> 일용직 급여 / 4대보험·보수대사 -->
+          <path d="M682 104 L724 104 L724 75 L762 75" fill="none" stroke="var(--navy)" stroke-width="1.8" marker-end="url(#tArr)"/>
+          <path d="M724 104 L724 133 L762 133" fill="none" stroke="var(--navy)" stroke-width="1.8" marker-end="url(#tArr)"/>
+
+          ${treeNode(766, 52, 152, 46, '일용직 급여', '일당·비자·공단 신고', 'default')}
+          <path d="M918 75 L946 75" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#tArr)"/>
+          ${treeNode(950, 52, 140, 46, '원천세 · 간이', '지급명세서 집계', 'default')}
+
+          ${treeNode(766, 110, 152, 46, '4대보험 신고', '재검토 6명·서식 12종', 'accent')}
+          <path d="M918 133 L946 133" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#tArrB)"/>
+          ${treeNode(950, 110, 140, 46, '보수총액 대사', '월별 ±상쇄 경고', 'teal')}
+
+          <!-- ===== TREE B (Bottom Left): 규정·법령 → 설정·일정 ===== -->
+          <rect x="14" y="182" width="538" height="236" rx="16" fill="var(--stage)" stroke="var(--border)"/>
+          <rect x="30" y="196" width="184" height="24" rx="12" fill="var(--teal)"/>
+          <text x="122" y="212" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">② 규정 · 법령 · 일정 흐름</text>
+
+          ${treeNode(32, 238, 138, 52, '서류작성', '취업규칙 자동 작성', 'accent')}
+          ${treeNode(32, 322, 138, 52, '업무 변동 추적', '15개 기관 법령 키워드', 'amber')}
+
+          <!-- Merge to 회사정보 -->
+          <path d="M170 264 L194 264 L194 306 L210 306" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#tArrB)"/>
+          <path d="M170 348 L194 348 L194 306" fill="none" stroke="var(--amber)" stroke-width="1.6"/>
+
+          ${treeNode(214, 278, 132, 56, '회사정보', '단일 원문·버전 보관', 'navy')}
+
+          <!-- Split to 급여설정 & 연간업무관리 -->
+          <path d="M346 306 L368 306 L368 264 L384 264" fill="none" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#tArrT)"/>
+          <path d="M368 306 L368 348 L384 348" fill="none" stroke="var(--navy)" stroke-width="1.8" marker-end="url(#tArr)"/>
+
+          ${treeNode(388, 238, 148, 52, '급여설정 > 취업규칙', '기준값 불일치 대조', 'teal')}
+          ${treeNode(388, 322, 148, 52, '연간업무관리', '개정 7단계·중복 정리', 'default')}
+
+          <!-- ===== TREE C (Bottom Right): 입사·변동·퇴사 흐름 ===== -->
+          <rect x="568" y="182" width="538" height="236" rx="16" fill="var(--stage)" stroke="var(--border)"/>
+          <rect x="584" y="196" width="184" height="24" rx="12" fill="var(--accent)"/>
+          <text x="676" y="212" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">③ 입사 · 변동 · 퇴사 흐름</text>
+
+          ${treeNode(586, 238, 134, 52, '채용 · 입사', '후보자 채용 등록', 'default')}
+          ${treeNode(586, 322, 134, 52, '근로계약서', '소정근로·임금 조건', 'accent')}
+
+          <!-- Merge to 직원 관리 -->
+          <path d="M720 264 L744 264 L744 306 L760 306" fill="none" stroke="var(--navy)" stroke-width="1.8" marker-end="url(#tArr)"/>
+          <path d="M720 348 L744 348 L744 306" fill="none" stroke="var(--accent)" stroke-width="1.8"/>
+
+          ${treeNode(764, 278, 126, 56, '직원 관리', '고용·발령 원장', 'navy')}
+
+          <!-- Split to 수시이슈 & 사직/퇴직 -->
+          <path d="M890 306 L912 306 L912 264 L928 264" fill="none" stroke="var(--teal)" stroke-width="1.8" marker-end="url(#tArrT)"/>
+          <path d="M912 306 L912 348 L928 348" fill="none" stroke="var(--navy)" stroke-width="1.8" marker-end="url(#tArr)"/>
+
+          ${treeNode(932, 238, 158, 52, '수시이슈 · 휴직', '출산·육아·산재 일할', 'teal')}
+          ${treeNode(932, 322, 158, 52, '사직 · 퇴직 · 이직', '퇴직정산·이직확인서', 'default')}
+        </svg>
+      </div>
+
+      <div class="slide-caption">
+        <span><strong>흐름 정리:</strong> ‘인사정보→근태’와 ‘취업규칙→급여설정’처럼 서로 다른 원천이 급여에서 합류해 일용직·4대보험·보수대사로 이어지도록 직각 계보로 연결했습니다.</span>
+        <span class="cap-note">3대 핵심 업무 계보</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 05: CASE 1 (CROSS-CHECK & TRIAGE) ==================== -->
+    <section class="slide" data-slide="5">
+      <div class="slide-head">
+        <div>
+          <div class="eyebrow">04 · Case 1 · Attendance–Payroll Cross-Check</div>
+          <h2>근태 마감 크로스체크 및 4대보험 재검토 대상 선별</h2>
+        </div>
+        <span class="slide-meta">05 / ${totalSlides} · 대표 사례 1</span>
+      </div>
+
+      <div class="slide-visual">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="근태 마감 게이트와 336명에서 6명 재검토 대상 선별">
           <defs>
             <marker id="fArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
             <marker id="fArrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--rose)"/></marker>
@@ -641,13 +838,12 @@ export function buildPortfolioDeck() {
 
           <rect x="14" y="10" width="1092" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
 
-          <!-- Stage Header Pills (Top Guide) -->
           <text x="128" y="42" text-anchor="middle" fill="var(--muted)" font-size="11" font-weight="700">STEP 1 · 대상 원장</text>
           <text x="368" y="42" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">STEP 2 · 자동 크로스체크</text>
-          <text x="646" y="42" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">STEP 3 · 규칙 예외 깔때기</text>
-          <text x="954" y="42" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="700">STEP 4 · 목적별 검토</text>
+          <text x="646" y="42" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="700">STEP 3 · 내부 규칙 선별</text>
+          <text x="954" y="42" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="700">STEP 4 · 우선 검토</text>
 
-          <!-- STEP 1: Wide Input Block (336명) -->
+          <!-- STEP 1 -->
           <rect x="44" y="108" width="168" height="204" rx="16" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
           <circle cx="128" cy="162" r="28" fill="var(--accent-soft)"/>
           ${icon('users', 128, 162, 'var(--accent)', 1.25)}
@@ -655,39 +851,36 @@ export function buildPortfolioDeck() {
           <text x="128" y="244" text-anchor="middle" fill="var(--fg)" font-size="12.5" font-weight="700">2026-12 실습 급여</text>
           <text x="128" y="266" text-anchor="middle" fill="var(--muted)" font-size="11">근태 · 감면 · 휴직 원천</text>
 
-          <!-- Arrow 1 -> 2 -->
           <path d="M212 210 L274 210" stroke="var(--navy)" stroke-width="2" marker-end="url(#fArr)"/>
 
-          <!-- STEP 2: Lock Gate Circle + Blocked Branch Above -->
+          <!-- STEP 2 -->
           <circle cx="368" cy="210" r="78" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2.2"/>
           <circle cx="368" cy="176" r="22" fill="var(--teal)"/>
           ${icon('lock', 368, 176, '#ffffff', 0.9)}
           <text x="368" y="218" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="800">근태 마감 게이트</text>
           <text x="368" y="238" text-anchor="middle" fill="var(--teal)" font-size="11" font-weight="700">급여 자동 대조</text>
 
-          <!-- Blocked Upward Branch -->
           <path d="M368 132 L368 106" stroke="var(--rose)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#fArrR)"/>
           <rect x="266" y="58" width="204" height="44" rx="10" fill="var(--rose-soft)" stroke="var(--rose)" stroke-width="1.4"/>
           <text x="368" y="78" text-anchor="middle" fill="var(--rose)" font-size="12" font-weight="800">미마감 시 급여 차단 ✕</text>
           <text x="368" y="94" text-anchor="middle" fill="var(--fg-sub)" font-size="10.5">근태 수정 시 스냅샷 무효화</text>
 
-          <!-- Pass Arrow 2 -> 3 -->
           <path d="M446 210 L516 210" stroke="var(--teal)" stroke-width="2.2" marker-end="url(#fArr)"/>
           ${pill(481, 210, '통과', 'var(--teal-soft)', 'var(--teal)', 46)}
 
-          <!-- STEP 3: Visual Proportional Funnel Trapezoid -->
+          <!-- STEP 3 -->
           <polygon points="522,118 754,158 754,262 522,302" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
           <text x="630" y="198" text-anchor="middle" fill="var(--navy)" font-size="14" font-weight="800">4대보험 내부 점검</text>
           <text x="630" y="219" text-anchor="middle" fill="var(--muted)" font-size="11">보수·감면·입퇴사 규칙</text>
 
-          <!-- Top Wide Stream (330명 · 98.2%) -->
+          <!-- Top Wide Stream (330명) -->
           <path d="M754 182 L826 150" stroke="var(--border-strong)" stroke-width="14" stroke-linecap="round" opacity="0.65"/>
           <rect x="832" y="114" width="244" height="68" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.3"/>
           <text x="858" y="146" fill="var(--fg)" font-size="20" font-weight="800">330명</text>
           <text x="930" y="145" fill="var(--muted)" font-size="12" font-weight="700">재검토 대상 미해당</text>
           <text x="858" y="167" fill="var(--muted)" font-size="10.5">전원 점검 통과 · 수기 대조 부담 축소</text>
 
-          <!-- Bottom Highlight Stream (6명 · 1.8%) -->
+          <!-- Bottom Highlight Stream (6명) -->
           <path d="M754 238 L826 266" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" marker-end="url(#fArrB)"/>
           <rect x="832" y="204" width="244" height="92" rx="14" fill="var(--navy)" stroke="var(--accent)" stroke-width="2"/>
           <text x="858" y="242" fill="var(--navy-fg)" font-size="26" font-weight="800">6명</text>
@@ -695,7 +888,7 @@ export function buildPortfolioDeck() {
           <text x="988" y="237" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">재검토 대상 · 사유 표시</text>
           <text x="858" y="274" fill="var(--navy-fg)" opacity="0.82" font-size="11">고지서 우선 대조 진입점</text>
 
-          <!-- Bottom Issue-First Triage Guard Bar -->
+          <!-- Bottom Guard Bar -->
           <rect x="522" y="324" width="554" height="64" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
           <circle cx="556" cy="356" r="18" fill="var(--accent-soft)"/>
           ${icon('sort', 556, 356, 'var(--accent)', 0.82)}
@@ -710,64 +903,56 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 04: CASE 2 (CIRCULAR CYCLE + DUAL BRIDGE) ==================== -->
-    <section class="slide" data-slide="4">
+    <!-- ==================== SLIDE 06: CASE 2 (WORK RULES) ==================== -->
+    <section class="slide" data-slide="6">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">03 · Case 2 · Circular Governance &amp; Keyword Bridge</div>
-          <h2>취업규칙 4단계 순환 관리 &amp; 원문 기준값(키워드) 시스템 대조</h2>
+          <div class="eyebrow">05 · Case 2 · Policy-to-System Governance</div>
+          <h2>취업규칙 자동 작성 및 원문 기준값 시스템 대조</h2>
         </div>
-        <span class="slide-meta">04 / 08 · Lifecycle Wheel &amp; Sync Bridge</span>
+        <span class="slide-meta">06 / ${totalSlides} · 대표 사례 2</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 4: Left Circular Process Wheel + Right Dual-Domain Keyword Bridge -->
-        <svg viewBox="0 0 1120 420" role="img" aria-label="취업규칙 4단계 원형 순환과 키워드 시스템 대조 브릿지 도식">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="취업규칙 4개 메뉴 순환과 원문 기준값 시스템 대조">
           <defs>
             <marker id="cPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
             <marker id="cTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
           </defs>
 
-          <!-- LEFT CANVAS: 4-Stage Circular Cycle (PM의 일은 원으로 돈다 스타일) -->
+          <!-- LEFT: 4-Stage Circular Cycle -->
           <rect x="14" y="10" width="530" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4개 메뉴 원형 순환 (단일 원문 공유)</text>
+          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4개 메뉴 순환 구조 (단일 원문 공유)</text>
 
-          <!-- Orbit Ring -->
           <circle cx="279" cy="224" r="118" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="6 5"/>
-          <!-- Directional Arcs -->
           <path d="M336 121 A118 118 0 0 1 384 170" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
           <path d="M384 278 A118 118 0 0 1 336 327" fill="none" stroke="var(--teal)" stroke-width="2.4" marker-end="url(#cTea)"/>
           <path d="M222 327 A118 118 0 0 1 174 278" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
           <path d="M174 170 A118 118 0 0 1 222 121" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#cPri)"/>
 
-          <!-- Center Hub Circle -->
           <circle cx="279" cy="224" r="54" fill="var(--navy)"/>
           ${icon('doc', 279, 208, 'var(--navy-fg)', 0.95)}
           <text x="279" y="236" text-anchor="middle" fill="var(--navy-fg)" font-size="12" font-weight="800">취업규칙</text>
           <text x="279" y="252" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10.5">단일 원문</text>
 
-          <!-- Node 01 (Top) -->
           <rect x="196" y="64" width="166" height="58" rx="29" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
           <circle cx="224" cy="93" r="16" fill="var(--accent)"/>
           <text x="224" y="97" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">01</text>
           <text x="250" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">자동 작성</text>
           <text x="250" y="106" fill="var(--muted)" font-size="10.5">서류작성 · 맞춤 조항</text>
 
-          <!-- Node 02 (Right) -->
           <rect x="358" y="195" width="168" height="58" rx="29" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
           <circle cx="386" cy="224" r="16" fill="var(--navy)"/>
           <text x="386" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">02</text>
           <text x="412" y="221" fill="var(--fg)" font-size="12.5" font-weight="800">원문 보관</text>
           <text x="412" y="237" fill="var(--muted)" font-size="10.5">회사정보 · 버전</text>
 
-          <!-- Node 03 (Bottom - Core Highlight) -->
           <rect x="184" y="328" width="190" height="62" rx="31" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2"/>
           <circle cx="214" cy="359" r="17" fill="var(--teal)"/>
           <text x="214" y="363" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">03</text>
           <text x="240" y="355" fill="var(--teal)" font-size="13" font-weight="800">키워드 추출·대조</text>
           <text x="240" y="373" fill="var(--fg-sub)" font-size="10.5">급여설정 · 제도 탭 제거</text>
 
-          <!-- Node 04 (Left) -->
           <rect x="22" y="190" width="184" height="68" rx="34" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
           <circle cx="52" cy="224" r="16" fill="var(--navy)"/>
           <text x="52" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11" font-weight="800">04</text>
@@ -775,11 +960,10 @@ export function buildPortfolioDeck() {
           <text x="76" y="228" fill="var(--muted)" font-size="10">연간업무관리</text>
           <text x="76" y="244" fill="var(--accent)" font-size="9.6" font-weight="700">예) 검토·동의·신고·반영</text>
 
-          <!-- RIGHT CANVAS: Dual-Domain Bridge (GS비즈플 ERP ↔ HR 스타일) -->
+          <!-- RIGHT: Keyword-to-System Sync Bridge -->
           <rect x="564" y="10" width="542" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="588" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 원문 기준값(키워드) → 회사 시스템 설정 대조 브릿지</text>
+          <text x="588" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 원문 기준값(키워드) → 회사 시스템 설정 대조</text>
 
-          <!-- Left Domain Container: 취업규칙 원문 -->
           <rect x="588" y="62" width="194" height="232" rx="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
           <rect x="588" y="62" width="194" height="36" rx="14" fill="var(--navy)"/>
           <rect x="588" y="86" width="194" height="12" fill="var(--navy)"/>
@@ -800,13 +984,11 @@ export function buildPortfolioDeck() {
           <text x="648" y="249" fill="var(--fg)" font-size="12" font-weight="700">연차 · 약정휴일</text>
           <text x="648" y="265" fill="var(--muted)" font-size="10">휴가·휴일 조항</text>
 
-          <!-- Center Sync Badge -->
           <path d="M782 178 L888 178" stroke="var(--teal)" stroke-width="2.2" marker-end="url(#cTea)"/>
           <circle cx="835" cy="178" r="34" fill="var(--teal)" stroke="var(--surface)" stroke-width="4"/>
           ${icon('sync', 835, 168, '#ffffff', 0.8)}
           <text x="835" y="194" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">자동 대조</text>
 
-          <!-- Right Domain Container: 회사 시스템 설정 -->
           <rect x="890" y="62" width="194" height="232" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.6"/>
           <rect x="890" y="62" width="194" height="36" rx="14" fill="var(--teal)"/>
           <rect x="890" y="86" width="194" height="12" fill="var(--teal)"/>
@@ -824,7 +1006,6 @@ export function buildPortfolioDeck() {
           <text x="987" y="249" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">연차 · 회사 캘린더</text>
           <text x="987" y="265" text-anchor="middle" fill="var(--teal)" font-size="10">검토 후 수동 반영</text>
 
-          <!-- Bottom Compact Schedule Deduplication Bar -->
           <rect x="588" y="314" width="496" height="76" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
           <text x="608" y="338" fill="var(--navy)" font-size="11.5" font-weight="800">연간 일정 중복 방지 (개정 문서 작성 시 매년 기본 일정과 겹칠 때)</text>
           <rect x="608" y="349" width="224" height="28" rx="7" fill="var(--teal-soft)" stroke="var(--teal)"/>
@@ -840,122 +1021,104 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 05: CASE 3 (2x2 QUADRANT + CURVE GRAPH) ==================== -->
-    <section class="slide" data-slide="5">
+    <!-- ==================== SLIDE 07: CASE 3 (QUADRANT + CONCRETE STATE TRANSITION) ==================== -->
+    <section class="slide" data-slide="7">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">04 · Case 3 · Trade-off Quadrant &amp; Bootstrapping Curve</div>
-          <h2>초기 진입 속도 × 숫자 신뢰도 트레이드오프 (2×2 매트릭스 · 진행 곡선)</h2>
+          <div class="eyebrow">06 · Case 3 · Bootstrapping &amp; Integrity Trade-off</div>
+          <h2>초기 진입 속도 × 집계 숫자 신뢰도 트레이드오프</h2>
         </div>
-        <span class="slide-meta">05 / 08 · Decision Matrix &amp; Curve</span>
+        <span class="slide-meta">07 / ${totalSlides} · 대표 사례 3</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 5: Left 2x2 Quadrant Matrix + Right Time-Series Loading Curve -->
-        <svg viewBox="0 0 1120 420" role="img" aria-label="초기 진입 대안 2x2 사분면 매트릭스와 시간축 신뢰도 곡선">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="초기 진입 대안 비교 및 채택 안 C의 화면 상태 전환">
           <defs>
             <marker id="qArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--navy)"/></marker>
             <marker id="qPri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--accent)"/></marker>
+            <marker id="qTea" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
           </defs>
 
-          <!-- LEFT: 2x2 Positioning Quadrant Matrix -->
-          <rect x="14" y="10" width="536" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 대안 포지셔닝 매트릭스 (진입 속도 × 숫자 신뢰도)</text>
+          <!-- LEFT: 2x2 Decision Positioning -->
+          <rect x="14" y="10" width="530" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="38" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 3개 대안 비교 (진입 속도 × 숫자 신뢰도)</text>
 
-          <!-- 4 Soft Quadrant Cells -->
-          <rect x="86" y="82" width="206" height="136" rx="6" fill="var(--surface)" stroke="var(--border)"/>
-          <rect x="292" y="82" width="214" height="136" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.4"/>
-          <rect x="86" y="218" width="206" height="136" rx="6" fill="var(--recessed)" stroke="var(--border)"/>
-          <rect x="292" y="218" width="214" height="136" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-opacity="0.45"/>
+          <rect x="86" y="82" width="204" height="136" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+          <rect x="290" y="82" width="212" height="136" rx="6" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="1.4"/>
+          <rect x="86" y="218" width="204" height="136" rx="6" fill="var(--recessed)" stroke="var(--border)"/>
+          <rect x="290" y="218" width="212" height="136" rx="6" fill="var(--rose-soft)" stroke="var(--rose)" stroke-opacity="0.45"/>
 
-          <!-- Axes with Arrows -->
-          <line x1="292" y1="360" x2="292" y2="74" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
-          <line x1="80" y1="218" x2="516" y2="218" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
+          <line x1="290" y1="360" x2="290" y2="74" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
+          <line x1="80" y1="218" x2="512" y2="218" stroke="var(--navy)" stroke-width="1.6" marker-end="url(#qArr)"/>
 
-          <!-- Axis Labels -->
-          <text x="292" y="65" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">숫자 신뢰도 높음 (0원 오인 차단)</text>
-          <text x="292" y="378" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600">숫자 오인 위험 높음</text>
+          <text x="290" y="65" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">숫자 신뢰도 높음 (0원 오인 차단)</text>
+          <text x="290" y="378" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600">숫자 오인 위험 높음</text>
           <text x="48" y="214" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="600">느림</text>
           <text x="48" y="230" text-anchor="middle" fill="var(--muted)" font-size="10">(대기)</text>
-          <text x="478" y="208" text-anchor="end" fill="var(--navy)" font-size="11" font-weight="800">빠른 진입 →</text>
+          <text x="476" y="208" text-anchor="end" fill="var(--navy)" font-size="11" font-weight="800">빠른 진입 →</text>
 
-          <!-- Trajectory dashed arrows from A & B to C -->
-          <path d="M214 134 Q280 120 342 134" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
-          <path d="M402 252 L402 192" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
+          <path d="M214 140 Q278 126 338 140" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
+          <path d="M398 252 L398 196" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#qPri)"/>
 
-          <!-- Bubble A (Top Left - Rejected) -->
-          <circle cx="174" cy="142" r="40" fill="var(--recessed)" stroke="var(--border-strong)" stroke-width="1.6"/>
-          <text x="174" y="137" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">안 A</text>
-          <text x="174" y="154" text-anchor="middle" fill="var(--muted)" font-size="10">전체 대기</text>
-          <text x="174" y="198" text-anchor="middle" fill="var(--muted)" font-size="10.5">기각 · 이탈 우려</text>
+          <circle cx="174" cy="146" r="39" fill="var(--recessed)" stroke="var(--border-strong)" stroke-width="1.6"/>
+          <text x="174" y="142" text-anchor="middle" fill="var(--fg)" font-size="13" font-weight="800">안 A</text>
+          <text x="174" y="159" text-anchor="middle" fill="var(--muted)" font-size="10">전체 대기</text>
+          <text x="174" y="201" text-anchor="middle" fill="var(--muted)" font-size="10.5">기각 · 이탈 우려</text>
 
-          <!-- Bubble B (Bottom Right - Rejected) -->
-          <circle cx="402" cy="286" r="40" fill="var(--surface)" stroke="var(--rose)" stroke-width="1.6"/>
-          <text x="402" y="281" text-anchor="middle" fill="var(--rose)" font-size="13" font-weight="800">안 B</text>
-          <text x="402" y="298" text-anchor="middle" fill="var(--rose)" font-size="10">무제한 선표시</text>
-          <text x="402" y="340" text-anchor="middle" fill="var(--rose)" font-size="10.5">기각 · 0원 오인</text>
+          <circle cx="398" cy="288" r="39" fill="var(--surface)" stroke="var(--rose)" stroke-width="1.6"/>
+          <text x="398" y="284" text-anchor="middle" fill="var(--rose)" font-size="13" font-weight="800">안 B</text>
+          <text x="398" y="301" text-anchor="middle" fill="var(--rose)" font-size="10">무제한 선표시</text>
+          <text x="398" y="341" text-anchor="middle" fill="var(--rose)" font-size="10.5">기각 · 0원 오인</text>
 
-          <!-- Bubble C (Top Right - ADOPTED!) -->
-          <circle cx="402" cy="138" r="50" fill="var(--navy)" stroke="var(--teal)" stroke-width="3.5"/>
-          <text x="402" y="128" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="800">ADOPTED</text>
-          <text x="402" y="147" text-anchor="middle" fill="var(--navy-fg)" font-size="15.5" font-weight="800">안 C 채택</text>
-          <text x="402" y="164" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">선진입 + 보호</text>
+          <circle cx="398" cy="144" r="48" fill="var(--navy)" stroke="var(--teal)" stroke-width="3.5"/>
+          <text x="398" y="133" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="800">ADOPTED</text>
+          <text x="398" y="152" text-anchor="middle" fill="var(--navy-fg)" font-size="15" font-weight="800">안 C 채택</text>
+          <text x="398" y="169" text-anchor="middle" fill="var(--navy-fg)" opacity="0.82" font-size="10">선진입 + 보호</text>
 
-          <!-- RIGHT: Time-Series Bootstrapping Curve -->
-          <rect x="568" y="10" width="538" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="592" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 초기 진입 ~ 21개월 집계 구간별 화면 보호 흐름</text>
+          <!-- RIGHT: Concrete Product State Transition (NO abstract curve!) -->
+          <rect x="562" y="10" width="544" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
+          <text x="586" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 채택한 안 C의 실제 화면 상태 전환</text>
 
-          <!-- Plot Area -->
-          <rect x="612" y="68" width="468" height="196" rx="10" fill="var(--surface)" stroke="var(--border)"/>
-          <!-- Gridlines -->
-          <line x1="612" y1="118" x2="1080" y2="118" stroke="var(--border)" stroke-dasharray="3 3"/>
-          <line x1="612" y1="168" x2="1080" y2="168" stroke="var(--border)" stroke-dasharray="3 3"/>
-          <line x1="612" y1="218" x2="1080" y2="218" stroke="var(--border)" stroke-dasharray="3 3"/>
-          <!-- Vertical Milestone: Complete -->
-          <line x1="976" y1="68" x2="976" y2="264" stroke="var(--teal)" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <!-- State 1 Box: During Background Sync (0~99%) -->
+          <rect x="586" y="58" width="496" height="148" rx="14" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.6"/>
+          <rect x="586" y="58" width="496" height="32" rx="14" fill="var(--amber-soft)"/>
+          <rect x="586" y="80" width="496" height="10" fill="var(--amber-soft)"/>
+          <text x="604" y="79" fill="var(--amber)" font-size="12" font-weight="800">상태 1 · 과거 21개월(2025-01~2026-09) 백그라운드 집계 중 (0~99%)</text>
 
-          <!-- Curve A (flat 0 until completion then step up) -->
-          <path d="M626 248 L968 248 L982 96 L1068 96" fill="none" stroke="var(--border-strong)" stroke-width="2.2" stroke-dasharray="5 4"/>
-          <text x="790" y="240" text-anchor="middle" fill="var(--muted)" font-size="10.5">안 A: 21개월 완료까지 화면 차단</text>
+          <!-- 3 Screen Zone Tiles inside State 1 -->
+          <rect x="602" y="104" width="148" height="86" rx="10" fill="var(--teal-soft)" stroke="var(--teal)"/>
+          ${icon('check', 628, 128, 'var(--teal)', 0.78)}
+          <text x="646" y="132" fill="var(--teal)" font-size="11.5" font-weight="800">즉시 작업 가능</text>
+          <text x="614" y="156" fill="var(--fg)" font-size="11" font-weight="700">2026-12 최근 월</text>
+          <text x="614" y="173" fill="var(--fg-sub)" font-size="10">메뉴·급여 바로 확인</text>
 
-          <!-- Curve B (immediate rise into red danger zone) -->
-          <path d="M626 248 Q646 196 672 196 L970 196 L986 116 L1068 116" fill="none" stroke="var(--rose)" stroke-width="2" stroke-dasharray="2 3"/>
-          <rect x="708" y="178" width="184" height="24" rx="12" fill="var(--rose-soft)" stroke="var(--rose)"/>
-          <text x="800" y="194" text-anchor="middle" fill="var(--rose)" font-size="10.5" font-weight="700">안 B: 연간 합계 0원 노출</text>
+          <rect x="760" y="104" width="148" height="86" rx="10" fill="var(--recessed)" stroke="var(--border-strong)"/>
+          ${icon('clock', 786, 128, 'var(--amber)', 0.78)}
+          <text x="804" y="132" fill="var(--amber)" font-size="11.5" font-weight="800">로딩 화면 보호</text>
+          <text x="772" y="156" fill="var(--fg)" font-size="11" font-weight="700">연간 급여 합계</text>
+          <text x="772" y="173" fill="var(--muted)" font-size="10">‘0원’ 오인 원천 차단</text>
 
-          <!-- Curve C (ADOPTED: immediate jump to usable recent month + smooth lock to 100%) -->
-          <path d="M626 248 C640 124 656 120 682 120 L972 120 C984 120 988 92 1004 92 L1068 92" fill="none" stroke="var(--teal)" stroke-width="3.4"/>
-          <circle cx="654" cy="126" r="6" fill="var(--teal)"/>
-          <circle cx="984" cy="94" r="6" fill="var(--navy)"/>
+          <rect x="918" y="104" width="148" height="86" rx="10" fill="var(--rose-soft)" stroke="var(--rose)" stroke-opacity="0.5"/>
+          ${icon('lock', 944, 128, 'var(--rose)', 0.78)}
+          <text x="962" y="132" fill="var(--rose)" font-size="11.5" font-weight="800">내보내기 잠금</text>
+          <text x="930" y="156" fill="var(--fg)" font-size="11" font-weight="700">전체 백업 버튼</text>
+          <text x="930" y="173" fill="var(--fg-sub)" font-size="10">불완전 백업 방지</text>
 
-          <!-- Callout badges on Curve C -->
-          <rect x="652" y="80" width="234" height="28" rx="14" fill="var(--teal)" />
-          <text x="769" y="98" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">안 C: t=0 최근 월 선진입 (집계 0%)</text>
-          <text x="1028" y="82" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">일괄 공개</text>
+          <!-- Transition Arrow Down -->
+          <path d="M834 206 L834 244" stroke="var(--teal)" stroke-width="2.2" marker-end="url(#qTea)"/>
+          ${pill(834, 224, '21개월 집계 완료 (100%)', 'var(--teal-soft)', 'var(--teal)', 152)}
 
-          <!-- X-axis Labels -->
-          <text x="626" y="282" fill="var(--navy)" font-size="10.5" font-weight="700">t = 0</text>
-          <text x="804" y="282" text-anchor="middle" fill="var(--muted)" font-size="10.5">백그라운드 21개월 (2025-01~2026-09)</text>
-          <text x="976" y="282" text-anchor="middle" fill="var(--teal)" font-size="10.5" font-weight="800">집계 완료</text>
+          <!-- State 2 Box: After Sync Complete (100%) -->
+          <rect x="586" y="248" width="496" height="88" rx="14" fill="var(--navy)"/>
+          <circle cx="624" cy="292" r="20" fill="var(--surface)" fill-opacity="0.16"/>
+          ${icon('unlock', 624, 292, 'var(--navy-fg)', 0.9)}
+          <text x="658" y="282" fill="var(--navy-fg)" font-size="13.5" font-weight="800">상태 2 · 집계 완료 → 연간 합계 일괄 공개 &amp; 전체 백업 해제</text>
+          <text x="658" y="304" fill="var(--navy-fg)" opacity="0.82" font-size="11">빈 계약서 목록일 때만 샘플 계약서 자동 생성 (기존 사용자 데이터 보존)</text>
 
-          <!-- Bottom 3 Guard Badges -->
-          <rect x="592" y="302" width="158" height="86" rx="12" fill="var(--surface)" stroke="var(--teal)"/>
-          ${icon('clock', 620, 330, 'var(--teal)', 0.8)}
-          <text x="638" y="334" fill="var(--fg)" font-size="12" font-weight="800">연간 합계 보호</text>
-          <text x="606" y="362" fill="var(--muted)" font-size="10.5">집계 중 로딩 대기 화면</text>
-          <text x="606" y="377" fill="var(--muted)" font-size="10.5">완료 시 일괄 표시</text>
-
-          <rect x="760" y="302" width="158" height="86" rx="12" fill="var(--surface)" stroke="var(--navy)"/>
-          ${icon('lock', 788, 330, 'var(--navy)', 0.8)}
-          <text x="806" y="334" fill="var(--fg)" font-size="12" font-weight="800">전체 백업 잠금</text>
-          <text x="774" y="362" fill="var(--muted)" font-size="10.5">집계 중 내보내기 차단</text>
-          <text x="774" y="377" fill="var(--muted)" font-size="10.5">빈 계약서만 샘플 시드</text>
-
-          <rect x="928" y="302" width="158" height="86" rx="12" fill="var(--amber-soft)" stroke="var(--amber)"/>
-          ${icon('shield', 956, 330, 'var(--amber)', 0.8)}
-          <text x="974" y="334" fill="var(--amber)" font-size="12" font-weight="800">잔여 과제</text>
-          <text x="942" y="362" fill="var(--fg-sub)" font-size="10.5">4대보험 탭 0명 일시</text>
-          <text x="942" y="377" fill="var(--fg-sub)" font-size="10.5">노출 · 탭 이탈 방지</text>
+          <!-- Bottom Backlog Note -->
+          <rect x="586" y="348" width="496" height="44" rx="10" fill="var(--amber-soft)" stroke="var(--amber)"/>
+          ${icon('alert', 612, 370, 'var(--amber)', 0.78)}
+          <text x="634" y="374" fill="var(--fg)" font-size="11.5" font-weight="700">확인된 잔여 과제: <tspan fill="var(--fg-sub)" font-weight="500">4대보험 탭 0명 일시 노출 분리 · 집계 완료 시 탭 이탈 방지</tspan></text>
         </svg>
       </div>
 
@@ -965,30 +1128,27 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 06: BONUS (DIVERGING OFFSET GRAPH + SHIELD) ==================== -->
-    <section class="slide" data-slide="6">
+    <!-- ==================== SLIDE 08: BONUS CASE (REMUNERATION) ==================== -->
+    <section class="slide" data-slide="8">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">05 · Bonus Case · Diverging Offset Chart &amp; Audit Shield</div>
-          <h2>보수총액 대사 — 월별 ±상쇄 오차 그래프 &amp; 기지급 원장 비파괴 투영</h2>
+          <div class="eyebrow">07 · Bonus Case · Remuneration Reconciliation</div>
+          <h2>보수총액 월별 상쇄 오류 감지 및 기지급 원장 보호</h2>
         </div>
-        <span class="slide-meta">06 / 08 · Reconciliation Visual</span>
+        <span class="slide-meta">08 / ${totalSlides} · 보강 사례</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 6: Left 12-Month Diverging Bar & Zero-Sum Illusion Curve + Right Immutable Shield Projection -->
-        <svg viewBox="0 0 1120 420" role="img" aria-label="보수총액 월별 상쇄 오차 그래프와 기지급 원장 비파괴 투영 도식">
+        <svg viewBox="0 0 1120 420" role="img" aria-label="보수총액 월별 상쇄 오류 감지와 기지급 원장 비파괴 복원">
           <defs>
             <marker id="oArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
           </defs>
 
-          <!-- LEFT PANEL: 12-Month Diverging Bar Chart -->
+          <!-- LEFT PANEL -->
           <rect x="14" y="10" width="590" height="320" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="38" y="40" fill="var(--navy)" font-size="13.5" font-weight="800">① 12개월 월별 차액 그래프 — 연간 ‘0원 착시’ 감지</text>
+          <text x="38" y="40" fill="var(--navy)" font-size="13.5" font-weight="800">① 12개월 월별 차액 대사 — 연간 ‘0원 착시’ 감지</text>
 
-          <!-- Chart Box -->
           <rect x="38" y="56" width="542" height="202" rx="12" fill="var(--surface)" stroke="var(--border)"/>
-          <!-- Zero Baseline -->
           <line x1="76" y1="158" x2="554" y2="158" stroke="var(--navy)" stroke-width="1.5"/>
           <text x="68" y="162" text-anchor="end" fill="var(--navy)" font-size="10.5" font-weight="700">0원</text>
           <text x="68" y="96" text-anchor="end" fill="var(--rose)" font-size="10">+100</text>
@@ -996,12 +1156,10 @@ export function buildPortfolioDeck() {
           <line x1="76" y1="92" x2="554" y2="92" stroke="var(--border)" stroke-dasharray="3 3"/>
           <line x1="76" y1="224" x2="554" y2="224" stroke="var(--border)" stroke-dasharray="3 3"/>
 
-          <!-- 12 Monthly Bars: Jan +100, Feb -100, Mar-Dec 0 -->
           <rect x="92" y="92" width="28" height="66" rx="5" fill="var(--rose)" opacity="0.88"/>
           <text x="106" y="84" text-anchor="middle" fill="var(--rose)" font-size="11" font-weight="800">+100</text>
           <rect x="132" y="158" width="28" height="66" rx="5" fill="var(--accent)" opacity="0.88"/>
           <text x="146" y="240" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">−100</text>
-          <!-- Flat 0 bars for 3~12월 -->
           <rect x="172" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
           <rect x="208" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
           <rect x="244" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
@@ -1013,37 +1171,31 @@ export function buildPortfolioDeck() {
           <rect x="460" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
           <rect x="496" y="154" width="24" height="8" rx="3" fill="var(--border-strong)"/>
 
-          <!-- Month Labels -->
           <text x="106" y="176" text-anchor="middle" fill="var(--muted)" font-size="9.5">1월</text>
           <text x="146" y="148" text-anchor="middle" fill="var(--muted)" font-size="9.5">2월</text>
           <text x="346" y="178" text-anchor="middle" fill="var(--muted)" font-size="9.5">3월 ~ 12월 (월별 차액 0원)</text>
 
-          <!-- Dashed Annual Sum Illusion Line -->
           <line x1="188" y1="120" x2="544" y2="120" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 4"/>
           <rect x="260" y="72" width="286" height="36" rx="10" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5"/>
           <text x="403" y="94" text-anchor="middle" fill="var(--amber)" font-size="11.5" font-weight="800">⚠️ 연간 합계 0원 착시 → 월별 상쇄 경고</text>
 
-          <!-- Bottom Formula Badge -->
           <rect x="38" y="272" width="542" height="44" rx="10" fill="var(--surface)" stroke="var(--border-strong)"/>
           ${icon('search', 64, 294, 'var(--accent)', 0.78)}
           <text x="86" y="298" fill="var(--fg)" font-size="12" font-weight="700">항목별 산출식 · 변수 공개 <tspan fill="var(--muted)" font-weight="500">(금액만 노출하지 않고 화면에서 직접 역산)</tspan></text>
 
-          <!-- RIGHT PANEL: Immutable Shield Projection -->
+          <!-- RIGHT PANEL -->
           <rect x="622" y="10" width="484" height="320" rx="18" fill="var(--stage)" stroke="var(--border)"/>
           <text x="646" y="40" fill="var(--navy)" font-size="13.5" font-weight="800">② 기지급 원장 불변 보호 &amp; 읽기 전용 복원</text>
 
-          <!-- Top Box: Immutable Original Ledger -->
           <rect x="654" y="64" width="420" height="82" rx="14" fill="var(--navy)"/>
           <circle cx="696" cy="105" r="22" fill="var(--surface)" fill-opacity="0.16"/>
           ${icon('lock', 696, 105, 'var(--navy-fg)', 0.95)}
           <text x="734" y="98" fill="var(--navy-fg)" font-size="14" font-weight="800">과거 기지급 급여 원장 (불변 보호)</text>
           <text x="734" y="120" fill="var(--navy-fg)" opacity="0.82" font-size="11">임의 덮어쓰기 · 차액 수당 변환 전면 금지</text>
 
-          <!-- Projection Arrow Down -->
           <path d="M864 146 L864 206" stroke="var(--teal)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#oArr)"/>
-          ${pill(864, 176, '읽기 전용 복원 투영', 'var(--teal-soft)', 'var(--teal)', 130)}
+          ${pill(864, 176, '읽기 전용 복원 조회', 'var(--teal-soft)', 'var(--teal)', 130)}
 
-          <!-- Bottom Box: Read-Only Restored View -->
           <rect x="654" y="212" width="420" height="102" rx="14" fill="var(--surface)" stroke="var(--teal)" stroke-width="1.8"/>
           <circle cx="696" cy="263" r="22" fill="var(--teal-soft)"/>
           ${icon('search', 696, 263, 'var(--teal)', 0.95)}
@@ -1051,7 +1203,7 @@ export function buildPortfolioDeck() {
           <text x="734" y="268" fill="var(--fg)" font-size="11.5">• 기본급 ← 당시 지급 결과 참조</text>
           <text x="734" y="288" fill="var(--fg)" font-size="11.5">• 상여·과세수당 ← 당시 입력 참조</text>
 
-          <!-- Bottom Separated Verification Scope Strip -->
+          <!-- Bottom Separated Verification Scope -->
           <rect x="14" y="344" width="590" height="66" rx="14" fill="var(--surface)" stroke="var(--border-strong)"/>
           <circle cx="48" cy="377" r="16" fill="var(--accent-soft)"/>
           ${icon('check', 48, 377, 'var(--accent)', 0.78)}
@@ -1067,31 +1219,29 @@ export function buildPortfolioDeck() {
       </div>
 
       <div class="slide-caption">
-        <span><strong>설계 의도:</strong> 연 1회 보수총액 신고 전에 숨어 있는 월별 ±상쇄 오류를 그래프로 드러내되, 감사 증빙인 기지급 원장은 건드리지 않습니다.</span>
+        <span><strong>설계 의도:</strong> 연 1회 보수총액 신고 전에 숨어 있는 월별 ±상쇄 오류를 드러내되, 감사 증빙인 기지급 원장은 건드리지 않습니다.</span>
         <span class="cap-note">계산 점검 · 브라우저 확인 분리</span>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 07: CLUSTERED CONCEPTUAL ERD ==================== -->
-    <section class="slide" data-slide="7">
+    <!-- ==================== SLIDE 09: ERD ==================== -->
+    <section class="slide" data-slide="9">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">06 · Domain-Clustered Conceptual Data Model</div>
-          <h2>4개 도메인 클러스터 데이터 모델 — 마스터 · 근태 · 급여근거 · 규정/감사 (12종)</h2>
+          <div class="eyebrow">08 · Data Architecture</div>
+          <h2>ERD — 핵심 데이터 구조 (12개 엔티티)</h2>
         </div>
-        <span class="slide-meta">07 / 08 · TypeScript Schema Summary</span>
+        <span class="slide-meta">09 / ${totalSlides} · TypeScript Schema Summary</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 7: 4-Cluster SAP-style Conceptual ERD -->
-        <svg viewBox="0 0 1140 556" role="img" aria-label="4개 도메인 클러스터 12종 개념 ERD">
+        <svg viewBox="0 0 1140 556" role="img" aria-label="핵심 12개 엔티티 ERD">
           <defs>
             <marker id="eArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--muted)"/></marker>
             <marker id="eArrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--teal)"/></marker>
             <marker id="eArrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--amber)"/></marker>
           </defs>
 
-          <!-- 4 Soft Domain Cluster Zones -->
           <rect x="6" y="6" width="258" height="542" rx="14" fill="var(--accent-soft)" fill-opacity="0.45" stroke="var(--accent)" stroke-opacity="0.3" stroke-dasharray="5 4"/>
           <text x="135" y="25" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">① 회사 · 개인 마스터</text>
 
@@ -1104,7 +1254,6 @@ export function buildPortfolioDeck() {
           <rect x="904" y="6" width="230" height="542" rx="14" fill="var(--recessed)" stroke="var(--border-strong)" stroke-dasharray="5 4"/>
           <text x="1019" y="25" text-anchor="middle" fill="var(--navy)" font-size="11" font-weight="800">④ 규정 · 일정 · 감사</text>
 
-          <!-- Orthogonal Lines -->
           <path d="M135 156 L135 204" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
           <path d="M254 88 L294 88" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
           <path d="M254 432 L274 432 L274 128 L294 128" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#eArr)"/>
@@ -1145,28 +1294,26 @@ export function buildPortfolioDeck() {
       </div>
     </section>
 
-    <!-- ==================== SLIDE 08: PILLAR IA + ROLE VENN + PRIORITY STEPS ==================== -->
-    <section class="slide" data-slide="8">
+    <!-- ==================== SLIDE 10: MENU STRUCTURE, OWNERSHIP & PRIORITY ==================== -->
+    <section class="slide" data-slide="10">
       <div class="slide-head">
         <div>
-          <div class="eyebrow">07 · Pillar IA · Role Venn · Priority Roadmap</div>
-          <h2>4기둥 메뉴 구조(${totalMenus}개) · 역할 분담 벤다이어그램 · 우선순위 계단</h2>
+          <div class="eyebrow">09 · Summary &amp; Closing</div>
+          <h2>메뉴 구조 (${totalMenus}개) · 역할 분담 · 우선순위</h2>
         </div>
-        <span class="slide-meta">08 / 08 · Summary &amp; Closing</span>
+        <span class="slide-meta">10 / ${totalSlides} · 마무리</span>
       </div>
 
       <div class="slide-visual">
-        <!-- Visual Diagram 8: 3 Distinct Visual Widgets (4-Pillar IA + 2-Circle Role Venn + 3-Step Priority Ladder) -->
-        <svg viewBox="0 0 1120 420" role="img" aria-label="4기둥 메뉴 구조, 역할 분담 벤다이어그램, 우선순위 계단 도식">
-          <!-- WIDGET 1 (Left): 4-Pillar Icon IA Cards -->
+        <svg viewBox="0 0 1120 420" role="img" aria-label="메뉴 구조, 역할 분담, 우선순위 요약">
+          <!-- WIDGET 1 (Left): Menu Structure -->
           <rect x="14" y="10" width="444" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
-          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 4기둥 메뉴 정보구조 (활성 ${totalActive} · 추후 ${menus.extensionPlanned.length})</text>
+          <text x="36" y="40" fill="var(--navy)" font-size="13" font-weight="800">① 메뉴 구조 (활성 ${totalActive} · 추후 ${menus.extensionPlanned.length})</text>
 
-          <!-- 2x2 Pillar Cards inside Widget 1 -->
           <rect x="34" y="58" width="196" height="126" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
           <circle cx="62" cy="86" r="16" fill="var(--accent-soft)"/>
           ${icon('calendar', 62, 86, 'var(--accent)', 0.72)}
-          <text x="86" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">일정 · 거버넌스</text>
+          <text x="86" y="90" fill="var(--fg)" font-size="12.5" font-weight="800">일정 · 운영</text>
           <text x="48" y="118" fill="var(--fg-sub)" font-size="11">대시보드 · 업무일정</text>
           <text x="48" y="136" fill="var(--fg-sub)" font-size="11">연간업무 · 수시업무</text>
           <text x="48" y="154" fill="var(--muted)" font-size="11">업무 변동 추적 · 로그</text>
@@ -1192,54 +1339,50 @@ export function buildPortfolioDeck() {
           <text x="86" y="346" fill="var(--fg)" font-size="12" font-weight="800">확장 모듈 6종 <tspan fill="var(--muted)" font-weight="600">(활성 4 · 추후 2)</tspan></text>
           <text x="48" y="374" fill="var(--fg-sub)" font-size="11">채용(연계/로컬) · 인사평가 · 시뮬레이션  |  <tspan fill="var(--muted)">AI 실습 · 인재개발(추후)</tspan></text>
 
-          <!-- WIDGET 2 (Middle): 2-Circle Role Venn Diagram -->
+          <!-- WIDGET 2 (Middle): Role Venn (vertically centered inside each visible crescent!) -->
           <rect x="476" y="10" width="320" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
           <text x="498" y="40" fill="var(--navy)" font-size="13" font-weight="800">② 역할 분담 (기획자 × AI)</text>
 
-          <!-- Top Circle: PM -->
-          <circle cx="636" cy="148" r="88" fill="var(--accent-soft)" fill-opacity="0.88" stroke="var(--accent)" stroke-width="1.8"/>
-          <text x="636" y="96" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">직접 기획 · 의사결정</text>
-          <text x="636" y="118" text-anchor="middle" fill="var(--fg)" font-size="11">급여·근태·일용직 통합</text>
-          <text x="636" y="135" text-anchor="middle" fill="var(--fg)" font-size="11">취업규칙 키워드 대조 지시</text>
-          <text x="636" y="152" text-anchor="middle" fill="var(--fg)" font-size="11">안 C 채택 · 결함 직접 제보</text>
+          <!-- Top Circle: center (636, 150), r=86; visible y=64..208 -> exact midpoint 136 -->
+          <circle cx="636" cy="150" r="86" fill="var(--accent-soft)" fill-opacity="0.88" stroke="var(--accent)" stroke-width="1.8"/>
+          <text x="636" y="110" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">직접 기획 · 의사결정</text>
+          <text x="636" y="132" text-anchor="middle" fill="var(--fg)" font-size="11">급여·근태·일용직 통합</text>
+          <text x="636" y="150" text-anchor="middle" fill="var(--fg)" font-size="11">취업규칙 키워드 대조 지시</text>
+          <text x="636" y="168" text-anchor="middle" fill="var(--fg)" font-size="11">안 C 채택 · 결함 직접 제보</text>
 
-          <!-- Bottom Circle: AI -->
-          <circle cx="636" cy="296" r="88" fill="var(--recessed)" fill-opacity="0.9" stroke="var(--navy)" stroke-width="1.6"/>
-          <text x="636" y="290" text-anchor="middle" fill="var(--navy)" font-size="13" font-weight="800">AI 도구 활용</text>
-          <text x="636" y="312" text-anchor="middle" fill="var(--fg-sub)" font-size="11">TypeScript / React 구현</text>
-          <text x="636" y="329" text-anchor="middle" fill="var(--fg-sub)" font-size="11">자동 테스트 · 빌드 자동화</text>
-          <text x="636" y="346" text-anchor="middle" fill="var(--fg-sub)" font-size="11">도식화 덱 동기화</text>
+          <!-- Bottom Circle: center (636, 298), r=86; visible y=240..384 -> exact midpoint 312 -->
+          <circle cx="636" cy="298" r="86" fill="var(--recessed)" fill-opacity="0.9" stroke="var(--navy)" stroke-width="1.6"/>
+          <text x="636" y="286" text-anchor="middle" fill="var(--navy)" font-size="13" font-weight="800">AI 도구 활용</text>
+          <text x="636" y="308" text-anchor="middle" fill="var(--fg-sub)" font-size="11">TypeScript / React 구현</text>
+          <text x="636" y="326" text-anchor="middle" fill="var(--fg-sub)" font-size="11">자동 테스트 · 빌드 자동화</text>
+          <text x="636" y="344" text-anchor="middle" fill="var(--fg-sub)" font-size="11">포트폴리오 문서 동기화</text>
 
-          <!-- Overlap Pill -->
-          <rect x="576" y="206" width="120" height="32" rx="16" fill="var(--navy)" stroke="var(--surface)" stroke-width="3"/>
-          <text x="636" y="226" text-anchor="middle" fill="var(--navy-fg)" font-size="11.5" font-weight="800">반복 검증·개선</text>
+          <!-- Center Overlap Pill: y=208..240 (center 224) -->
+          <rect x="576" y="208" width="120" height="32" rx="16" fill="var(--navy)" stroke="var(--surface)" stroke-width="3"/>
+          <text x="636" y="228" text-anchor="middle" fill="var(--navy-fg)" font-size="11.5" font-weight="800">반복 검증·개선</text>
 
-          <!-- WIDGET 3 (Right): 3-Step Priority Ladder + Backlog -->
+          <!-- WIDGET 3 (Right): Priority & Backlog -->
           <rect x="814" y="10" width="292" height="400" rx="18" fill="var(--stage)" stroke="var(--border)"/>
           <text x="836" y="40" fill="var(--navy)" font-size="13" font-weight="800">③ 우선순위 &amp; 잔여 과제</text>
 
-          <!-- Step P0 (Highest) -->
           <rect x="834" y="64" width="252" height="68" rx="12" fill="var(--navy)"/>
           <rect x="848" y="76" width="38" height="22" rx="6" fill="var(--rose)"/>
           <text x="867" y="91" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">P0</text>
           <text x="896" y="91" fill="var(--navy-fg)" font-size="12.5" font-weight="800">숫자 신뢰 · 원장 보호</text>
           <text x="848" y="117" fill="var(--navy-fg)" opacity="0.82" font-size="10.5">0원 오인 차단 · 수기 일정 보존</text>
 
-          <!-- Step P1 -->
           <rect x="848" y="142" width="238" height="64" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
           <rect x="862" y="153" width="38" height="22" rx="6" fill="var(--accent)"/>
           <text x="881" y="168" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">P1</text>
           <text x="910" y="168" fill="var(--fg)" font-size="12.5" font-weight="800">자동 대조 · 크로스체크</text>
           <text x="862" y="192" fill="var(--muted)" font-size="10.5">근태락 · 취업규칙 키워드 대조</text>
 
-          <!-- Step P2 -->
           <rect x="862" y="216" width="224" height="58" rx="12" fill="var(--surface)" stroke="var(--border-strong)"/>
           <rect x="876" y="226" width="38" height="20" rx="6" fill="var(--recessed)"/>
           <text x="895" y="240" text-anchor="middle" fill="var(--navy)" font-size="10.5" font-weight="800">P2</text>
           <text x="922" y="240" fill="var(--fg)" font-size="12" font-weight="700">이슈 우선 정렬 · UX</text>
           <text x="876" y="261" fill="var(--muted)" font-size="10.5">이슈 모아보기 · 간트·달력 정비</text>
 
-          <!-- Confirmed Backlog 2 Items -->
           <rect x="834" y="292" width="252" height="100" rx="12" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.4"/>
           <text x="850" y="316" fill="var(--amber)" font-size="12" font-weight="800">확인된 잔여 과제 (2건)</text>
           <text x="850" y="340" fill="var(--fg)" font-size="11" font-weight="700">1. 집계 완료 시 4대보험 탭 유지</text>
@@ -1315,7 +1458,7 @@ export function buildPortfolioDeck() {
 
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
   fs.writeFileSync(OUT_FILE, html, 'utf8')
-  console.log(`[build-portfolio-deck] synced public/portfolio-deck.html (v${version}, menus=${totalMenus}, slides=8)`)
+  console.log(`[build-portfolio-deck] synced public/portfolio-deck.html (v${version}, menus=${totalMenus}, slides=${totalSlides})`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
