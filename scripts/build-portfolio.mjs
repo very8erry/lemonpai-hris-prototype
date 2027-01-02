@@ -173,79 +173,28 @@ function parseSchemaErd() {
       fields: picks.map((name) => {
         const f = byName.get(name)
         const rawType = f ? f.type : 'string'
+        const isOptional = Boolean(f?.optional || /\bnull\b|\bundefined\b/.test(rawType))
         let badge = 'varchar'
-        if (/number/.test(rawType)) badge = 'number'
-        else if (/boolean/.test(rawType)) badge = 'boolean'
-        else if (/\{|\[\]|Record|Snapshot|Evidence|Input|Office|WorkTask|Policy/.test(rawType)) badge = 'JSON'
-        else if (/\|/.test(rawType) && !/null/.test(rawType)) badge = 'enum'
+        if (/\[\]\s*$/.test(rawType.replace(/\|\s*(?:null|undefined)/g, '').trim())) {
+          badge = 'JSON 배열'
+        } else if (/\{|Record<|CompanyInfo|AttendanceBasis|Snapshot|Evidence|Input|Office|WorkTask|Policy/.test(rawType)) {
+          badge = 'JSON 객체'
+        } else if (/\bnumber\b/.test(rawType)) {
+          badge = 'number'
+        } else if (/\bboolean\b/.test(rawType)) {
+          badge = 'boolean'
+        } else if (/\|/.test(rawType) && !/\bnull\b/.test(rawType)) {
+          badge = 'enum'
+        }
         if (name === 'id') badge = 'PK · varchar'
-        else if (/Id$/.test(name)) badge = f?.optional || /null/.test(rawType) ? 'FK · 선택' : 'FK · NN'
-        else if (f?.optional || /null/.test(rawType)) badge = `${badge} · 선택`
+        else if (/Id$/.test(name)) badge = isOptional ? 'FK · 선택' : 'FK · NN'
+        else if (isOptional) badge = `${badge} · 선택`
         else badge = `${badge} · NN`
         return { name, badge }
       }),
     }
   }
   return out
-}
-
-function inferArea(title, content) {
-  const hay = `${title} ${content}`
-  if (/일용직/.test(hay)) return '일용직·급여'
-  if (/보험료|4대보험|감면/.test(hay)) return '급여·4대보험'
-  if (/보수총액|시뮬레이션|원장/.test(hay)) return '보수총액 실습'
-  if (/사직|퇴직/.test(hay)) return '퇴직·서류'
-  if (/업무일정|분장|일정/.test(hay)) return '업무일정'
-  if (/취업규칙|규정/.test(hay)) return '규정·노무'
-  return '인사·운영'
-}
-
-function cleanSummary(text) {
-  const plain = text
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\bDay\s*1\b/g, '1회차(첫날)')
-    .replace(/\s+/g, ' ')
-    .trim()
-  if (plain.length <= 95) return plain
-  const cut = plain.slice(0, 95)
-  const lastPeriod = cut.lastIndexOf('.')
-  return lastPeriod > 35 ? cut.slice(0, lastPeriod + 1) : `${cut.trimEnd()}…`
-}
-
-function parseVerifications() {
-  const dir = path.join(ROOT, 'docs', 'verification')
-  if (!fs.existsSync(dir)) return []
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.md'))
-    .map((file) => {
-      const full = path.join(dir, file)
-      const content = fs.readFileSync(full, 'utf8')
-      const lines = content.split('\n').map((l) => l.trim())
-      const rawTitle = (lines.find((l) => l.startsWith('# ')) ?? `# ${file}`).replace(/^#\s+/, '')
-      const dateFromName = file.match(/(20\d{2}-?\d{2}-?\d{2})/)?.[1]?.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')
-      const dateFromTitle = rawTitle.match(/(20\d{2}-\d{2}-\d{2})/)?.[1]
-      const stat = fs.statSync(full)
-      const date = dateFromName || dateFromTitle || stat.mtime.toISOString().slice(0, 10)
-      const title = rawTitle.replace(/^20\d{2}-\d{2}-\d{2}\s*/, '').trim()
-      const rawSummary =
-        lines.find(
-          (l) =>
-            l &&
-            !l.startsWith('#') &&
-            !l.startsWith('|') &&
-            !l.startsWith('-') &&
-            !l.startsWith('>') &&
-            !/^20\d{2}-\d{2}-\d{2}\s*·/.test(l) &&
-            !/PR\s*#\d+/.test(l),
-        ) ?? ''
-      const summary = cleanSummary(rawSummary)
-      const area = inferArea(title, summary)
-      return { date, title, summary, area }
-    })
-    .sort((a, b) => b.date.localeCompare(a.date) || b.title.localeCompare(a.title))
-  return files.slice(0, 6)
 }
 
 function renderErdBox(x, y, w, title, accent, info) {
@@ -276,7 +225,6 @@ export function buildPortfolio() {
   const tracker = parseTrackerInfo()
   const menus = parseMenus()
   const erd = parseSchemaErd()
-  const verifications = parseVerifications()
 
   const totalMenus = menus.workspace.length + menus.extensionActive.length + menus.extensionPlanned.length
   const totalActive = menus.workspace.length + menus.extensionActive.length
@@ -293,16 +241,6 @@ export function buildPortfolio() {
         return `<div class="ia-node"><strong>${startIdx + i}. ${escapeHtml(m.label)}</strong>${badge}<span class="muted">${subs}</span></div>`
       })
       .join('\n')
-
-  const verificationRows = verifications
-    .map(
-      (v) => `<tr>
-        <td class="nowrap">${escapeHtml(v.date)}</td>
-        <td class="nowrap"><span class="tag">${escapeHtml(v.area)}</span></td>
-        <td><strong>${escapeHtml(v.title)}</strong><div class="muted small">${escapeHtml(v.summary)}</div></td>
-      </tr>`,
-    )
-    .join('\n')
 
   const html = `<!DOCTYPE html>
 <html lang="ko">
@@ -566,8 +504,8 @@ export function buildPortfolio() {
       .small { font-size: 10.5px; }
       code { font-size: 10px; padding: 0.5px 4px; }
       .hero-stats { margin-top: 11px; padding-top: 10px; gap: 8px; break-inside: avoid; }
-      .hero-stat { padding: 8px 10px; }
-      .hero-stat strong { font-size: 13px; }
+      .hero-stat { padding: 7px 9px; }
+      .hero-stat strong { font-size: 12.5px; }
       .hero-stat span { font-size: 10px; }
       .tldr { padding: 9px 12px; margin-bottom: 11px; font-size: 11.5px; break-inside: avoid; break-after: avoid; }
       .ba-list { gap: 7px; }
@@ -628,20 +566,20 @@ export function buildPortfolio() {
 
       <div class="hero-stats">
         <div class="hero-stat">
-          <strong>336명 · 21개월</strong>
-          <span>가상 원장 규모 (입퇴사·휴직·정산)</span>
+          <strong>336명 · 과거 21개월</strong>
+          <span>재직·휴직(이력 374 · 일용 24)</span>
         </div>
         <div class="hero-stat">
           <strong>${totalActive} / ${totalMenus}개 메뉴</strong>
           <span>워크스페이스·확장 모듈 설계</span>
         </div>
         <div class="hero-stat">
-          <strong>4건 핵심 사례</strong>
-          <span>정합성 · 업무흐름 · 진입 · 대사</span>
+          <strong>대표 3건 + 보강 1건</strong>
+          <span>정합성 · 취업규칙 · 진입 · 보수총액</span>
         </div>
         <div class="hero-stat">
-          <strong>실시간 체험 가능</strong>
-          <span>설치 없이 브라우저에서 직접 검증</span>
+          <strong>가상 원장 직접 검증</strong>
+          <span>브라우저에서 계산·흐름 바로 확인</span>
         </div>
       </div>
 
@@ -651,7 +589,7 @@ export function buildPortfolio() {
         <button role="tab" aria-selected="false" data-sec="s2" class="btn">02 사례 1 (급여·근태·보험)</button>
         <button role="tab" aria-selected="false" data-sec="s3" class="btn">03 사례 2 (취업규칙)</button>
         <button role="tab" aria-selected="false" data-sec="s4" class="btn">04 사례 3 (초기 진입)</button>
-        <button role="tab" aria-selected="false" data-sec="s5" class="btn">05 보강·회고·확장</button>
+        <button role="tab" aria-selected="false" data-sec="s5" class="btn">05 보강·회고</button>
         <button role="tab" aria-selected="false" data-sec="s6" class="btn">06 기여도·설계 부록</button>
       </nav>
     </header>
@@ -660,52 +598,46 @@ export function buildPortfolio() {
     <section id="s1" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">01 · 프로덕트 단계 구분 &amp; 핵심 업무 흐름</div>
-          <h2>실습형 프로토타입 · 정합성 탐색 · 기업용 확장 가설 분리</h2>
+          <div class="eyebrow">01 · 프로덕트 성격 &amp; 핵심 업무 흐름</div>
+          <h2>가상 원장 기반 HR 실무 정합성 검증 프로토타입</h2>
         </div>
         <span class="small muted">활성 메뉴 ${totalActive}개 / 전체 ${totalMenus}개 · 법령 추적: ${escapeHtml(trackerModeLabel)}</span>
       </div>
 
-      <div class="grid-3">
+      <div class="grid-2">
         <div class="subcard primary">
-          <div class="row"><strong>현재 · HR Training Lab</strong><span class="tag pri">구현 완료</span></div>
-          <p class="small muted">대상: HR 실무 학습자·초급 담당자</p>
-          <p class="small">가상 직원·급여·근태·규정 원장으로 월 마감·신고·대사 실무를 안전하게 체험</p>
+          <div class="row"><strong>현재 · HR Training Lab (실습·정합성 검증)</strong><span class="tag pri">구현 완료</span></div>
+          <p class="small">재직·휴직 336명(전체 고용이력 374건 · 일용직 24명 별도)과 과거 21개월 급여 이력을 가상 원장으로 구성해, 월 마감·신고·보수총액 대사의 계산 정합성을 직접 검증합니다.</p>
         </div>
         <div class="subcard">
-          <div class="row"><strong>탐색 · 통합 HRIS 정합성</strong><span class="tag">검증 중</span></div>
-          <p class="small muted">대상: 인사·급여 실무 담당자</p>
-          <p class="small">근태 마감→급여 산출→4대보험 검토, 취업규칙→설정 대조 등 데이터 불일치 최소화</p>
-        </div>
-        <div class="subcard dashed">
-          <div class="row"><strong class="muted">구상 · 기업용 Cloud</strong><span class="tag">미검증 가설</span></div>
-          <p class="small muted">대상: 인사책임자·경영진 (도입 의사결정자)</p>
-          <p class="small muted">다중 테넌트·권한·보안·외부 연동 및 승인형 검토 보조로 운영 리스크 절감 탐색</p>
+          <div class="row"><strong>지향 · 단일 원장 기반 통합 HRIS 구조</strong><span class="tag">정합성 탐색</span></div>
+          <p class="small">직원·계약·취업규칙 기준에서 근태 마감→급여 산출→4대보험 검토까지 하나의 원천 데이터로 연결해 화면 간 불일치를 줄이는 구조를 설계했습니다.</p>
         </div>
       </div>
+      <p class="small muted" style="margin: 8px 2px 0;">※ 기업용 상용 Cloud(다중 테넌트·권한·보안·외부 연동)는 본 프로토타입 검증 이후 별도로 검토할 확장 방향입니다.</p>
 
-      <!-- Core Differentiation Pillars (concise index; details live inside Cases 1-3 & Bonus) -->
-      <div style="margin-top: 18px;">
+      <!-- Core Differentiation Pillars -->
+      <div style="margin-top: 16px;">
         <div class="row" style="margin-bottom: 8px;">
           <h3>기존 HRIS와 다른 핵심 설계 4축</h3>
-          <span class="small muted">상세 내용은 아래 사례 1~3 참조</span>
+          <span class="small muted">대표 사례 1~3 및 05 보강 사례 참조</span>
         </div>
         <div class="grid-4">
           <div class="subcard">
-            <div class="row"><strong>1. 근태·급여·보험 일체화</strong><span class="tag">사례 1</span></div>
-            <p class="small muted">근태를 급여 하위 지급 원천으로 통합하고, 4대보험 예외 인원만 자동 선별</p>
+            <div class="row"><strong>1. 인사원장 기반 급여·보험 일체화</strong><span class="tag">사례 1</span></div>
+            <p class="small muted">직원·계약·휴직 원장에서 근태 정산·급여 산출·4대보험 예외 검토까지 자동 크로스체크</p>
           </div>
           <div class="subcard">
-            <div class="row"><strong>2. 규정 문서–설정 연결</strong><span class="tag">사례 2</span></div>
-            <p class="small muted">취업규칙 작성·원문 보관·급여 기준 대조·법정 7단계 절차를 단일 문서로 연결</p>
+            <div class="row"><strong>2. 취업규칙 자동 작성·기준 반영</strong><span class="tag">사례 2</span></div>
+            <p class="small muted">사업장 맞춤 취업규칙 자동 점검·작성 후, 원문 기준값을 급여·근로시간 설정과 대조·반영</p>
           </div>
           <div class="subcard">
-            <div class="row"><strong>3. 실전 규모 즉시 체험</strong><span class="tag">사례 3</span></div>
-            <p class="small muted">300인 이상·21개월 가상 원장을 최근 월부터 즉시 열되 미완성 집계 숫자는 차단</p>
+            <div class="row"><strong>3. 실전 규모 가상 원장 검증</strong><span class="tag">사례 3</span></div>
+            <p class="small muted">336명·과거 21개월 원장을 먼저 열어 정합성을 확인하되, 집계 중 연간 합계는 대기 화면 처리</p>
           </div>
           <div class="subcard">
-            <div class="row"><strong>4. 예외 검증·특수고용</strong><span class="tag">보강·확장</span></div>
-            <p class="small muted">보수총액 월별 상쇄 경고, 일용직(비자)·출산/산재 수시 트래커·${tracker.siteCount}개 기관 추적</p>
+            <div class="row"><strong>4. 보수총액 대사·특수고용</strong><span class="tag">05 보강</span></div>
+            <p class="small muted">월별 ±상쇄 오류 경고, 일용직(비자)·출산/산재 수시 트래커·${tracker.siteCount}개 기관 추적</p>
           </div>
         </div>
       </div>
@@ -802,51 +734,50 @@ export function buildPortfolio() {
     <section id="s2" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">02 · 대표 사례 1 (HR 도메인 · 데이터 정합성)</div>
-          <h2>급여 내 근태 통합 및 336명 개인별 4대보험 예외 검토 정비</h2>
+          <div class="eyebrow">02 · 대표 사례 1 (인사원장 기반 급여·보험 정합성)</div>
+          <h2>근태–급여 자동 크로스체크 및 336명 4대보험 예외 우선 검토</h2>
         </div>
-        <span class="small muted">2026-12-28 · 급여 → 근태 / 4대보험 신고</span>
+        <span class="small muted">2026-12-28 · 직원 원장 → 급여(근태 · 급여 입력 · 4대보험 신고)</span>
       </div>
 
       <div class="tldr">
         <span class="tldr-badge">핵심 요약</span>
-        <span>근태를 급여로 통합하고 4대보험 예외 6명만 자동 선별 → 담당자는 336명 전수 대조 대신 6명만 고지서 최종 대조</span>
+        <span>정산된 근태가 급여에 누락 없이 반영되는지 자동 크로스체크하고, 4대보험 336명 중 점검 사유가 있는 6명을 우선 검토 대상으로 선별</span>
       </div>
 
       <div class="ba-list">
         <div class="ba-row">
-          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 화면 단절</span><br/>근태가 ‘출퇴근·휴가’ 메뉴로 분리돼 매월 마감마다 급여·근태를 왕복 수기 대조</div>
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 근태–급여 정합성 누락</span><br/>월 중 근태 수정·연차·휴직 변동이 급여에 반영됐는지 수기로 확인해야 하고, 근태 미마감 상태로 급여가 확정될 위험</div>
           <div class="ba-arrow">→</div>
-          <div class="ba-cell after"><span class="ba-label">개선 · 지급 도메인 통합</span><br/>별도 메뉴를 없애고 <code>급여 → 근태</code>로 통합, 마감·연차·일괄수정을 급여 산출과 직결</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 자동 크로스체크 &amp; 마감 가드</span><br/><code>급여 → 근태</code>로 직결해 <strong>근태 마감 전 급여 마감을 차단</strong>하고, 근태 변경 시 급여 스냅샷 무효화·재합산으로 반영 정합성 자동 검증</div>
         </div>
         <div class="ba-row">
-          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 전수 대조 부담</span><br/>보험료 최종 총액만 노출돼 입퇴사·휴직·보수월액 차이를 엑셀로 수백 명 전수 확인</div>
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 4대보험 전수 대조 부담</span><br/>입퇴사·휴직·감면으로 보험료가 달라져도 총액만 노출돼, 담당자가 수백 명 명단을 엑셀로 일일이 대조</div>
           <div class="ba-arrow">→</div>
-          <div class="ba-cell after"><span class="ba-label">개선 · 예외 자동 선별</span><br/>전 직원을 <strong>정상 / 검토 필요</strong>로 1차 자동 분류하고 행별 사유를 표기해 예외 인원만 집중 검토</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 내부 점검 규칙 기반 예외 분리</span><br/>인사원장·급여·감면 기준으로 336명을 자동 점검해 <strong>검토 사유가 있는 대상만 행별 근거와 함께 별도 표시</strong></div>
         </div>
         <div class="ba-row">
-          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 대상자 범위 혼동</span><br/>연간 차액 필터와 당월 전체 인원 카드가 유사하고 검색 시 정렬·고정 열 가독성 저하</div>
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 조회 목적별 정렬 충돌</span><br/>이름 가나다순 조회와 <strong>이슈 있는 직원 / 없는 직원 순 모아보기</strong>를 오갈 때 정렬 기준이 어긋나고 필터 후 전체 판정이 흔들림</div>
           <div class="ba-arrow">→</div>
-          <div class="ba-cell after"><span class="ba-label">개선 · 정합성 가드</span><br/>검색 전 전체 판정 기준 유지, O/X·화살표 정렬 일치, 중복 카드 제거 및 고정 열 정비</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 목적별 정렬 통일 &amp; 판정 유지</span><br/><strong>가나다순 조회와 이슈 유무 우선 정렬</strong>을 일관되게 전환하고, 검색·필터 중에도 전체 336명 기준 판정 유지 및 중복 카드 제거</div>
         </div>
       </div>
 
       <div class="grid-2" style="margin-top: 16px;">
         <div class="subcard success">
-          <div class="row"><strong>검증 결과 · 2026-12 실습 급여 (가상 336명)</strong><span class="small muted">자동 점검·정렬 통과</span></div>
+          <div class="row"><strong>분류 결과 · 2026-12 가상 급여 (336명)</strong><span class="small muted">내부 점검 규칙·정렬 확인</span></div>
           <div class="kpis">
-            <div class="kpi"><strong>336명</strong><span class="small muted">1차 자동 점검</span></div>
-            <div class="kpi"><strong>330명</strong><span class="small muted">정상 자동 통과</span></div>
-            <div class="kpi accent"><strong>6명</strong><span class="small muted">예외 검토 선별</span></div>
+            <div class="kpi"><strong>336명</strong><span class="small muted">가상 급여 점검</span></div>
+            <div class="kpi"><strong>330명</strong><span class="small muted">점검 규칙 미해당</span></div>
+            <div class="kpi accent"><strong>6명</strong><span class="small muted">검토 사유 표시</span></div>
           </div>
-          <p class="small muted" style="margin-bottom:0;">O → X → O·화살표 정렬 336셀 순서 대조 통과 · 필터 인원 손실 없음</p>
+          <p class="small muted" style="margin-bottom:0;">가나다순·이슈 유무 우선 정렬 336행 일치 · 검색/필터 전환 시 인원 손실 없음</p>
         </div>
         <div class="subcard primary">
-          <h3>결론 · 시스템과 담당자의 역할 분리</h3>
+          <h3>설계 결론 &amp; 검증 범위</h3>
           <ul class="body-sm">
-            <li><strong>시스템 역할:</strong> 336명 중 정상 330명을 걸러내고 <strong>이상 징후 6명 + 사유</strong>만 선별</li>
-            <li><strong>담당자 역할:</strong> 선별된 <strong>6명만 실제 공단 고지서와 최종 대조·확정</strong></li>
-            <li class="muted small">미측정: 실제 검토 시간 단축·오류 감소 폭 (추후 사용자 테스트 대상)</li>
+            <li><strong>우선 검토 설계:</strong> 336명 중 내부 점검 규칙에 걸린 <strong>6명을 검토 사유와 함께 우선 표시</strong>해 담당자 검토 진입점을 좁힘</li>
+            <li class="muted small">검증 한계: 실제 공단 고지서와의 일치 여부, 미탐지율(330명 포함), 실제 검토 시간 단축 폭은 미측정</li>
           </ul>
         </div>
       </div>
@@ -856,40 +787,39 @@ export function buildPortfolio() {
     <section id="s3" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">03 · 대표 사례 2 (업무 흐름 &amp; 수기 예외 보호)</div>
-          <h2>취업규칙 역할 분리 · 단일 문서 연결 및 연간 중복 표시 해소</h2>
+          <div class="eyebrow">03 · 대표 사례 2 (규정 자동 작성 · 기준값 시스템 반영)</div>
+          <h2>취업규칙 자동 작성·원문 기준값 추출 및 회사 설정 대조 연결</h2>
         </div>
         <span class="small muted">2026-12-29 · 서류작성·회사정보·급여설정·연간업무관리</span>
       </div>
 
       <div class="tldr">
         <span class="tldr-badge">핵심 요약</span>
-        <span>취업규칙 4단계 메뉴를 하나의 원문으로 연결하고 중복 탭 제거 → 수기 일정은 보호하면서 연간 중복 표시만 해소</span>
+        <span>사업장 맞춤 취업규칙을 자동 점검·작성하고, 원문 핵심 기준값(키워드)을 추출해 회사 급여·근로시간 설정과 대조·반영</span>
       </div>
 
       <div class="grid-4" style="margin-bottom: 12px;">
-        <div class="subcard primary"><div class="chip-title">1. 서류작성 &gt; 취업규칙</div><p class="chip-sub">초안·개정안 작성 (${menus.hasWorkRulesInContracts ? '반영됨' : '확인'})</p></div>
-        <div class="subcard"><div class="chip-title">2. 회사정보 &gt; 취업규칙</div><p class="chip-sub">확정 원문·버전 보관</p></div>
-        <div class="subcard"><div class="chip-title">3. 급여설정 &gt; 취업규칙</div><p class="chip-sub">원문 기준값 대조 (${menus.hasInstitutionTabRemoved ? '제도 탭 제거' : '확인'})</p></div>
-        <div class="subcard success"><div class="chip-title">4. 연간업무관리</div><p class="chip-sub">법정 7단계 단일 추적</p></div>
+        <div class="subcard primary"><div class="chip-title">1. 서류작성 &gt; 취업규칙</div><p class="chip-sub">맞춤 자동 작성·조항 점검 (${menus.hasWorkRulesInContracts ? '반영됨' : '확인'})</p></div>
+        <div class="subcard"><div class="chip-title">2. 회사정보 &gt; 취업규칙</div><p class="chip-sub">확정 원문·버전 이력 보관</p></div>
+        <div class="subcard"><div class="chip-title">3. 급여설정 &gt; 취업규칙</div><p class="chip-sub">원문 기준값 추출·설정 대조 (${menus.hasInstitutionTabRemoved ? '제도 탭 제거' : '확인'})</p></div>
+        <div class="subcard success"><div class="chip-title">4. 연간업무관리</div><p class="chip-sub">개정 업무 7단계 추적</p></div>
       </div>
 
       <div class="ba-list">
         <div class="ba-row">
-          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 규정–설정 괴리</span><br/>취업규칙이 단순 첨부파일로 끝나, 개정 후 급여·근로시간 기준 반영 여부를 수기 대조</div>
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 규정 문서와 시스템 설정 괴리</span><br/>취업규칙이 첨부파일로 끝나, 규정을 작성·개정해도 지급일·소정근로시간·연차·가산율이 시스템 설정에 반영됐는지 수기 대조</div>
           <div class="ba-arrow">→</div>
-          <div class="ba-cell after"><span class="ba-label">개선 · 단일 원문 연결</span><br/>4개 메뉴 역할은 유지하되 하나의 <strong>취업규칙 원문</strong>으로 연결, 중복되던 <code>급여설정 &gt; 제도</code> 탭 제거</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 자동 작성 &amp; 원문 기준값 시스템 대조</span><br/>사업장 근무형태·제도 선택으로 필수 조항을 자동 점검·작성하고, 원문에서 <strong>핵심 기준값(키워드)을 추출해 회사 설정과 대조·바로 반영</strong> (중복 <code>급여설정 &gt; 제도</code> 탭 제거)</div>
         </div>
         <div class="ba-row">
-          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 7단계 절차 누락·중복</span><br/>의견청취·동의·신고·게시 등 7단계 절차가 일정과 끊겨 누락되거나 화면마다 중복 표시</div>
+          <div class="ba-cell before"><span class="ba-label">기존 불편함 · 개정 일정 누락 및 중복 표시</span><br/>취업규칙 개정 업무(7단계)가 연간 일정과 끊겨 누락되거나, 자동 생성 기본 일정과 문서 일정이 겹쳐 중복 표시</div>
           <div class="ba-arrow">→</div>
-          <div class="ba-cell after"><span class="ba-label">개선 · 수기 보호 필터</span><br/>문서 연결 일정이 있으면 <strong>수기 수정 없는 자동 생성 기본 일정만</strong> 표시 제외 (원장 삭제 아님)</div>
+          <div class="ba-cell after"><span class="ba-label">개선 · 4개 메뉴 공유 &amp; 중복 기본 일정 정리</span><br/>취업규칙 원문을 4개 메뉴에서 공유하고 연간업무관리에서 <strong>개정 업무 7단계</strong>로 추적 · 문서 연결 일정이 있으면 <strong>수정하지 않은 자동 기본 일정만 숨기고 수기 변경은 유지</strong></div>
         </div>
       </div>
 
       <div class="mini-note" style="margin-top: 12px;">
-        <span><strong>검증 통과:</strong> 4개 분기(문서+자동 2→1, 수기 업무 2→2, 1단계 수기 2→2, 자동 단독 1→1) · 다회 개정 영속성은 추가 과제</span>
-        <span><strong>별도 UX 정비(P1~P2):</strong> <code>2026-12</code> 기준일(<code>12-18</code>) 통일로 급여 11단계 오판 지연 정정 · 28일 바 분산 · 간트 기호·달력 간격 정렬</span>
+        <span><strong>확인 범위:</strong> 4개 표시 조건 분기 통과 · 검토본 저장만으로 기존 확정 급여를 임의 변경하지 않음 (다회 개정 후 연결 유지 여부는 추가 검증 과제)</span>
       </div>
     </section>
 
@@ -898,103 +828,103 @@ export function buildPortfolio() {
       <div class="sec-head">
         <div>
           <div class="eyebrow">04 · 대표 사례 3 (초기 접근성 × 데이터 정합성 트레이드오프)</div>
-          <h2>최근 월 선진입 + 미완성 집계 보호(스켈레톤·백업 제한)</h2>
+          <h2>최근 월 선진입 + 집계 중 연간 합계 보호(대기 화면·백업 제한)</h2>
         </div>
-        <span class="small muted">2026-12-29 · 초기화·대시보드·급여·과거 집계</span>
+        <span class="small muted">2026-12-29 · 초기화·대시보드·급여·과거 21개월 집계</span>
       </div>
 
       <div class="tldr">
         <span class="tldr-badge">핵심 요약</span>
-        <span>300인+·21개월 실전 원장을 최근 월부터 즉시 열되, 계산 전 과거 합계는 스켈레톤·백업 차단으로 ‘0원 오인’ 방지</span>
+        <span>2026년 12월 실습 급여를 먼저 열고 2025년 1월~2026년 9월 급여 이력(21개월)을 백그라운드 생성 · 집계 중 연간 합계 대기 화면 및 전체 백업 제한</span>
       </div>
 
       <div class="grid-3" style="margin-bottom: 16px;">
         <div class="subcard">
-          <span class="chip-num">01 · 기존 데모 한계</span>
-          <div class="chip-title">5~10명 가벼운 더미</div>
-          <p class="chip-sub">300인+ 기업의 입퇴사·휴직·연간 정산 복잡도를 체험 불가</p>
+          <span class="chip-num">01 · 소규모 더미 한계</span>
+          <div class="chip-title">5~10명으로는 정합성 검증 불가</div>
+          <p class="chip-sub">입퇴사·휴직·보수변동이 섞인 실전 규모(336명·다개월) 자료로 직접 정합성을 확인해야 함</p>
         </div>
         <div class="subcard">
-          <span class="chip-num">02 · 일괄 생성 딜레마</span>
-          <div class="chip-title">21개월 전체 대기</div>
-          <p class="chip-sub">첫 화면 진입이 장시간 막혀 체험 전 이탈 유발</p>
+          <span class="chip-num">02 · 일괄 생성 대기</span>
+          <div class="chip-title">과거 21개월 전체 대기</div>
+          <p class="chip-sub">초기 진입 시 과거 급여 이력을 모두 생성할 때까지 화면이 막혀 대기 중 이탈 우려</p>
         </div>
         <div class="subcard">
-          <span class="chip-num">03 · 무제한 선표시 위험</span>
-          <div class="chip-title">미집계 ‘0원’ 오인</div>
-          <p class="chip-sub">계산 전 화면을 열면 급여에서 가장 치명적인 숫자 신뢰 훼손</p>
+          <span class="chip-num">03 · 미완성 합계 오인</span>
+          <div class="chip-title">집계 전 ‘0원’ 노출 위험</div>
+          <p class="chip-sub">계산 전 연간 합계 화면을 그대로 열면 미집계 금액이 0원으로 보여 숫자 신뢰 훼손</p>
         </div>
       </div>
 
       <div class="scroll-x">
         <table>
           <thead>
-            <tr><th>초기화 대안 비교</th><th>초기 접근성</th><th>미완성 숫자 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
+            <tr><th>초기화 대안 비교</th><th>초기 접근성</th><th>미완성 합계 오인 위험</th><th>구현 복잡도</th><th>판단</th></tr>
           </thead>
           <tbody>
             <tr><td><strong>안 A · 전체 준비 후 진입</strong></td><td class="muted">낮음</td><td>낮음</td><td class="muted">낮음</td><td class="muted">집계 영역 완결성 철학만 차용</td></tr>
             <tr><td><strong>안 B · 전체 화면 선표시</strong></td><td>높음</td><td class="muted">높음 (미집계 0원 오인)</td><td class="muted">중간</td><td class="muted">최근 월 선진입 뼈대만 차용</td></tr>
-            <tr><td><strong>안 C · 최근 월 우선 + 미완성 영역 제한</strong></td><td><strong>높음</strong></td><td><strong>낮음 (스켈레톤·백업 차단)</strong></td><td class="muted">높음</td><td><span class="tag pri" style="margin-left:0;">채택</span></td></tr>
+            <tr><td><strong>안 C · 최근 월 우선 + 미완성 영역 제한</strong></td><td><strong>전체 집계 전 진입 가능</strong></td><td><strong>낮음 (연간 합계 대기·백업 제한)</strong></td><td class="muted">높음</td><td><span class="tag pri" style="margin-left:0;">채택</span></td></tr>
           </tbody>
         </table>
       </div>
       <div class="grid-2" style="margin-top: 14px;">
         <div class="subcard">
-          <h3>구현된 보호 규칙</h3>
+          <h3>구현된 보호 범위</h3>
           <ul class="body-sm">
-            <li>최근 월 선표시 후 과거 21개월 백그라운드 생성 + 진행률(%) 배지</li>
-            <li>완료 전 연간 합계 스켈레톤 유지 · <code>전체 백업 내보내기</code> 비활성화</li>
+            <li>2026년 12월 실습 급여를 먼저 열고, 2025년 1월~2026년 9월 급여 이력(21개월)을 백그라운드 생성</li>
+            <li>집계 완료 전 연간 급여 합계는 로딩 화면으로 표시하고 <code>전체 백업 내보내기</code> 제한</li>
             <li>계약서 목록이 빈 경우에만 샘플 계약서 자동 생성 (기존 데이터 보존)</li>
           </ul>
         </div>
         <div class="subcard dashed">
-          <h3>검증 결과 &amp; 지표 구분</h3>
+          <h3>확인 결과 &amp; 남은 과제</h3>
           <ul class="body-sm">
-            <li>격리 새 프로필 3회 시험: 집계 0% 상태 메뉴 표시·백업 차단 확인</li>
-            <li class="muted small">초기 진입 시간과 TTV(첫 급여 근거 확인·이상 식별)는 별개 지표 · 이탈률 미측정</li>
+            <li>격리 새 프로필 3회 시험: 집계 0% 상태에서 메뉴 표시·백업 비활성화 확인</li>
+            <li class="muted small">4대보험 신고 탭 연동 인원이 조회 중 0명으로 보이는 문제는 05 회고의 별도 개선 과제 · 진입 시간·이탈률은 미측정</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 5: BONUS CASE + PRIORITY + RETROSPECTIVE + B2B HYPOTHESIS + LIVE VERIFICATION LOG -->
+    <!-- SECTION 5: BONUS CASE + PRIORITY + RETROSPECTIVE -->
     <section id="s5" class="card sec-block">
       <div class="sec-head">
         <div>
-          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고 · 확장 방향 · 검증 이력</div>
-          <h2>보수총액 대사 예외 규칙 및 최근 기능 검증 이력</h2>
+          <div class="eyebrow">05 · 보강 사례 · 우선순위 · 회고</div>
+          <h2>보수총액 대사 월별 상쇄 검증 및 잔여 개선 과제</h2>
         </div>
       </div>
 
       <div class="subcard">
         <div class="row" style="margin-bottom: 10px;">
           <h3 style="margin:0;">보강 사례 · 보수총액 대사 시뮬레이션</h3>
-          <span class="tag ok">계산·브라우저 검증 통과</span>
+          <span class="tag ok">시나리오 점검</span>
         </div>
         <div class="tldr" style="margin-bottom: 12px;">
           <span class="tldr-badge">핵심 요약</span>
-          <span>연간 합계 0원에 묻히는 월별 ±상쇄 오류를 경고하고, 과거 원장 훼손 없이 신고 전 사전 검증</span>
+          <span>연간 차액이 0원이어도 1월 +100원·2월 −100원처럼 월별 차액이 상쇄된 경우를 재검토 대상으로 표시하고, 과거 원장 훼손 없이 검증</span>
         </div>
         <div class="grid-3">
           <div class="ba-cell before">
             <span class="chip-num">01 · 현업 불편함</span>
             <ul class="small" style="margin:6px 0 0;padding-left:16px;">
-              <li>1월 +100원·2월 −100원 오류가 상쇄돼 연간 합계 0원으로 누락</li>
-              <li>세부 기록 없는 과거 월을 임의 수정 시 감사 증빙 훼손</li>
+              <li>연간 합계만 보면 1월 +100원·2월 −100원 오류가 상쇄돼 0원으로 누락</li>
+              <li>세부 기록이 빠진 과거 월을 맞추려 기지급 원장을 수정하면 감사 증빙 훼손</li>
             </ul>
           </div>
           <div class="ba-cell after">
             <span class="chip-num" style="color:var(--primary);">02 · 투명 설계 원칙</span>
             <ul class="small" style="margin:6px 0 0;padding-left:16px;">
-              <li>항목별 산출식·적용 값 공개 + 월별 상쇄 시 재검토 경고 우선 표기</li>
-              <li>누락 월은 원장 덮어쓰기 없이 당시 지급 결과·입력에서 안전 조회</li>
+              <li>항목별 산출식·변수 공개 + 연간 0원이어도 월별 상쇄 시 재검토 경고 우선 표기</li>
+              <li>누락 월은 원장 덮어쓰기 없이 당시 지급 결과·입력 기록에서 안전 조회</li>
             </ul>
           </div>
           <div class="ba-cell after">
-            <span class="chip-num" style="color:var(--fg);">03 · 확인 내용 &amp; 결론</span>
+            <span class="chip-num" style="color:var(--fg);">03 · 확인 범위 &amp; 분리</span>
             <ul class="small" style="margin:6px 0 0;padding-left:16px;">
-              <li>336명×12개월 계산·Chrome(327명·3,408건) 검증 통과, 원장 불변</li>
-              <li>신고 전 숨은 오류만 선별 조치 (최종 공단 신고·정정은 담당자 확정)</li>
+              <li><strong>계산 점검:</strong> 336명·12개월 범위에서 월별 차액 상쇄·원장 유지 시나리오 확인</li>
+              <li><strong>브라우저 확인:</strong> Chrome에서 327명·3,408건 확인 <em>(두 검증의 대상·단위는 추가 대조 필요)</em></li>
             </ul>
           </div>
         </div>
@@ -1004,49 +934,22 @@ export function buildPortfolio() {
         <div class="subcard">
           <h3>업무 위험 기반 우선순위 (P0 / P1 / P2)</h3>
           <ul class="body-sm">
-            <li><strong>P0 위험 차단:</strong> 미완성 급여 숫자 오인 방지 · 진입 차단 해소 · 수기 데이터 보호</li>
-            <li><strong>P1 운영 혼선:</strong> 취업규칙 중복 표시 정리 · 실습 기준월 오판 지연 정정 · 빈 상태 보강</li>
-            <li><strong>P2 시각 정합:</strong> 간트 1일 기호 통일 · 달력/기간 버튼 간격 정렬</li>
+            <li><strong>P0 위험 차단:</strong> 미완성 연간 합계 오인 방지 · 초기 진입 대기 완화 · 수기 일정 보호</li>
+            <li><strong>P1 운영 정합:</strong> 근태–급여 크로스체크 · 취업규칙 기준 대조 · 중복 일정 정리</li>
+            <li><strong>P2 시각·탐색:</strong> 목적별 정렬 통일 · 간트 기호 및 달력 간격 정렬</li>
           </ul>
         </div>
         <div class="subcard warning">
           <h3>검증 중 발견한 잔여 과제 (회고)</h3>
           <ul class="body-sm">
-            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 화면이 새로고침되며 <code>급여 입력</code>으로 복귀 → 데이터 갱신과 선택 탭 상태를 분리 예정.</li>
-            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>4대보험 신고</code> 화면의 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 중 / 실제 0건 / 오류 상태 분리 예정.</li>
+            <li><strong>집계 완료 시 탭 초기화:</strong> 과거 이력 집계 중 <code>4대보험 신고</code> 탭에 있으면 완료 시 화면이 새로고침되며 <code>급여 입력</code>으로 복귀 → 데이터 갱신과 선택 탭 상태 분리 예정</li>
+            <li><strong>비동기 조회 0명 일시 노출:</strong> <code>4대보험 신고</code> 화면의 보수총액 연동 인원이 로딩 직후 <code>0명</code>에서 <code>336명</code>으로 전환 → 로딩 중 / 실제 0건 / 오류 상태 분리 예정</li>
           </ul>
-        </div>
-      </div>
-
-      <div class="subcard dashed" style="margin-top: 14px;">
-        <h3>향후 B2B 확장 방향 — 교육용 Lab vs 기업용 Cloud</h3>
-        <div class="scroll-x">
-          <table>
-            <thead><tr><th>구분</th><th>교육용 Lab (현재)</th><th>기업용 Cloud (확장 가설)</th></tr></thead>
-            <tbody class="muted">
-              <tr><td><strong>사용자 / 구매자</strong></td><td>취준생·초급 실무자 / 개인·교육기관</td><td>인사담당자·직원 / 인사책임자·경영진</td></tr>
-              <tr><td><strong>가치 / 도입 장벽</strong></td><td>실무 체험 / 학습 난이도</td><td>오류·위험 감소 가능성 / 데이터 이전·권한·보안·내부 승인</td></tr>
-              <tr><td><strong>탐색 순서</strong></td><td colspan="2">개인 실무 교육 → 기업 HR팀 신규 담당자 온보딩 → 가상 급여·규정 검증 → 승인형 검토 보조 → 기업용 SaaS 수요 검증</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div style="margin-top: 16px;">
-        <div class="row" style="margin-bottom: 8px;">
-          <h3>최근 기능 검증·개선 이력</h3>
-          <span class="small muted">최신 검증 6건 요약</span>
-        </div>
-        <div class="scroll-x">
-          <table>
-            <thead><tr><th>기준일</th><th>영역</th><th>검증 주제 및 주요 개선 내용</th></tr></thead>
-            <tbody>${verificationRows}</tbody>
-          </table>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 6: CONTRIBUTION & AUTO-SYNCED APPENDICES -->
+    <!-- SECTION 6: CONTRIBUTION & APPENDICES -->
     <section id="s6" class="card sec-block">
       <div class="sec-head">
         <div>
@@ -1060,10 +963,10 @@ export function buildPortfolio() {
         <div class="subcard primary">
           <h3>직접 수행한 기획·의사결정</h3>
           <ul class="body-sm">
-            <li><strong>도메인 IA:</strong> 별도 근태 메뉴 제거 및 <code>급여 → 근태</code> 통합 결정</li>
-            <li><strong>스코핑·트레이드오프:</strong> 하이브리드 부팅(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
-            <li><strong>프로세스 개편:</strong> 취업규칙 4단계 역할 분리, <code>급여설정 &gt; 제도</code> 삭제·연간 중복 제거 지시</li>
-            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 실습 첫날(1회차) 오류 제보, 간트 기호·28일 바·달력 간격 결함 검출</li>
+            <li><strong>원장 연결·IA:</strong> 인사원장 기준 <code>급여 → 근태·일용직</code> 통합, 근태–급여 크로스체크 및 탭 순서 정렬 결정</li>
+            <li><strong>규정–설정 연동:</strong> 취업규칙 자동 작성·원문 기준값 대조 연결, <code>급여설정 &gt; 제도</code> 삭제·중복 일정 정리 지시</li>
+            <li><strong>트레이드오프:</strong> 최근 월 선진입 + 연간 합계 대기·백업 제한(안 C) 채택, 샘플 계약서 포함·빠른이동 보류 선택</li>
+            <li><strong>실무 QA·예외 발굴:</strong> 보수총액 실습 1회차 오류·이직확인서 직접 입력 누락·목적별 정렬 결함 기획자 직접 제보</li>
           </ul>
         </div>
         <div class="subcard">
@@ -1099,7 +1002,7 @@ export function buildPortfolio() {
       <details class="appendix-item">
         <summary><span>부록 B · 핵심 데이터 모델 (ERD · 12개 엔티티)</span><span class="small" style="color:var(--primary)">펼쳐서 보기 ▾</span></summary>
         <div class="details-body">
-          <p class="small muted" style="margin-bottom: 10px;">프로토타입의 주요 엔티티 12종과 관계 흐름을 정리한 개념 데이터 모델입니다. (괄호 숫자는 전체 필드 수)</p>
+          <p class="small muted" style="margin-bottom: 10px;">자료형은 TypeScript 모델을 단순화한 개념 표기이며, JSON은 객체와 배열을 뜻합니다. (괄호 숫자는 전체 필드 수)</p>
           <div class="scroll-x" style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface);">
             <svg viewBox="0 0 1140 620" style="width:100%;min-width:920px;display:block" role="img" aria-label="핵심 데이터 모델 ERD">
               <defs>
@@ -1162,10 +1065,10 @@ export function buildPortfolio() {
             </div>
             <div class="dim-scrim"></div>
             <div class="dim-fg">
-              <div class="subcard primary"><strong>P0 · 급여·근태 통합 &amp; 336명 보험료 검토</strong><p class="small muted">별도 근태 메뉴 통합, 전체 판정 기준 유지, 정상 330 / 검토 필요 6명 분리</p></div>
-              <div class="subcard primary"><strong>P0 · 초기 접근성 × 미완성 숫자 보호</strong><p class="small muted">최근 월 우선 진입, 과거 집계 스켈레톤 및 전체 백업 비활성화</p></div>
-              <div class="subcard primary"><strong>P1 · 취업규칙 연결 · 수기 보존 · 보수총액 대사</strong><p class="small muted">제도 탭 제거, 미수정 기본 일정 표시 제외, 누락 원장·월별 상쇄 검증</p></div>
-              <div class="subcard primary"><strong>향후 과제 · 탭 보존 · 0명 일시 노출 · B2B 검증</strong><p class="small muted">집계 완료 시 탭 유지, 로딩/0건 분리, Lab→Cloud 도입 검증</p></div>
+              <div class="subcard primary"><strong>P0 · 근태–급여 크로스체크 &amp; 4대보험 예외 분류</strong><p class="small muted">근태 마감 가드·자동 재합산, 336명 중 점검 사유 6명 우선 표시 및 목적별 정렬</p></div>
+              <div class="subcard primary"><strong>P0 · 최근 월 선진입 × 연간 합계 보호</strong><p class="small muted">12월 우선 진입·과거 21개월 백그라운드 생성, 집계 중 연간 합계 대기·백업 제한</p></div>
+              <div class="subcard primary"><strong>P1 · 취업규칙 자동 작성·기준 대조 · 보수총액 대사</strong><p class="small muted">원문 기준값 추출·설정 대조, 중복 자동 일정 숨김, 월별 ±상쇄 재검토 경고</p></div>
+              <div class="subcard primary"><strong>잔여 과제 · 탭 보존 · 0명 일시 노출</strong><p class="small muted">집계 완료 시 선택 탭 유지, 4대보험 연동 인원 로딩/0건/오류 상태 분리</p></div>
             </div>
           </div>
         </div>
@@ -1238,7 +1141,7 @@ export function buildPortfolio() {
   fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true })
   fs.writeFileSync(OUT_FILE, html, 'utf8')
   console.log(
-    `[build-portfolio] synced public/portfolio.html (v${version}, ${git.sha}, menus=${totalMenus}, verifications=${verifications.length})`,
+    `[build-portfolio] synced public/portfolio.html (v${version}, ${git.sha}, menus=${totalMenus})`,
   )
 }
 
