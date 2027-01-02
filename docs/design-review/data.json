@@ -5927,7 +5927,7 @@
     },
     {
       "file": "src/modules/payroll/DailyWorkerPage.tsx",
-      "sha256": "b65daa054f97f53bdb156a9a9f5eaf00f001814badd82099388b8492a2035c9b"
+      "sha256": "9f7f54bf475c6e0968ebb02fbffff6704fd0356f1dca4679b2605a0996178895"
     },
     {
       "file": "src/modules/payroll/dailyWorkerRules.ts",

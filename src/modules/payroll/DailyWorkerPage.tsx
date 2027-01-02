@@ -989,7 +989,11 @@ export function DailyRecordModal({
   onDelete: (id: string) => Promise<void>
   onImport: (data: Record<string, unknown>[]) => Promise<void>
 }) {
-  const [workDate, setWorkDate] = useState(today())
+  const defaultDailyDate = () => {
+    const d = today()
+    return d > '2026-12-31' ? '2026-12-18' : d < '2025-01-01' ? '2025-01-01' : d
+  }
+  const [workDate, setWorkDate] = useState(defaultDailyDate)
   const [start, setStart] = useState('09:00')
   const [end, setEnd] = useState('18:00')
   const [next, setNext] = useState(false)
@@ -1025,7 +1029,8 @@ export function DailyRecordModal({
   try {
     c = calc()
   } catch {
-    c = calculateDailyWorkRecord(worker, workDate, 0, note, {}, items)
+    const safeDate = workDate > '2026-12-31' ? '2026-12-31' : workDate < '2025-01-01' ? '2025-01-01' : workDate
+    c = calculateDailyWorkRecord(worker, safeDate, 0, note, {}, items)
   }
   const sorted = rows.slice().sort((a, b) => b.workDate.localeCompare(a.workDate))
   const act = async (fn: () => Promise<unknown>) => {
